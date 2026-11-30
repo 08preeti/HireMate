@@ -12,7 +12,7 @@ import { ROLES } from "../constants/roles.js";
 import { getPublicJob, createJob } from "./jobService.js";
 import { getProfile, updateProfile, listMyApplications } from "./workerService.js";
 import { listEmployerJobs } from "./employerJobService.js";
-import { applyToJob, listEmployerApplications, decideApplication, respondToOffer } from "./applicationService.js";
+import { applyToJob, listEmployerApplications, decideApplication, respondToOffer, withdrawApplication } from "./applicationService.js";
 import { getWeatherAndAirQuality } from "./weatherService.js";
 import { generateDailyBriefing } from "./briefingService.js";
 import { analyzeJobSafety } from "./safetyService.js";
@@ -47,7 +47,13 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
       }
 
       if (minWage && Number(minWage) > 0) {
-        filter.dailyWage = { $gte: Number(minWage) };
+        filter.$and = filter.$and || [];
+        filter.$and.push({
+          $or: [
+            { salary: { $gte: Number(minWage) } },
+            { dailyWage: { $gte: Number(minWage) } },
+          ],
+        });
       }
 
       if (location) {
@@ -64,18 +70,22 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
 
       return {
         count: enriched.length,
-        jobs: enriched.map((j) => ({
-          id: j._id.toString(),
-          title: j.jobTitle?.en || j.jobTitle || "Job Opportunity",
-          category: j.skills?.en || j.skills || "General",
-          location: j.location?.en || j.location || "Location not specified",
-          dailyWage: j.dailyWage,
-          vacancies: j.vacancies,
-          remainingVacancies: j.remainingVacancies ?? j.vacancies,
-          shift: j.shift || "Day Shift",
-          status: j.status,
-          createdAt: j.createdAt,
-        })),
+        jobs: enriched.map((j) => {
+          const wage = j.salary ?? j.dailyWage;
+          return {
+            id: j._id.toString(),
+            title: j.jobTitle?.en || j.jobTitle || "Job Opportunity",
+            category: j.skills?.en || j.skills || "General",
+            location: j.location?.en || j.location || "Location not specified",
+            dailyWage: wage,
+            salary: wage,
+            vacancies: j.vacancies,
+            remainingVacancies: j.remainingVacancies ?? j.vacancies,
+            shift: j.shift || "Day Shift",
+            status: j.status,
+            createdAt: j.createdAt,
+          };
+        }),
       };
     }
 
@@ -199,16 +209,20 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
       }
       return {
         count: filtered.length,
-        applications: filtered.map((a) => ({
-          id: a._id.toString(),
-          jobId: a.job?._id?.toString() || a.job?.toString(),
-          jobTitle: a.job?.jobTitle?.en || a.job?.jobTitle || "Job",
-          dailyWage: a.job?.dailyWage,
-          location: a.job?.location?.en || a.job?.location,
-          status: a.status,
-          appliedAt: a.createdAt,
-          hasOffer: a.status === "accepted" || a.status === "confirmed",
-        })),
+        applications: filtered.map((a) => {
+          const wage = a.job?.salary ?? a.job?.dailyWage;
+          return {
+            id: a._id.toString(),
+            jobId: a.job?._id?.toString() || a.job?.toString(),
+            jobTitle: a.job?.jobTitle?.en || a.job?.jobTitle || "Job",
+            dailyWage: wage,
+            salary: wage,
+            location: a.job?.location?.en || a.job?.location,
+            status: a.status,
+            appliedAt: a.createdAt,
+            hasOffer: a.status === "accepted" || a.status === "confirmed",
+          };
+        }),
       };
     }
 
@@ -216,10 +230,11 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
       const { jobId } = params;
       if (!jobId) throw new HttpError(400, "Job ID is required");
       const job = await getPublicJob(jobId, auth);
+      const wage = job.salary ?? job.dailyWage;
       const safety = analyzeJobSafety({
         jobTitle: job.jobTitle?.en || job.jobTitle,
         description: job.description?.en || job.description,
-        dailyWage: job.dailyWage,
+        dailyWage: wage,
         skills: job.skills?.en || job.skills,
       });
       return {
@@ -229,7 +244,8 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
           description: job.description?.en || job.description,
           skills: job.skills?.en || job.skills,
           location: job.location?.en || job.location,
-          dailyWage: job.dailyWage,
+          dailyWage: wage,
+          salary: wage,
           vacancies: job.vacancies,
           remainingVacancies: job.remainingVacancies ?? job.vacancies,
           shift: job.shift,
@@ -249,9 +265,13 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
       const { jobId, message } = params;
       if (!jobId) throw new HttpError(400, "Job ID is required");
 
-      const job = await Job.findById(jobId).select("jobTitle dailyWage location status vacancies filledPositions").lean();
+      const job = await Job.findById(jobId).select("jobTitle salary dailyWage location status vacancies filledPositions").lean();
       if (!job) throw new HttpError(404, "Job not found");
       if (job.status !== "active") throw new HttpError(400, "This job is no longer accepting applications");
+
+      const wage = job.salary ?? job.dailyWage;
+      const jobTitleStr = job.jobTitle?.en || (typeof job.jobTitle === "string" ? job.jobTitle : "Job");
+      const locStr = job.location?.en || (typeof job.location === "string" ? job.location : "Location not specified");
 
       // Confirmation barrier
       if (!isConfirmed) {
@@ -259,12 +279,13 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
           requiresConfirmation: true,
           action: "apply_for_job",
           title: "Confirm Job Application",
-          summary: `Apply for ${job.jobTitle?.en || job.jobTitle} at ₹${job.dailyWage}/day in ${job.location?.en || job.location}?`,
+          summary: `Apply for ${jobTitleStr}${wage !== undefined && wage !== null ? ` at ₹${wage}/day` : ""} in ${locStr}?`,
           details: {
             jobId: job._id.toString(),
-            jobTitle: job.jobTitle?.en || job.jobTitle,
-            dailyWage: job.dailyWage,
-            location: job.location?.en || job.location,
+            jobTitle: jobTitleStr,
+            dailyWage: wage,
+            salary: wage,
+            location: locStr,
             message: message || "I am available and interested in this job.",
           },
         };
@@ -279,7 +300,7 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
 
       return {
         success: true,
-        message: `Application submitted successfully for ${job.jobTitle?.en || job.jobTitle}!`,
+        message: `Application submitted successfully for ${jobTitleStr}!`,
         applicationId: application._id.toString(),
       };
     }
@@ -288,33 +309,71 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
       if (role !== ROLES.WORKER) {
         throw new HttpError(403, "Only workers can respond to offers");
       }
-      const { applicationId, response } = params;
-      if (!applicationId || !response) throw new HttpError(400, "applicationId and response ('accept' | 'decline') are required");
+      let { applicationId, response, jobHint } = params;
+      // Accept friendly words (including cancel) but store what applicationService expects.
+      response = { accept: "confirmed", confirm: "confirmed", confirmed: "confirmed", decline: "rejected", reject: "rejected", rejected: "rejected", cancel: "rejected", cancelled: "rejected" }[String(response || "").toLowerCase()];
+      if (!response) throw new HttpError(400, "response must be 'accept', 'decline' or 'cancel'");
 
-      const app = await Application.findById(applicationId).populate("job", "jobTitle dailyWage location").lean();
+      // No id given (voice command like "confirm the job" or "cancel the plumber job")
+      if (!applicationId) {
+        const statuses = response === "confirmed" ? ["accepted"] : ["accepted", "confirmed", "pending"];
+        const offers = await Application.find({
+          $or: [{ worker: userId }, ...(auth.phone ? [{ applicantContact: auth.phone }] : [])],
+          status: { $in: statuses },
+        }).populate("job", "jobTitle salary dailyWage location").sort({ updatedAt: -1 }).lean();
+        const hint = String(jobHint || "").toLowerCase();
+        const matched = hint ? offers.filter((o) => JSON.stringify(o.job?.jobTitle || "").toLowerCase().includes(hint)) : offers;
+        const pool = matched.length ? matched : offers;
+        if (pool.length === 0) {
+          throw new HttpError(404, response === "confirmed"
+            ? "You have no job offer waiting for your confirmation right now"
+            : "You have no active job or offer to cancel right now");
+        }
+        if (pool.length > 1) {
+          const names = pool.map((o) => o.job?.jobTitle?.en || (typeof o.job?.jobTitle === "string" ? o.job?.jobTitle : "a job")).join(", ");
+          throw new HttpError(409, `You have ${pool.length} active jobs/offers (${names}). Please specify which job, for example "cancel the plumber job"`);
+        }
+        applicationId = pool[0]._id.toString();
+      }
+
+      const app = await Application.findById(applicationId).populate("job", "jobTitle salary dailyWage location").lean();
       if (!app) throw new HttpError(404, "Application not found");
 
+      const wage = app.job?.salary ?? app.job?.dailyWage;
+      const jobTitleStr = app.job?.jobTitle?.en || (typeof app.job?.jobTitle === "string" ? app.job?.jobTitle : "job");
+
       if (!isConfirmed) {
+        const isAccept = response === "confirmed";
         return {
           requiresConfirmation: true,
           action: "respond_to_offer",
-          title: `Confirm Offer ${response === "accept" ? "Acceptance" : "Decline"}`,
-          summary: `${response === "accept" ? "Accept" : "Decline"} job offer for ${app.job?.jobTitle?.en || "job"} at ₹${app.job?.dailyWage}/day?`,
+          title: `Confirm Job ${isAccept ? "Acceptance" : "Cancellation"}`,
+          summary: `${isAccept ? "Accept" : "Cancel"} ${app.status === "accepted" ? "job offer" : "job"} for ${jobTitleStr}${wage !== undefined && wage !== null ? ` at ₹${wage}/day` : ""}?`,
           details: {
             applicationId,
             response,
-            jobTitle: app.job?.jobTitle?.en,
-            dailyWage: app.job?.dailyWage,
+            jobTitle: jobTitleStr,
+            dailyWage: wage,
+            salary: wage,
           },
         };
       }
 
-      const updated = await respondToOffer(auth, applicationId, response);
-      return {
-        success: true,
-        message: `Job offer ${response === "accept" ? "accepted" : "declined"} successfully.`,
-        application: updated,
-      };
+      if (app.status === "accepted") {
+        const updated = await respondToOffer(auth, applicationId, response);
+        return {
+          success: true,
+          message: `Job offer ${response === "confirmed" ? "accepted. The job is now confirmed" : "declined"} successfully.`,
+          application: updated,
+        };
+      } else {
+        const updated = await withdrawApplication(auth, applicationId, "Cancelled by worker via JARVIS");
+        return {
+          success: true,
+          message: `Application for ${jobTitleStr} has been cancelled successfully.`,
+          application: updated,
+        };
+      }
     }
 
     case "navigate_to_job": {
@@ -482,7 +541,7 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
         throw new HttpError(400, "applicationId (or candidate name) and decision ('accepted' | 'declined') are required");
       }
 
-      const app = await Application.findById(applicationId).populate("job", "jobTitle dailyWage").populate("worker", "name").lean();
+      const app = await Application.findById(applicationId).populate("job", "jobTitle salary dailyWage").populate("worker", "name").lean();
       if (!app) throw new HttpError(404, "Application not found");
 
       if (!isConfirmed) {

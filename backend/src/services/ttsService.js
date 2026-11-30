@@ -94,8 +94,10 @@ export function detectLanguage(text, langOverride) {
  * @param {string} [voiceId] - ElevenLabs voice ID (default: ftDdhfYtmfGP0tFlBYA1).
  * @returns {Promise<{ success: boolean, buffer?: Buffer, error?: string, code?: string }>}
  */
-async function generateSpeechElevenLabs(text, voiceId = ALISHA_VOICE_CONFIG.id) {
+async function generateSpeechElevenLabs(text, voiceId) {
   const apiKey = env.elevenLabs?.apiKey || process.env.ELEVENLABS_API_KEY;
+  voiceId = voiceId || env.elevenLabs?.voiceId || "ftDdhfYtmfGP0tFlBYA1";
+  const modelId = env.elevenLabs?.modelId || "eleven_multilingual_v2";
   if (!apiKey) {
     return {
       success: false,
@@ -115,7 +117,7 @@ async function generateSpeechElevenLabs(text, voiceId = ALISHA_VOICE_CONFIG.id) 
       },
       body: JSON.stringify({
         text,
-        model_id: ALISHA_VOICE_CONFIG.modelId,
+        model_id: modelId,
         voice_settings: {
           stability: 0.5,
           similarity_boost: 0.75,
@@ -166,7 +168,7 @@ async function generateSpeechElevenLabs(text, voiceId = ALISHA_VOICE_CONFIG.id) 
  * @param {string} [options.voiceId] - Optional voice ID.
  * @returns {Promise<{ success: boolean, audioUrl?: string, audioId?: string, voiceId?: string, voiceName?: string, language?: string, provider?: string, cached?: boolean, error?: string, code?: string }>}
  */
-export async function generateSpeech({ text, language = "en", voiceId = ALISHA_VOICE_CONFIG.id }) {
+async function generateSpeechInternal({ text, language = "en", voiceId = ALISHA_VOICE_CONFIG.id }) {
   if (!text || typeof text !== "string" || !text.trim()) {
     return {
       success: false,
@@ -178,7 +180,8 @@ export async function generateSpeech({ text, language = "en", voiceId = ALISHA_V
   const trimmedText = text.trim();
   const langKey = detectLanguage(trimmedText, language);
   const voiceConfig = NEURAL_VOICES[langKey] || NEURAL_VOICES.en;
-  const cacheKey = getCacheKey(`alisha:${langKey}`, trimmedText);
+  const useEleven = process.env.USE_ELEVENLABS !== "false" && !!(env.elevenLabs?.apiKey || process.env.ELEVENLABS_API_KEY);
+  let cacheKey = getCacheKey(`alisha:${useEleven ? "el" : "edge"}:${langKey}`, trimmedText);
 
   // 1. Check in-memory cache
   const cached = audioCache.get(cacheKey);
@@ -196,7 +199,7 @@ export async function generateSpeech({ text, language = "en", voiceId = ALISHA_V
   }
 
   // 2. Check persistent disk cache
-  const cachedFile = path.join(CACHE_DIR, `${cacheKey}.mp3`);
+  let cachedFile = path.join(CACHE_DIR, `${cacheKey}.mp3`);
   try {
     if (fs.existsSync(cachedFile)) {
       const diskBuf = fs.readFileSync(cachedFile);
@@ -226,8 +229,10 @@ export async function generateSpeech({ text, language = "en", voiceId = ALISHA_V
   }
 
   // 3. Optional: ElevenLabs synthesis only if explicitly enabled with paid subscription
-  if (process.env.USE_ELEVENLABS === "true" && process.env.ELEVENLABS_API_KEY) {
-    const elResult = await generateSpeechElevenLabs(trimmedText, voiceId);
+  let elevenLabsError = null;
+  if (useEleven) {
+    const elResult = await generateSpeechElevenLabs(trimmedText);
+    if (!elResult.success) elevenLabsError = `${elResult.code}: ${elResult.error}`;
     if (elResult.success && elResult.buffer) {
       const buffer = elResult.buffer;
       audioCache.set(cacheKey, {
@@ -247,7 +252,7 @@ export async function generateSpeech({ text, language = "en", voiceId = ALISHA_V
         audioUrl: `/api/assistant/tts/stream?id=${cacheKey}`,
         audioId: cacheKey,
         cached: false,
-        voiceId,
+        voiceId: env.elevenLabs?.voiceId,
         voiceName: "Alisha (ElevenLabs)",
         provider: "elevenlabs",
         language: langKey,
@@ -255,7 +260,15 @@ export async function generateSpeech({ text, language = "en", voiceId = ALISHA_V
     }
   }
 
-  // 4. Primary: Microsoft Edge Neural TTS (100% Free, Unlimited, High Fidelity)
+  if (elevenLabsError) {
+    console.warn("[Alisha] ElevenLabs failed -> using Edge TTS. Reason:", elevenLabsError);
+    // Do NOT store fallback audio under the ElevenLabs cache key, or it would be served
+    // as "Alisha" even after ElevenLabs starts working.
+    cacheKey = getCacheKey(`alisha:edge:${langKey}`, trimmedText);
+    cachedFile = path.join(CACHE_DIR, `${cacheKey}.mp3`);
+  }
+
+  // 4. Fallback: Microsoft Edge Neural TTS (100% Free, Unlimited, High Fidelity)
   try {
     const tts = new MsEdgeTTS();
     await tts.setMetadata(voiceConfig.voiceId, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
@@ -307,6 +320,7 @@ export async function generateSpeech({ text, language = "en", voiceId = ALISHA_V
       voiceName: voiceConfig.name,
       provider: "edge-neural",
       language: langKey,
+      elevenLabsError,
     };
   } catch (err) {
     console.error("❌ Neural TTS error:", err);
@@ -356,4 +370,27 @@ export function getAudioBuffer(audioId) {
 export async function fetchAudioStream(audioUrl) {
   if (!audioUrl) throw new Error("Audio URL is required");
   return fetch(audioUrl);
+}
+
+
+/**
+ * Public entry point. Adds a clear reason whenever Edge TTS (not ElevenLabs) produced the audio.
+ */
+export async function generateSpeech(opts) {
+  const result = await generateSpeechInternal(opts);
+  if (process.env.USE_ELEVENLABS === "false") {
+    delete result.elevenLabsError; // Edge-only mode on purpose, nothing to report
+    return result;
+  }
+  if (result?.provider === "edge-neural" && !result.elevenLabsError) {
+    const hasKey = !!(env.elevenLabs?.apiKey || process.env.ELEVENLABS_API_KEY);
+    result.elevenLabsError =
+      process.env.USE_ELEVENLABS === "false"
+        ? "ElevenLabs NOT tried: USE_ELEVENLABS=false in backend/.env"
+        : !hasKey
+          ? "ElevenLabs NOT tried: ELEVENLABS_API_KEY is empty/not loaded by the backend"
+          : "ElevenLabs was tried but no error was recorded (old cached audio?)";
+    console.warn("[Alisha]", result.elevenLabsError);
+  }
+  return result;
 }

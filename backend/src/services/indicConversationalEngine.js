@@ -3,8 +3,16 @@
  * Synthesizes dialogue patterns and colloquial phrasing from:
  * 1. AI4Bharat IndicVoices (authentic spoken vernacular, slang & trade terminology in Hindi, Marathi, Hinglish)
  * 2. OpenAssistant OASST1 (empathetic, helpful, humble, multi-turn assistant dialogue dynamics)
- * 3. Indic Chat Dataset (task-oriented Indian context dialogue, code-switching & localized etiquette)
+ * 3. Indic Chat Dataset & 615 Indian Conversational Utterances dataset across English, Hindi, and Marathi
  */
+
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const datasetPath = path.join(__dirname, "../data/indicConversationalDataset.json");
 
 export const INDIC_SYSTEM_PROMPT = `
 You are HIREMATE JARVIS, an advanced, loyal, voice-first personal AI operating assistant for India's daily-wage workers and contractors.
@@ -21,11 +29,193 @@ Key Conversational Principles:
 5. Action-Oriented: Always be ready to search jobs, update skills, check application statuses, report weather, or give daily briefings.
 `;
 
+function normalizeQuery(str) {
+  return String(str || "")
+    .toLowerCase()
+    .replace(/[.,!?;:\"'()\[\]{}/\\_`~@#$%^&*+=<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// In-memory indexed structures for 615 QA dataset
+const utteranceMap = new Map();
+const intentMap = new Map();
+const allIndexedUtterances = [];
+
+function loadDataset() {
+  try {
+    if (fs.existsSync(datasetPath)) {
+      const raw = fs.readFileSync(datasetPath, "utf8");
+      const dataset = JSON.parse(raw);
+      for (const item of dataset) {
+        const norm = normalizeQuery(item.user);
+        if (norm) {
+          const tokens = norm.split(" ").filter((w) => w.length > 1);
+          const tokenSet = new Set(tokens);
+          const entry = {
+            id: item.id,
+            intent: item.intent,
+            category: item.category,
+            reply: item.reply,
+            replyLanguage: item.reply_language,
+            language: item.language,
+            script: item.script,
+            norm,
+            tokens,
+            tokenSet,
+            words: tokens.length,
+          };
+          utteranceMap.set(norm, entry);
+          allIndexedUtterances.push(entry);
+        }
+        if (!intentMap.has(item.intent)) {
+          intentMap.set(item.intent, {
+            category: item.category,
+            utterances: [],
+            replies: {},
+          });
+        }
+        const intentObj = intentMap.get(item.intent);
+        intentObj.utterances.push(norm);
+        intentObj.replies[item.reply_language || item.language] = item.reply;
+      }
+      allIndexedUtterances.sort((a, b) => b.norm.length - a.norm.length);
+    }
+  } catch (err) {
+    console.warn("Failed to initialize indicConversationalDataset:", err.message);
+  }
+}
+loadDataset();
+
+function getSuggestedQueries(category, lang) {
+  if (category === "greeting" || category === "smalltalk" || category === "identity" || category === "politeness") {
+    if (lang === "mr") return ["माझ्या जवळचे काम दाखवा", "आजचे हवामान", "माझे अर्ज", "दैनिक सारांश"];
+    if (lang === "hi") return ["पास में काम दिखाओ", "आज का मौसम", "मेरे आवेदन", "डेली ब्रीफिंग"];
+    return ["Show jobs near me", "What is the weather today?", "Check my applications", "Give me my daily briefing"];
+  }
+  if (category === "work" || category === "emotion") {
+    if (lang === "mr") return ["माझ्या जवळचे काम दाखवा", "रंगारी काम", "माझे अर्ज"];
+    if (lang === "hi") return ["पास में काम दिखाओ", "पेंटर का काम", "मेरे आवेदन"];
+    return ["Show jobs near me", "Painter jobs", "My applications"];
+  }
+  if (category === "money") {
+    if (lang === "mr") return ["माझे चालू काम", "कामाचा इतिहास", "मदत आणि सपोर्ट"];
+    if (lang === "hi") return ["मेरा एक्टिव काम", "काम का इतिहास", "मदद और सपोर्ट"];
+    return ["My active work", "Work history", "Help & support"];
+  }
+  if (category === "location" || category === "transport") {
+    if (lang === "mr") return ["कामाच्या साइटचा रस्ता", "माझ्या जवळचे काम", "आजचे हवामान"];
+    if (lang === "hi") return ["साइट का रास्ता", "पास में काम दिखाओ", "आज का मौसम"];
+    return ["Directions to site", "Jobs near me", "Today's weather"];
+  }
+  if (category === "weather") {
+    if (lang === "mr") return ["आजचे हवामान", "हवेची गुणवत्ता", "दैनिक सारांश"];
+    if (lang === "hi") return ["आज का मौसम", "हवा की गुणवत्ता", "डेली ब्रीफिंग"];
+    return ["Today's weather", "Air quality", "Daily briefing"];
+  }
+  if (category === "health" || category === "complaint") {
+    if (lang === "mr") return ["तातडीची मदत 112", "मदत आणि सपोर्ट", "माझे अर्ज"];
+    if (lang === "hi") return ["आपातकालीन मदद 112", "मदद और सपोर्ट", "मेरे आवेदन"];
+    return ["Emergency help 112", "Help & support", "My applications"];
+  }
+  if (category === "document") {
+    if (lang === "mr") return ["माझी प्रोफाइल अपडेट करा", "माझे अर्ज", "मदत आणि सपोर्ट"];
+    if (lang === "hi") return ["मेरी प्रोफ़ाइल अपडेट करो", "मेरे आवेदन", "मदद और सपोर्ट"];
+    return ["Update my profile", "My applications", "Help & support"];
+  }
+  return undefined;
+}
+
 /**
- * Handle conversational dialogue using Indic Chat, OASST1 & IndicVoices intelligence
+ * Handle conversational dialogue using Indic Chat, OASST1, IndicVoices & the 615 QA Dataset
  */
 export function handleIndicConversationalQuery({ text, lower, lang, userName, role }) {
   const isWorker = role !== "employer";
+  const norm = normalizeQuery(lower || text);
+
+  // --- TIER 1: Match against the 615 Conversational Dataset ---
+  if (norm) {
+    let matched = utteranceMap.get(norm);
+
+    // Substring containment for multi-word queries
+    if (!matched) {
+      for (const item of allIndexedUtterances) {
+        if (item.norm.length >= 6 && item.words >= 2) {
+          if (norm.includes(item.norm) || item.norm.includes(norm)) {
+            matched = item;
+            break;
+          }
+        }
+      }
+    }
+
+    // Significant token overlap for rephrased queries
+    if (!matched) {
+      const queryTokens = norm.split(" ").filter((w) => w.length > 2);
+      if (queryTokens.length >= 2) {
+        let bestMatch = null;
+        let highestScore = 0;
+        for (const item of allIndexedUtterances) {
+          if (item.tokens.length < 2) continue;
+          let common = 0;
+          for (const t of queryTokens) {
+            if (item.tokenSet.has(t)) common++;
+          }
+          if (common >= 2) {
+            const score = (2 * common) / (queryTokens.length + item.tokens.length);
+            if (score > highestScore && score >= 0.5) {
+              highestScore = score;
+              bestMatch = item;
+            }
+          }
+        }
+        if (bestMatch) {
+          matched = bestMatch;
+        }
+      }
+    }
+
+    if (matched) {
+      // Determine target response language
+      const isMarathi =
+        lang === "mr" ||
+        matched.language === "mr" ||
+        /(mala|aahe|ahe|mahit|kasa|kase|tumhi|majhe|majhyakade|chalit|bhetel|udya|barobar|shakanar|aahot|lagel|visarlo|नक्की|आहे|आहात|नाही|कसे|कशी|तुम्हाला)/i.test(norm);
+      const isHindi =
+        !isMarathi &&
+        (lang === "hi" ||
+          matched.language === "hi" ||
+          /(mujhe|mera|meri|hain|hूँ|kya|nahi|nahin|thekedar|zaroorat|paas|chahiye|नमस्ते|हूँ|सकता|सकती|बताइए|कीजिए|चाहिए)/i.test(norm));
+
+      const targetLang = isMarathi ? "mr" : isHindi ? "hi" : (lang || matched.language || "en");
+      const intentObj = intentMap.get(matched.intent);
+      const reply = intentObj?.replies[targetLang] || matched.reply;
+
+      const result = {
+        reply,
+        suggestedQueries: getSuggestedQueries(matched.category, targetLang),
+      };
+
+      // Contextual action triggers
+      if (isWorker) {
+        if (matched.category === "work" || matched.intent === "need_job_badly" || matched.intent === "no_work_for_days") {
+          result.action = { type: "search_jobs", route: "/jobs" };
+        } else if (matched.intent === "upload_photo" || matched.intent === "changed_phone") {
+          result.action = { route: "/worker-profile" };
+        } else if (matched.intent === "contractor_cheated" || matched.intent === "app_not_working") {
+          result.action = { route: "/help" };
+        }
+      } else {
+        if (matched.intent === "need_workers") {
+          result.action = { type: "create_job_post", route: "/employer-jobs" };
+        }
+      }
+
+      return result;
+    }
+  }
+
+  // --- TIER 2: Domain-specific HireMate Conversational Rules ---
 
   // 1. IndicVoices Colloquial Greetings & Respectful Salutations
   if (

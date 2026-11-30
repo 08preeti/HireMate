@@ -26,16 +26,24 @@ const TRADE_PATTERNS = [
 /**
  * Detect language of query (en, hi, mr)
  */
-function detectLanguage(text) {
+function detectLanguage(text, preferredLang = "en") {
   // Marathi distinctive words (Devanagari and Romanized colloquial markers from IndicVoices)
-  if (/आहे|नाही|कसे|दाखवा|करा|काम|सकाळ|दुपार|माझे|हवे|पाहिजे|गवंडी|सुतार|\b(ahe|aahe|kasa|kase|bhetel|milel|dada|bhau|kahi|kuthe|rojandari|chalel|nakki|majha|majhi)\b/i.test(text)) {
+  if (
+    /आहे|नाही|कसे|दाखवा|करा|काम|सकाळ|दुपार|माझे|हवे|पाहिजे|गवंडी|सुतार|रंगारी|नवीन|कशी|चालेल|हो|\b(ahe|aahe|kasa|kase|kashi|bhetel|milel|dada|bhau|kahi|kuthe|rojandari|chalel|nakki|majha|majhi|majhe|maze|mala|hava|hawa|havay|pahije|dakhva|dakhav|dakhwa|navin|arja|sang|sanga|shodha)\b/i.test(text)
+  ) {
     return "mr";
   }
   // Hindi distinctive words (Devanagari and Romanized colloquial markers from IndicVoices)
-  if (/है|नहीं|कैसे|दिखाओ|करो|मुझे|चाहिए|मौसम|नमस्ते|काम|\b(hai|nahi|kaise|dikhao|karo|chahiye|majoori|dihadi|thekedaar|bhaiya|kushal|shukriya)\b/i.test(text)) {
+  if (
+    /है|नहीं|कैसे|कैसी|दिखाओ|करो|मुझे|चाहिए|मौसम|नमस्ते|काम|बताओ|\b(hai|nahi|nahin|kaise|kaisi|kesi|kasi|dikhao|karo|chahiye|majoori|dihadi|thekedaar|bhaiya|kushal|shukriya|muze|mujhe|hume|hamein)\b/i.test(text)
+  ) {
     return "hi";
   }
-  return "en";
+  // Purely English action markers
+  if (/\b(show|find|search|weather|job|jobs|my|applications|who|what|where|how|help|cancel|stop|yes|no)\b/i.test(text) && !preferredLang) {
+    return "en";
+  }
+  return preferredLang || "en";
 }
 
 /**
@@ -48,18 +56,42 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
   const cleanText = rawText.replace(/^[.,!?;:'"“”\s]+|[.,!?;:'"“”\s]+$/g, "").trim();
   const lower = cleanText.toLowerCase();
   const text = cleanText || rawText;
-  const lang = detectLanguage(text);
+
+  // Multi-turn persistent context & language preference
+  const pendingContext = context.pendingContext || {};
+  const preferredLang = context.preferredLanguage || pendingContext.preferredLanguage;
+  const lang = detectLanguage(text, preferredLang);
+
+  // Language Switching Intent ("marathi", "hindi", "english", "speak in marathi", "in hindi", "मराठी")
+  if (/^(marathi|in marathi|speak in marathi|marathi me bolo|marathit bola|मराठी|मराठीत बोला)$/i.test(lower.trim())) {
+    return {
+      reply: "नक्की, आतापासून मी तुमच्याशी मराठीत बोलेन. मी आपल्याला कशी मदत करू?",
+      nextPendingContext: { ...pendingContext, preferredLanguage: "mr" },
+      suggestedQueries: ["माझ्या जवळचे काम दाखवा", "आजचे हवामान", "माझे अर्ज", "दैनिक सारांश"],
+    };
+  }
+  if (/^(hindi|in hindi|speak in hindi|hindi me bolo|mujhse hindi me baat karo|मुझसे हिंदी में बात करो|हिंदी)$/i.test(lower.trim())) {
+    return {
+      reply: "ज़रूर, अब मैं आपसे हिंदी में बात करूँगा। बताइए, मैं आपकी क्या मदद कर सकता हूँ?",
+      nextPendingContext: { ...pendingContext, preferredLanguage: "hi" },
+      suggestedQueries: ["पास में काम दिखाओ", "आज का मौसम", "मेरे आवेदन", "डेली ब्रीफिंग"],
+    };
+  }
+  if (/^(english|in english|speak in english|talk in english)$/i.test(lower.trim())) {
+    return {
+      reply: "Sure! I will speak with you in English from now on. How can I help you?",
+      nextPendingContext: { ...pendingContext, preferredLanguage: "en" },
+      suggestedQueries: ["Show jobs near me", "What is the weather today?", "Check my applications", "Give me my daily briefing"],
+    };
+  }
 
   let toolName = null;
   let toolParams = {};
   let isConfirmedExecution = false;
 
-  // 0. Conversational Multi-Turn Context Resolution
-  const pendingContext = context.pendingContext || {};
-
   // Check if message is a cancellation or an explicit different intent that should escape awaitingField
   const isEscapeIntent =
-    /^(cancel|stop|rehne do|chhod do|nahi|no|exit|back|रद्द|थांब|नाही)$/i.test(lower) ||
+    /^(cancel|stop|rehne do|chhod do|nahi|no|exit|back|रद्द|थांब|नाही|don't|dont|don't proceed|dont proceed|skip|mat karo)$/i.test(lower.trim()) ||
     /(my applications|applied jobs|application status|आवेदन|माझे अर्ज|accept hui kya)/i.test(lower) ||
     /^(find|search|show|get|look for).*(job|kaam|kam|work|naukri)/i.test(lower) ||
     /^(weather|forecast|rain|air quality|aqi|temperature|मौसम|हवामान)/i.test(lower) ||
@@ -138,8 +170,31 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     }
   }
 
-  // 0B. Conversational Affirmation & Confirmation ("yes", "haan", "sure", "confirm", "proceed", "check karo")
-  else if (/^(yes|yeah|yep|haan|ha|sure|ok|okay|kar do|dikhao|dekho|check karo|bilkul|yes please|ha dikhao|haan dikhao|confirm|proceed)$/i.test(lower)) {
+  // 0B-Cancel. Conversational Rejection & Cancellation of Pending Confirmation
+  else if (
+    pendingContext.awaitingConfirmation &&
+    (
+      /(cancel|stop|reject|decline|don't|dont|rehne do|chhod do|nahi|na|रद्द|नाही|नको|मत करो|छोड़ दो|back|exit|skip)/i.test(lower) ||
+      /^(no|nope|nah)$/i.test(lower.trim())
+    )
+  ) {
+    const actionTitle = pendingContext.awaitingConfirmation.title || pendingContext.awaitingConfirmation.summary || "action";
+    return {
+      reply: lang === "hi"
+        ? `ठीक है, यह कार्रवाई (${actionTitle}) रद्द कर दी गई है। कोई बदलाव नहीं किया गया।`
+        : lang === "mr"
+        ? `ठीक आहे, ही कृती (${actionTitle}) रद्द करण्यात आली आहे. कोणताही बदल केलेला नाही.`
+        : `Understood. The action (${actionTitle}) has been cancelled and no changes were made.`,
+      action: { type: "cancel_confirmation" },
+      nextPendingContext: { preferredLanguage: pendingContext.preferredLanguage },
+      suggestedQueries: role === ROLES.WORKER
+        ? (lang === "mr" ? ["माझ्या जवळचे काम दाखवा", "माझे अर्ज", "दैनिक सारांश"] : lang === "hi" ? ["पास में काम दिखाओ", "मेरे आवेदन", "डेली ब्रीफिंग"] : ["Show jobs near me", "My applications", "Daily briefing"])
+        : (lang === "mr" ? ["नवीन काम टाका", "माझी कामे", "दैनिक सारांश"] : lang === "hi" ? ["नया काम पोस्ट करें", "मेरे काम", "डेली ब्रीफिंग"] : ["Show my active jobs", "Post a job", "Daily briefing"]),
+    };
+  }
+
+  // 0B. Conversational Affirmation & Confirmation ("yes", "haan", "sure", "confirm", "proceed", "ho chalel", "chalel")
+  else if (/^(yes|yeah|yep|haan|ha|sure|ok|okay|kar do|dikhao|dekho|check karo|bilkul|yes please|ha dikhao|haan dikhao|confirm|proceed|ho|ho chalel|chalel|thik ahe|thik aahe|theek hai|sahi hai|barobar|nakki)$/i.test(lower)) {
     if (pendingContext.awaitingConfirmation) {
       const pending = pendingContext.awaitingConfirmation;
       toolName = pending.action;
@@ -154,9 +209,22 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
       if (role === ROLES.WORKER) {
         if (lastContent.includes("application") || lastContent.includes("status")) {
           toolName = "get_my_applications";
-        } else {
-          // Default affirmative follow-up ("Would you like me to check today's job opportunities? -> yes")
+        } else if (lastContent.includes("job") || lastContent.includes("काम") || lastContent.includes("बोलेन")) {
           toolName = "search_jobs";
+        } else {
+          return {
+            reply: lang === "mr"
+              ? "छान! मी आपल्याला कशी मदत करू? आपण 'जवळचे काम दाखवा' किंवा 'आजचे हवामान' विचारू शकता."
+              : lang === "hi"
+              ? "बढ़िया! बताइए मैं आपकी क्या मदद करूँ? आप 'काम दिखाओ' या 'आज का मौसम' पूछ सकते हैं।"
+              : "Great! How can I assist you? You can ask to 'Show jobs near me' or 'Check my applications'.",
+            nextPendingContext: { preferredLanguage: pendingContext.preferredLanguage },
+            suggestedQueries: lang === "mr"
+              ? ["माझ्या जवळचे काम दाखवा", "आजचे हवामान", "माझे अर्ज", "दैनिक सारांश"]
+              : lang === "hi"
+              ? ["पास में काम दिखाओ", "आज का मौसम", "मेरे आवेदन", "डेली ब्रीफिंग"]
+              : ["Show jobs near me", "What is the weather today?", "Check my applications", "Give me my daily briefing"],
+          };
         }
       } else if (role === ROLES.EMPLOYER) {
         if (lastContent.includes("application") || lastContent.includes("candidate")) {
@@ -179,6 +247,19 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     }
     toolName = "apply_for_job";
     toolParams = { jobId: chosenJob.id || chosenJob._id };
+  }
+
+  // 0D. Worker answers a job offer ("confirm the job", "accept the painter offer", "decline the offer", "cancel the plumber job")
+  else if (
+    role === ROLES.WORKER &&
+    /(accept|except|confirm|approve|agree|decline|reject|refuse|cancel|स्वीकार|नाकार|मंजूर|रद्द)/i.test(lower) &&
+    /(job|offer|work|application|painter|mason|plumber|electrician|driver|cook|काम|नौकरी|ऑफर)/i.test(lower) &&
+    !/(show|check|status|my applications|maze applications|dakhva|dikhao)/i.test(lower)
+  ) {
+    const declining = /(decline|reject|refuse|cancel|नाकार|रद्द)/i.test(lower);
+    const hintMatch = lower.match(/\b(painter|mason|plumber|electrician|driver|cook|carpenter|welder|wireman|helper|gardener)\b/i);
+    toolName = "respond_to_offer";
+    toolParams = { response: declining ? "decline" : "accept", jobHint: hintMatch?.[1] };
   }
 
   // 1. Weather and Air Quality
@@ -259,10 +340,17 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
   // 4. Job Search (Workers)
   else if (
     role === ROLES.WORKER &&
-    (/(find|search|show|get|look for|chahiye|hawa|हवे).*(job|kaam|kam|work|naukri)/i.test(lower) ||
-      /(job|kaam|kam|work|naukri).*(chahiye|dikh|batao|milega|aata hai|find|search)/i.test(lower) ||
-      /(electrician|wireman|painter|mason|carpenter|plumber|cleaner).*(kaam|job|chahiye|work)/i.test(lower) ||
-      /काम|नौकरी|रोजगार|काम दाखवा/i.test(lower))
+    !/(cancel|withdraw|reject|decline|रद्द|वापस|मागे)/i.test(lower) &&
+    (
+      /^(jobs?|new jobs?|latest jobs?|recent jobs?|available jobs?|all jobs?|navin jobs?|nave kaam)$/i.test(lower.trim()) ||
+      /(dakhva|dakhav|dakhwa|hava|hawa|havay|pahije|bhetel|shodha|ahe ka|aahe ka|lagel).*(job|jobs|kaam|kam|work|naukri|opening)/i.test(lower) ||
+      /(job|jobs|kaam|kam|work|naukri|opening).*(dakhva|dakhav|dakhwa|hava|hawa|havay|pahije|bhetel|shodha|ahe ka|aahe ka|lagel)/i.test(lower) ||
+      /(find|search|show|get|look for|chahiye|dikhao|dekho|batao|openings|vacancies|new|latest|recent|available|naya|nayi|naye|navin|hai kya|hoga kya).*(job|jobs|kaam|kam|work|naukri|opening|vacancy)/i.test(lower) ||
+      /(job|jobs|kaam|kam|work|naukri|opening|vacancy).*(chahiye|dikh|batao|milega|aata hai|find|search|near|nearby|list|new|latest|open|hai kya|hoga)/i.test(lower) ||
+      /(electrician|wireman|painter|mason|carpenter|plumber|cleaner|driver|cook|gardener|helper|welder|mechanic).*(kaam|job|chahiye|work|opening|hai kya|pahije|hava|dakhva)/i.test(lower) ||
+      /^(electrician|wireman|painter|mason|carpenter|plumber|cleaner|driver|cook|gardener|helper|welder|mechanic)\s*(jobs?|work)?$/i.test(lower.trim()) ||
+      /काम|नौकरी|रोजगार|काम दाखवा|नवीन काम|नवीन जॉब|कामाची गरज|काम हवे|काम पाहिजे/i.test(lower)
+    )
   ) {
     toolName = "search_jobs";
     // Check if category mentioned
@@ -280,7 +368,10 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
   }
 
   // 5. My Applications (Workers)
-  else if (/(my applications|applied jobs|application status|आवेदन|माझे अर्ज|status|accept hui kya|select kiya hai)/i.test(lower) && role === ROLES.WORKER) {
+  else if (
+    role === ROLES.WORKER &&
+    /(my applications|applied jobs|application status|आवेदन|माझे अर्ज|status|accept hui kya|select kiya hai|maze applications|majhe applications|maze arj|majhe arj|arja dakhva|applications dakhva|mere applications|mera application|aavedan dikhao|status dikhao)/i.test(lower)
+  ) {
     toolName = "get_my_applications";
   }
 
@@ -562,7 +653,13 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
       } else if (toolName === "get_daily_briefing") {
         reply = toolResult.voiceBriefing;
       } else if (toolName === "get_my_applications") {
-        reply = `You have ${toolResult.count} active application(s). You can review their progress in your dashboard.`;
+        reply = lang === "hi"
+          ? `आपके पास ${toolResult.count} सक्रिय आवेदन हैं। आप डैशबोर्ड में उनकी प्रगति देख सकते हैं।`
+          : lang === "mr"
+          ? `आपल्याकडे ${toolResult.count} सक्रिय अर्ज आहेत. आपण डॅशबोर्डमध्ये त्यांची स्थिती पाहू शकता.`
+          : `You have ${toolResult.count} active application(s). You can review their progress in your dashboard.`;
+      } else if (toolName === "respond_to_offer") {
+        reply = toolResult.message;
       } else if (toolName === "get_my_jobs") {
         reply = `You currently have ${toolResult.count} job post(s) listed.`;
       } else if (toolName === "get_job_applicants") {
@@ -602,6 +699,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
       return {
         reply: `I encountered an issue executing that request: ${err.message}`,
         error: err.message,
+        executedTool: toolName,
       };
     }
   }
@@ -609,7 +707,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
   // Conversational response handling when no tool was explicitly needed
   const userName = userDoc?.name || (role === ROLES.EMPLOYER ? "Contractor" : "Worker");
 
-  if (/^(hi|hello|hey|namaste|नमस्ते|नमस्कार|हेलो)/i.test(lower)) {
+  if (/^(hi\b|hello\b|hey\b|namaste\b|नमस्ते|नमस्कार|हेलो)/i.test(lower)) {
     return {
       reply: lang === "hi"
         ? `नमस्ते ${userName}! मैं जार्विस हूँ, आपका HireMate एआई साथी। मैं आपकी क्या मदद कर सकता हूँ?`
@@ -619,7 +717,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     };
   }
 
-  if (/how are you|kaise ho|kasa ahes|कसा आहेस|कैसे हो/i.test(lower)) {
+  if (/(how are you|kaise ho|kaisi ho|kesi ho|kasi ho|kasa ahes|kashi ahes|kase ahat|कसा आहेस|कशी आहेस|कसे आहात|कैसे हो|कैसी हो)/i.test(lower)) {
     return {
       reply: lang === "hi"
         ? `मैं बहुत बढ़िया हूँ, ${userName}! HireMate के सभी सिस्टम सक्रिय हैं और मैं आपके काम में मदद के लिए तैयार हूँ।`

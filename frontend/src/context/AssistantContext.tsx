@@ -237,6 +237,9 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         if (res.action?.requiresConfirmation) {
           setPendingConfirmation(res.action as ConfirmationPayload);
           setOrbState("confirmation");
+        } else if (res.action?.type === "cancel_confirmation") {
+          setPendingConfirmation(null);
+          setOrbState("idle");
         } else if (res.action) {
           setOrbState("executing");
           setTimeout(() => setOrbState("success"), 1200);

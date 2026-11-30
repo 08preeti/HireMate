@@ -54,14 +54,23 @@ export async function sendMessage(req, res, next) {
     });
 
     // Manage pending conversational multi-turn state cleanly
+    const preferredLanguage =
+      response.nextPendingContext?.preferredLanguage ||
+      conv.pendingContext?.preferredLanguage ||
+      context.preferredLanguage;
+
     if (response.nextPendingContext !== undefined) {
-      conv.pendingContext = response.nextPendingContext;
+      conv.pendingContext = { ...response.nextPendingContext };
     } else if (response.action?.requiresConfirmation) {
       conv.pendingContext = { awaitingConfirmation: response.action };
     } else if (response.action?.type === "search_jobs" && response.action?.data?.jobs) {
       conv.pendingContext = { lastJobs: response.action.data.jobs };
     } else {
       conv.pendingContext = {};
+    }
+
+    if (preferredLanguage) {
+      conv.pendingContext.preferredLanguage = preferredLanguage;
     }
 
     await conv.save().catch((err) => console.warn("Failed to persist assistant conversation:", err.message));

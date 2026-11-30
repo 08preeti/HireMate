@@ -21,10 +21,16 @@ export async function generateDailyBriefing(auth, { latitude, longitude } = {}) 
   if (role === ROLES.WORKER) {
     const worker = await Worker.findById(userId).lean();
     const name = worker?.name || "Worker";
-    const skills = worker?.skills || [];
+    // Worker.skills is stored as a comma-separated string ("Painting, Masonry"); tolerate arrays too.
+    const rawSkills = worker?.skills;
+    const skills = (Array.isArray(rawSkills) ? rawSkills : String(rawSkills || "").split(/[,;/|]+/))
+      .map((s) => String(s).trim())
+      .filter(Boolean);
 
-    // Find matching active jobs
-    const skillRegex = skills.length ? skills.map((s) => s.trim()).join("|") : ".*";
+    // Find matching active jobs (escape regex characters in user-entered skills)
+    const skillRegex = skills.length
+      ? skills.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")
+      : ".*";
     const matchingJobs = await Job.find({
       status: "active",
       $or: [
@@ -144,7 +150,10 @@ export async function generateDailyBriefing(auth, { latitude, longitude } = {}) 
         filledPositions,
         remainingVacancies: Math.max(0, totalVacancies - filledPositions),
         pendingApplicantsCount: pendingReviewCount,
+        
         activeWorkersCount: activeWorkersOnSite,
+
+
       },
       actionItems: [
         ...(pendingReviewCount > 0
