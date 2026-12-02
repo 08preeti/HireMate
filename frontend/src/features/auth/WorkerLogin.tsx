@@ -41,7 +41,6 @@ interface SkillOption {
 
 type LabelKey = "labelEn" | "labelHi" | "labelMr";
 
-// Picture-based skill selection — no typing needed
 const SKILL_OPTIONS: SkillOption[] = [
   {
     value: "Electrician",
@@ -174,8 +173,8 @@ export default function WorkerLogin() {
   const [location, setLocation] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [devOtp, setDevOtp] = useState(""); // shown in dev mode
-  // Existing worker who verified their OTP but has no skill yet: signed in only after the profile is completed.
+  const [devOtp, setDevOtp] = useState("");
+
   const [pending, setPending] = useState<WorkerSession | null>(null);
 
   const labels: Record<Language, { s: LabelKey }> = {
@@ -191,7 +190,6 @@ export default function WorkerLogin() {
     router.push(ROLE_HOME.worker);
   };
 
-  // Step 1 — Send OTP
   const sendOTP = async () => {
     if (phone.length < 10) {
       setError("Please enter a valid 10-digit phone number");
@@ -201,7 +199,7 @@ export default function WorkerLogin() {
     setLoading(true);
     try {
       const data = await workerSendOtp(phone);
-      if (data.otp) setDevOtp(data.otp); // always show for demo
+      if (data.otp) setDevOtp(data.otp);
       setStep(STEPS.OTP);
     } catch (err) {
       setError(
@@ -213,7 +211,6 @@ export default function WorkerLogin() {
     setLoading(false);
   };
 
-  // Step 2 — Verify OTP
   const verifyOTP = async () => {
     if (otp.length !== 6) {
       setError("Please enter the 6-digit OTP");
@@ -223,7 +220,7 @@ export default function WorkerLogin() {
     setLoading(true);
     try {
       const session = await workerVerifyOtp({ phone, otp });
-      // Existing worker — if no skill is set yet, finish the profile before signing in
+
       if (!session.user.skills) {
         setPending(session);
         setStep(STEPS.PROFILE);
@@ -231,7 +228,6 @@ export default function WorkerLogin() {
         finishLogin(session);
       }
     } catch (err) {
-      // New worker — need profile setup
       if (
         err instanceof ApiError &&
         err.message === "Name required for new registration"
@@ -248,7 +244,6 @@ export default function WorkerLogin() {
     setLoading(false);
   };
 
-  // Step 3 — Complete profile (new worker, or existing worker without a skill)
   const completeProfile = async () => {
     if (!name.trim()) {
       setError("Please enter your name");
@@ -273,7 +268,6 @@ export default function WorkerLogin() {
         );
         finishLogin({ ...pending, user: { ...pending.user, ...updated } });
       } else {
-        // The OTP is only consumed once the profile arrives with it, so this call is the sign-up.
         finishLogin(
           await workerVerifyOtp({
             phone,
@@ -361,9 +355,7 @@ export default function WorkerLogin() {
   );
 
   return (
-    <div
-      className="font-poppins min-h-screen bg-white lg:grid lg:h-screen lg:grid-cols-2 lg:overflow-hidden"
-    >
+    <div className="font-poppins min-h-screen bg-white lg:grid lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
       {/* ───────── Left: brand panel (desktop only) ───────── */}
       <aside className="relative hidden overflow-hidden bg-[linear-gradient(180deg,#f3f7ff_0%,#fbfcff_100%)] px-[clamp(32px,4.5vw,80px)] py-8 lg:flex lg:min-h-0 lg:flex-col">
         <div className="pointer-events-none absolute -right-28 -top-40 h-[340px] w-[340px] rounded-full bg-[#dbe8fb]/70" />

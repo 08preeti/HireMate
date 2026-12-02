@@ -1,10 +1,6 @@
 import { env } from "../../config/env.js";
 import { HttpError } from "../../utils/httpError.js";
 
-// Provider boundary. The orchestrator only knows this shape, so another provider is one adapter away:
-//   chat({ system, messages, tools, maxTokens }) -> { text, toolCalls: [{ id, name, input }], content, usage, stop }
-// Messages use content blocks: { role, content: string | [{type:"text"} | {type:"tool_use"} | {type:"tool_result"}] }.
-
 const RETRYABLE = new Set([429, 500, 502, 503, 529]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -90,17 +86,14 @@ export function createAnthropicProvider(cfg = env.ai, fetchImpl = fetch) {
         }
         break;
       }
-      // Never forward provider error bodies (they can echo request content or account details).
-      // Server log only (never sent to the browser): the provider's error type + short reason, so a 400/401/404 is diagnosable.
+
       let detail = "";
       try {
         const e = (await lastRes?.json())?.error;
         detail = e
           ? ` type=${e.type} message=${String(e.message).slice(0, 200)}`
           : "";
-      } catch {
-        /* body not JSON */
-      }
+      } catch {}
       console.error("[assistant] provider error status", lastStatus, detail);
       throw new HttpError(502, "The assistant is temporarily unavailable", {
         code: "AI_PROVIDER_ERROR",

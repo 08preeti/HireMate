@@ -1,7 +1,12 @@
 import type { EmployerKey } from "@/i18n/employerText";
 import type { JobStatus, JobType } from "@/types";
 
-export const JOB_STATUS_ORDER: readonly JobStatus[] = ["active", "filled", "closed", "completed"];
+export const JOB_STATUS_ORDER: readonly JobStatus[] = [
+  "active",
+  "filled",
+  "closed",
+  "completed",
+];
 
 export const STATUS_LABEL: Record<JobStatus, EmployerKey> = {
   active: "jm_st_active",
@@ -32,4 +37,7 @@ export const JOB_TYPE_LABEL: Record<JobType, EmployerKey> = {
   contract: "jt_contract",
 };
 
-export const jobStatusOf = (status?: string): JobStatus => (JOB_STATUS_ORDER.includes(status as JobStatus) ? (status as JobStatus) : "active");
+export const jobStatusOf = (status?: string): JobStatus =>
+  JOB_STATUS_ORDER.includes(status as JobStatus)
+    ? (status as JobStatus)
+    : "active";

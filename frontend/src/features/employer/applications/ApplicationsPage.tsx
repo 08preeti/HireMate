@@ -1,6 +1,14 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import EmployerShell from "@/components/layout/EmployerShell";
 import { useAuth } from "@/context/AuthContext";
@@ -8,7 +16,11 @@ import { useEmployerData } from "@/context/EmployerDataContext";
 import { useEmployerT, type EmployerKey } from "@/i18n/employerText";
 import { markApplicationsSeen } from "@/lib/seenApplications";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import { cancelApplication, decideApplication, markApplicationReviewed } from "@/services/applications";
+import {
+  cancelApplication,
+  decideApplication,
+  markApplicationReviewed,
+} from "@/services/applications";
 import type { Application, Job } from "@/types";
 import ApplicationCard from "./ApplicationCard";
 import ApplicationDetails from "./ApplicationDetails";
@@ -36,10 +48,21 @@ function ApplicationsContent() {
   const { employer } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
-  const { applications, loading, error, refresh, viewedIds, markViewed, stageCounts } = useEmployerData();
+  const {
+    applications,
+    loading,
+    error,
+    refresh,
+    viewedIds,
+    markViewed,
+    stageCounts,
+  } = useEmployerData();
 
   const tab = parseTab(params.get("tab"));
-  const [filters, setFilters] = useState<ApplicationFilterState>(() => ({ ...DEFAULT_FILTERS, jobId: params.get("job") ?? "all" }));
+  const [filters, setFilters] = useState<ApplicationFilterState>(() => ({
+    ...DEFAULT_FILTERS,
+    jobId: params.get("job") ?? "all",
+  }));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
@@ -52,7 +75,8 @@ function ApplicationsContent() {
   }, [refresh]);
 
   useEffect(() => {
-    if (!loading && !error) markApplicationsSeen(employer?._id, applications.length);
+    if (!loading && !error)
+      markApplicationsSeen(employer?._id, applications.length);
   }, [loading, error, applications.length, employer?._id]);
 
   const jobs = useMemo(() => {
@@ -64,21 +88,34 @@ function ApplicationsContent() {
   }, [applications]);
 
   const filtered = useMemo(
-    () => filterApplications(applications, tab, filters, viewedIds, (a) => loc(a.job?.jobTitle)),
+    () =>
+      filterApplications(applications, tab, filters, viewedIds, (a) =>
+        loc(a.job?.jobTitle),
+      ),
     [applications, tab, filters, viewedIds, loc],
   );
 
-  const selected = selectedId ? applications.find((a) => a._id === selectedId) : undefined;
+  const selected = selectedId
+    ? applications.find((a) => a._id === selectedId)
+    : undefined;
   const activeNow = stageCounts.active;
 
-  const changeTab = (next: TabKey) => router.replace(next === "all" ? "/applications" : `/applications?tab=${next}`, { scroll: false });
+  const changeTab = (next: TabKey) =>
+    router.replace(
+      next === "all" ? "/applications" : `/applications?tab=${next}`,
+      { scroll: false },
+    );
 
   const openDetails = (id: string) => {
     setActionError("");
     setSelectedId(id);
     markViewed(id);
     const opened = applications.find((a) => a._id === id);
-    if (opened && (!opened.status || opened.status === "pending") && !opened.timeline?.some((t) => t.event === "reviewed")) {
+    if (
+      opened &&
+      (!opened.status || opened.status === "pending") &&
+      !opened.timeline?.some((t) => t.event === "reviewed")
+    ) {
       markApplicationReviewed(id)
         .then(() => refresh({ force: true }))
         .catch(() => undefined);
@@ -94,7 +131,11 @@ function ApplicationsContent() {
   }, [refresh, refreshing]);
 
   // One change at a time: the buttons are disabled while it runs, and the ref covers a double tap before React re-renders.
-  const runAction = async (id: string, action: () => Promise<unknown>, failure: EmployerKey) => {
+  const runAction = async (
+    id: string,
+    action: () => Promise<unknown>,
+    failure: EmployerKey,
+  ) => {
     if (actionRunning.current) return;
     actionRunning.current = true;
     setBusyId(id);
@@ -111,30 +152,43 @@ function ApplicationsContent() {
     }
   };
 
-  const decide = (id: string, decision: "accepted" | "declined") => runAction(id, () => decideApplication(id, decision), "failedDecision");
-  const askDecide = (id: string, decision: "accepted" | "declined") => (decision === "declined" ? setDeclineId(id) : void decide(id, decision));
-  const cancel = (id: string, reason: string) => runAction(id, () => cancelApplication(id, reason), "failedCancel");
+  const decide = (id: string, decision: "accepted" | "declined") =>
+    runAction(id, () => decideApplication(id, decision), "failedDecision");
+  const askDecide = (id: string, decision: "accepted" | "declined") =>
+    decision === "declined" ? setDeclineId(id) : void decide(id, decision);
+  const cancel = (id: string, reason: string) =>
+    runAction(id, () => cancelApplication(id, reason), "failedCancel");
 
   const exportCsv = () => exportApplicationsCsv(applications, statusEnglish);
 
   const showInitialLoading = loading && applications.length === 0;
   const showError = error && applications.length === 0;
-  const hasFilters = filters.query !== "" || filters.jobId !== "all" || filters.distance !== "any";
+  const hasFilters =
+    filters.query !== "" ||
+    filters.jobId !== "all" ||
+    filters.distance !== "any";
 
   let list: ReactNode;
   if (showInitialLoading) list = <LoadingApplications />;
-  else if (showError) list = <ApplicationsError onRetry={() => void reload()} />;
-  else if (applications.length === 0) list = <EmptyApplications variant="none" />;
+  else if (showError)
+    list = <ApplicationsError onRetry={() => void reload()} />;
+  else if (applications.length === 0)
+    list = <EmptyApplications variant="none" />;
   else if (filtered.length === 0)
     list = hasFilters ? (
-      <EmptyApplications variant="filtered" onClearFilters={() => setFilters(DEFAULT_FILTERS)} />
+      <EmptyApplications
+        variant="filtered"
+        onClearFilters={() => setFilters(DEFAULT_FILTERS)}
+      />
     ) : (
       <EmptyApplications variant="tab" tabLabel={tr(TAB_LABEL[tab])} />
     );
   else
     list = (
       <>
-        <p className="m-0 mb-3 text-[13px] font-semibold text-slate-500">{trp("results", filtered.length)}</p>
+        <p className="m-0 mb-3 text-[13px] font-semibold text-slate-500">
+          {trp("results", filtered.length)}
+        </p>
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {filtered.map((a: Application) => (
             <ApplicationCard
@@ -152,9 +206,20 @@ function ApplicationsContent() {
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5 font-plain">
-      <ApplicationsHeader total={applications.length} activeNow={activeNow} refreshing={refreshing} onRefresh={() => void reload()} onExport={exportCsv} />
+      <ApplicationsHeader
+        total={applications.length}
+        activeNow={activeNow}
+        refreshing={refreshing}
+        onRefresh={() => void reload()}
+        onExport={exportCsv}
+      />
       <ApplicationStats counts={stageCounts} />
-      <ApplicationTabs active={tab} total={applications.length} counts={stageCounts} onChange={changeTab} />
+      <ApplicationTabs
+        active={tab}
+        total={applications.length}
+        counts={stageCounts}
+        onChange={changeTab}
+      />
       <ApplicationFilters filters={filters} jobs={jobs} onChange={setFilters} />
       {list}
 
@@ -162,7 +227,9 @@ function ApplicationsContent() {
         <ApplicationDetails
           application={selected}
           stage={stageOf(selected, viewedIds)}
-          jobApplications={applications.filter((a) => a.job?._id === selected.job?._id)}
+          jobApplications={applications.filter(
+            (a) => a.job?._id === selected.job?._id,
+          )}
           busy={busyId === selected._id}
           error={actionError}
           onClose={closeDetails}
@@ -193,7 +260,13 @@ function ApplicationsContent() {
 export default function ApplicationsPage() {
   return (
     <EmployerShell>
-      <Suspense fallback={<div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6"><LoadingApplications /></div>}>
+      <Suspense
+        fallback={
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6">
+            <LoadingApplications />
+          </div>
+        }
+      >
         <ApplicationsContent />
       </Suspense>
     </EmployerShell>

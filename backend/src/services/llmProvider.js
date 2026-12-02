@@ -1,9 +1,3 @@
-/**
- * LLM Provider and Intelligent Agent Engine for HireMate JARVIS.
- * Supports external Gemini API / OpenAI API with a resilient, built-in
- * multilingual Heuristic Intent & Tool Calling engine.
- * Ensures 100% uninterrupted operation even without third-party API keys.
- */
 
 import { env } from "../config/env.js";
 import { executeTool } from "./toolRegistry.js";
@@ -11,7 +5,7 @@ import { ASSISTANT_TOOLS } from "../constants/assistantTools.js";
 import { ROLES } from "../constants/roles.js";
 import { handleIndicConversationalQuery, INDIC_SYSTEM_PROMPT } from "./indicConversationalEngine.js";
 
-// Common category/trade keywords across English, Hindi, and Marathi
+
 const TRADE_PATTERNS = [
   { match: /(paint|color|रंगाई|रंगकाम|पेंटर|रंगारी)/i, category: "Painter" },
   { match: /(mason|brick|mistri|राजमिस्त्री|गवंडी|बांधकाम)/i, category: "Mason" },
@@ -23,46 +17,39 @@ const TRADE_PATTERNS = [
   { match: /(help|labor|मजदूर|मजूर|हमाल|हेल्पर)/i, category: "Helper" },
 ];
 
-/**
- * Detect language of query (en, hi, mr)
- */
 function detectLanguage(text, preferredLang = "en") {
-  // Marathi distinctive words (Devanagari and Romanized colloquial markers from IndicVoices)
+
   if (
     /आहे|नाही|कसे|दाखवा|करा|काम|सकाळ|दुपार|माझे|हवे|पाहिजे|गवंडी|सुतार|रंगारी|नवीन|कशी|चालेल|हो|\b(ahe|aahe|kasa|kase|kashi|bhetel|milel|dada|bhau|kahi|kuthe|rojandari|chalel|nakki|majha|majhi|majhe|maze|mala|hava|hawa|havay|pahije|dakhva|dakhav|dakhwa|navin|arja|sang|sanga|shodha)\b/i.test(text)
   ) {
     return "mr";
   }
-  // Hindi distinctive words (Devanagari and Romanized colloquial markers from IndicVoices)
+ 
   if (
     /है|नहीं|कैसे|कैसी|दिखाओ|करो|मुझे|चाहिए|मौसम|नमस्ते|काम|बताओ|\b(hai|nahi|nahin|kaise|kaisi|kesi|kasi|dikhao|karo|chahiye|majoori|dihadi|thekedaar|bhaiya|kushal|shukriya|muze|mujhe|hume|hamein)\b/i.test(text)
   ) {
     return "hi";
   }
-  // Purely English action markers
+ 
   if (/\b(show|find|search|weather|job|jobs|my|applications|who|what|where|how|help|cancel|stop|yes|no)\b/i.test(text) && !preferredLang) {
     return "en";
   }
   return preferredLang || "en";
 }
 
-/**
- * Intelligent Heuristic Intent Recognizer & Tool Dispatcher
- */
 export async function processWithIntelligentAgent({ message, context = {}, auth, userDoc }) {
   const role = auth?.role || "worker";
   const rawText = message.trim();
-  // Strip trailing and surrounding punctuation (. ? ! , ' " etc.) that Web Speech API or typing adds
+ 
   const cleanText = rawText.replace(/^[.,!?;:'"“”\s]+|[.,!?;:'"“”\s]+$/g, "").trim();
   const lower = cleanText.toLowerCase();
   const text = cleanText || rawText;
 
-  // Multi-turn persistent context & language preference
+
   const pendingContext = context.pendingContext || {};
   const preferredLang = context.preferredLanguage || pendingContext.preferredLanguage;
   const lang = detectLanguage(text, preferredLang);
 
-  // Language Switching Intent ("marathi", "hindi", "english", "speak in marathi", "in hindi", "मराठी")
   if (/^(marathi|in marathi|speak in marathi|marathi me bolo|marathit bola|मराठी|मराठीत बोला)$/i.test(lower.trim())) {
     return {
       reply: "नक्की, आतापासून मी तुमच्याशी मराठीत बोलेन. मी आपल्याला कशी मदत करू?",
@@ -89,7 +76,6 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
   let toolParams = {};
   let isConfirmedExecution = false;
 
-  // Check if message is a cancellation or an explicit different intent that should escape awaitingField
   const isEscapeIntent =
     /^(cancel|stop|rehne do|chhod do|nahi|no|exit|back|रद्द|थांब|नाही|don't|dont|don't proceed|dont proceed|skip|mat karo)$/i.test(lower.trim()) ||
     /(my applications|applied jobs|application status|आवेदन|माझे अर्ज|accept hui kya)/i.test(lower) ||
@@ -97,7 +83,6 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     /^(weather|forecast|rain|air quality|aqi|temperature|मौसम|हवामान)/i.test(lower) ||
     /^(briefing|summary|overview|updates|morning update|ब्रीफिंग)/i.test(lower);
 
-  // 0A. User is answering a pending profile update question (e.g. asked to change skill, now answering "Electrician")
   if (role === ROLES.WORKER && pendingContext.awaitingField && !isEscapeIntent) {
     const field = pendingContext.awaitingField;
     let newValue = null;
@@ -125,7 +110,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
           break;
         }
       }
-      // If no standard trade pattern matched, check if it's a valid 1-3 word skill
+     
       if (!newValue && text.length >= 3 && text.length <= 30 && !/(application|status|weather|briefing|job)/i.test(lower)) {
         newValue = text.replace(/[.,!?;:]/g, "").trim();
       }
@@ -170,7 +155,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     }
   }
 
-  // 0B-Cancel. Conversational Rejection & Cancellation of Pending Confirmation
+ 
   else if (
     pendingContext.awaitingConfirmation &&
     (
@@ -193,7 +178,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     };
   }
 
-  // 0B. Conversational Affirmation & Confirmation ("yes", "haan", "sure", "confirm", "proceed", "ho chalel", "chalel")
+ 
   else if (/^(yes|yeah|yep|haan|ha|sure|ok|okay|kar do|dikhao|dekho|check karo|bilkul|yes please|ha dikhao|haan dikhao|confirm|proceed|ho|ho chalel|chalel|thik ahe|thik aahe|theek hai|sahi hai|barobar|nakki)$/i.test(lower)) {
     if (pendingContext.awaitingConfirmation) {
       const pending = pendingContext.awaitingConfirmation;
@@ -201,7 +186,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
       toolParams = pending.details?.payload || pending.details || {};
       isConfirmedExecution = true;
     } else {
-      // Affirmative greeting or prompt follow-up
+     
       const recent = context.recentHistory || [];
       const lastAssistant = [...recent].reverse().find((m) => m.role === "assistant");
       const lastContent = (lastAssistant?.content || "").toLowerCase();
@@ -236,7 +221,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     }
   }
 
-  // 0C. User is answering a sequential job application ("apply for the second one", "apply for the first one", "sabse paas wali")
+ 
   else if (role === ROLES.WORKER && pendingContext.lastJobs?.length && /(apply|आवेदन|पहला|दूसरा|first|second|third|1st|2nd|paas|closest)/i.test(lower)) {
     const jobs = pendingContext.lastJobs;
     let chosenJob = jobs[0];
@@ -249,7 +234,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     toolParams = { jobId: chosenJob.id || chosenJob._id };
   }
 
-  // 0D. Worker answers a job offer ("confirm the job", "accept the painter offer", "decline the offer", "cancel the plumber job")
+ 
   else if (
     role === ROLES.WORKER &&
     /(accept|except|confirm|approve|agree|decline|reject|refuse|cancel|स्वीकार|नाकार|मंजूर|रद्द)/i.test(lower) &&
@@ -262,7 +247,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     toolParams = { response: declining ? "decline" : "accept", jobHint: hintMatch?.[1] };
   }
 
-  // 1. Weather and Air Quality
+ 
   else if (/weather|forecast|rain|air quality|aqi|temperature|मौसम|बारिश|हवामान|पाऊस/i.test(lower)) {
     toolName = "get_weather_and_air_quality";
     toolParams = {
@@ -272,7 +257,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     };
   }
 
-  // 2. Daily Briefing
+ 
   else if (/briefing|summary|overview|updates|morning update|आज का अपडेट|ब्रीफिंग|आजचा सारांश/i.test(lower)) {
     toolName = "get_daily_briefing";
     toolParams = {
@@ -281,7 +266,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     };
   }
 
-  // 2B. Direct Autonomous Navigation across HireMate Pages
+ 
   else if (/(take me to|navigate to|open|go to|chalo|kholo|dikhao|show)\s+(my\s+)?(application|applications|jobs?|dashboard|profile|post\s*job|offers?|notifications?|history)/i.test(lower) ||
            /(applications|dashboard|profile|post\s*job|job\s*offers|work\s*history)\s+(kholo|dikhao|page|chalo)/i.test(lower)) {
     if (/(application|applications|अर्ज|आवेदन)/i.test(lower)) {
@@ -329,7 +314,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     }
   }
 
-  // 3. Navigation / Route to Job Site
+ 
   else if (/navigate|navigation|route|directions|map|location of site|रास्ता|नेविगेशन|पत्ता/i.test(lower) && role === ROLES.WORKER) {
     toolName = "navigate_to_job";
     toolParams = {
@@ -337,7 +322,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     };
   }
 
-  // 4. Job Search (Workers)
+ 
   else if (
     role === ROLES.WORKER &&
     !/(cancel|withdraw|reject|decline|रद्द|वापस|मागे)/i.test(lower) &&
@@ -353,21 +338,21 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     )
   ) {
     toolName = "search_jobs";
-    // Check if category mentioned
+   
     for (const t of TRADE_PATTERNS) {
       if (t.match.test(lower)) {
         toolParams.category = t.category;
         break;
       }
     }
-    // Check for wage
+    
     const wageMatch = lower.match(/(?:above|min|₹|rs\.?|रुपये)\s*(\d{3,5})/i) || lower.match(/(\d{3,5})\s*(?:₹|rs\.?|रुपये)/i);
     if (wageMatch) {
       toolParams.minWage = Number(wageMatch[1]);
     }
   }
 
-  // 5. My Applications (Workers)
+ 
   else if (
     role === ROLES.WORKER &&
     /(my applications|applied jobs|application status|आवेदन|माझे अर्ज|status|accept hui kya|select kiya hai|maze applications|majhe applications|maze arj|majhe arj|arja dakhva|applications dakhva|mere applications|mera application|aavedan dikhao|status dikhao)/i.test(lower)
@@ -375,7 +360,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     toolName = "get_my_applications";
   }
 
-  // 6. Worker: Update Profile Intent
+  
   else if (
     role === ROLES.WORKER &&
     (/(update|change|edit|modify|badlo|badalna|set|make|kardo|kar do|rakho|rakh do|put).*(profile|skill|skills|trade|experience|location|city|name|naam)/i.test(lower) ||
@@ -385,7 +370,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
       /(want to change|meri profile|profile me|mera experience|my experience)/i.test(lower) ||
       /^(experience|skills?|trade|location|naam|name)$/i.test(lower))
   ) {
-    // Check for specific trade/skill mentioned directly
+   
     let tradeMatch = null;
     for (const t of TRADE_PATTERNS) {
       if (t.match.test(lower)) {
@@ -401,7 +386,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
 
     const locMatch = lower.match(/(?:location|city|जगह|शहर).*?(?:to|in|में|येथे)?\s*([a-zA-Z\s]{3,20})(?:\s*kar do|\s*kardo|$)/i);
     
-    // Direct name extraction: "change name Rudra", "update name to Rahul Sharma", "mera naam Rudra kar do"
+    
     const nameDirectMatch =
       lower.match(/(?:change|update|make|set|badlo|badal do|rakho|rakh do)?\s*(?:my\s*)?(?:name|naam|नाम)\s*(?:to|is|as|=|में|येथे)?\s+([a-zA-Z\s]{2,25})(?:\s*kar do|\s*kardo|$)/i) ||
       lower.match(/(?:make|set|change|update)\s+(?:my\s+)?(?:name|naam|नाम)\s+(?:to\s+|as\s+)?([a-zA-Z\s]{2,25})/i);
@@ -410,7 +395,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
       !/^(the|my|mera|meri|to|is|as|update|change|profile|experience|skill|skills|job|location)$/i.test(nameDirectMatch[1].trim()) &&
       !/(experience|skill|skills|rupaye|job|profile|kardo|kar do|change|update)/i.test(nameDirectMatch[1].trim());
 
-    // Title case helper for proper display of names
+   
     const toTitleCase = (str) => str.replace(/\b\w/g, (char) => char.toUpperCase());
     const directNameValue = hasSpecificName ? toTitleCase(nameDirectMatch[1].trim()) : null;
 
@@ -427,7 +412,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
       toolName = "update_profile";
       toolParams = { field: "location", newValue: locMatch[1].trim() };
     } else if (/(name|naam|नाम)/i.test(lower)) {
-      // Specifically asked: "change the name", "update name", "change my name", "naam badlo"
+      
       return {
         reply: lang === "hi"
           ? "ज़रूर! आप अपनी प्रोफ़ाइल में क्या पूरा नाम रखना चाहते हैं?"
@@ -437,7 +422,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
         nextPendingContext: { awaitingField: "name", awaitingAction: "update_profile" },
       };
     } else if (/(experience|अनुभव|तजुर्बा)/i.test(lower)) {
-      // Specifically asked: "change experience", "update experience", or "experience"
+      
       return {
         reply: lang === "hi"
           ? "ज़रूर! आपके पास कितने साल का अनुभव है? (जैसे: 2 साल, 3 साल, या 5 साल)।"
@@ -448,7 +433,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
         suggestedQueries: ["1 year", "2 years", "3 years", "5 years"],
       };
     } else if (/(skill|skills|trade|हुनर)/i.test(lower)) {
-      // Specifically asked: "i want to change the skill in profile"
+      
       return {
         reply: lang === "hi"
           ? "ज़रूर! आप अपनी प्रोफ़ाइल में कौन सा हुनर या ट्रेड जोड़ना चाहते हैं? (जैसे: इलेक्ट्रीशियन, पेंटर, प्लंबर, कारपेंटर, या राजमिस्त्री)।"
@@ -467,7 +452,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
         suggestedQueries: ["Nashik", "Pune", "Mumbai"],
       };
     } else {
-      // General question: "Jarvis, mujhe meri profile update karni hai"
+     
       return {
         reply: lang === "hi"
           ? "बिल्कुल! आप अपनी प्रोफ़ाइल में क्या बदलना चाहते हैं? (जैसे: अनुभव, हुनर, शहर या नाम)। आप कह सकते हैं: 'मेरा एक्सपीरियंस 3 साल कर दो' या 'मेरा स्किल इलेक्ट्रीशियन कर दो'।"
@@ -479,16 +464,16 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     }
   }
 
-  // 7. User Profile View
+  
   else if (/(my profile|view profile|profile details|मेरी प्रोफाइल|माझी प्रोफाइल)/i.test(lower)) {
     toolName = "get_my_profile";
   }
 
-  // 8. Employer: Candidate Comparison ("In dono workers me se kaun better hai?")
+  
   else if (role === ROLES.EMPLOYER && (/(kaun better hai|who is better|compare|comparison|kisko hire karu|which candidate|उमेदवारांची तुलना)/i.test(lower) || (lower.includes("better") && lower.includes("worker")))) {
     toolName = "compare_candidates";
     toolParams = {};
-    // Extract candidate names if mentioned (e.g., "Raghav aur Suresh")
+    
     const names = [];
     const words = text.split(/[\s,]+/);
     for (const w of words) {
@@ -501,13 +486,13 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     }
   }
 
-  // 9. Employer: Candidate Acceptance / Rejection ("Raghav ko accept kar do")
+  
   else if (role === ROLES.EMPLOYER && /(accept|hire|select|reject|decline|चयन|स्वीकार|नाकार)/i.test(lower) && /(worker|candidate|ko|application|kardo|kar do)/i.test(lower)) {
     toolName = "decide_application";
     const isAccept = /(accept|hire|select|स्वीकार|चयन)/i.test(lower);
     const decision = isAccept ? "accepted" : "declined";
 
-    // Extract worker name
+   
     const nameMatch = text.match(/([A-Z][a-z]+)\s*(?:ko|for|as|\s*to)/) || text.match(/(?:accept|hire|reject)\s+([A-Z][a-z]+)/i);
     const workerName = nameMatch ? nameMatch[1] : undefined;
 
@@ -518,24 +503,24 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     };
   }
 
-  // 10. Employer: View My Job Posts
+  
   else if (/(my jobs|my postings|active jobs|posted jobs|माझ्या नोकऱ्या|पोस्ट केलेल्या नोकऱ्या)/i.test(lower) && role === ROLES.EMPLOYER) {
     toolName = "get_my_jobs";
   }
 
-  // 11. Employer: View Applicants
+  
   else if (/(candidates|applicants|who applied|applications|उमेदवार|अर्जदार)/i.test(lower) && role === ROLES.EMPLOYER) {
     toolName = "get_job_applicants";
   }
 
-  // 12. Employer: Post / Create a Job
+ 
   else if (
     role === ROLES.EMPLOYER &&
     (/(post|create|hire|need|require|need workers|worker chahiye|कामगार हवेत).*(job|worker|painter|mason|carpenter|plumber|electrician|helper)/i.test(lower) ||
       /(painter|mason|carpenter|plumber|electrician|cleaner|worker|मजूर|कामगार).*(chahiye|need|require|हवेत|ki jarurat|post|hire)/i.test(lower) ||
       /(post\s*job|job\s*post|नया काम|नवीन काम)/i.test(lower))
   ) {
-    // If user just said "help me post a job" or "post a job" without mentioning a specific trade:
+   
     const isGenericPostJob =
       /^(help\s*me\s*)?(post|create)\s*(a\s*)?job$/i.test(lower) ||
       /^(post\s*job|job\s*post|नया काम|नवीन काम)$/i.test(lower) ||
@@ -554,10 +539,10 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     }
 
     toolName = "create_job_post";
-    // Extract category
+    
     let category = "General";
     for (const t of TRADE_PATTERNS) {
-      // Exclude "help" if it was just "help me"
+      
       if (t.category === "Helper" && /help\s+me/i.test(lower) && !/(helper|labor|मजदूर|मजूर|हमाल|हेल्पर)/i.test(lower)) {
         continue;
       }
@@ -566,15 +551,15 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
         break;
       }
     }
-    // Extract vacancies count
+    
     const countMatch = lower.match(/(\d+)\s*(worker|workers|people|मजूर|कामगार|लोग|painter|painters|mason|masons|electrician|electricians|plumber|plumbers|carpenter|carpenters)/i);
     const vacancies = countMatch ? Number(countMatch[1]) : 1;
 
-    // Extract wage
+    
     const wageMatch = lower.match(/(?:₹|rs\.?|inr|रुपये)\s*(\d{3,5})/i) || lower.match(/(\d{3,5})\s*(?:₹|rs\.?|रुपये|rupaye)/i);
     const dailyWage = wageMatch ? Number(wageMatch[1]) : 800;
 
-    // Extract location safely (never match "help me", "tell me" as location)
+    
     let location = userDoc?.location || "Nashik";
     const postPostpositionMatch = lower.match(/([a-zA-Z\s]{3,20})\s+(?:mein|me|में|येथे)/i);
     const prepositionMatch = lower.match(/(?:in|at|near|location)\s+([a-zA-Z\s]{3,20})/i);
@@ -598,18 +583,18 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     };
   }
 
-  // 10. Platform Help & FAQs
+ 
   else if (/(how (to|does|do)|help|rules|contact|support|payment|faq|safety|मदद|कसे काम करते)/i.test(lower)) {
     toolName = "get_platform_help";
     toolParams = { topic: lower };
   }
 
-  // Execute recognized tool if any
+ 
   if (toolName) {
     try {
       const toolResult = await executeTool(toolName, toolParams, auth, { isConfirmed: isConfirmedExecution });
 
-      // If tool requires confirmation, return prompt + confirmation card
+      
       if (toolResult.requiresConfirmation) {
         const actionData = { ...toolResult };
         if (toolName === "create_job_post") {
@@ -630,7 +615,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
         };
       }
 
-      // Generate conversational answer based on tool result
+      
       let reply = "";
       if (toolName === "search_jobs") {
         if (toolResult.count > 0) {
@@ -704,7 +689,7 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     }
   }
 
-  // Conversational response handling when no tool was explicitly needed
+ 
   const userName = userDoc?.name || (role === ROLES.EMPLOYER ? "Contractor" : "Worker");
 
   if (/^(hi\b|hello\b|hey\b|namaste\b|नमस्ते|नमस्कार|हेलो)/i.test(lower)) {
@@ -761,13 +746,13 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
     };
   }
 
-  // Indic Chat, OpenAssistant OASST1 & AI4Bharat IndicVoices Conversational Engine
+ 
   const indicChatResponse = handleIndicConversationalQuery({ text, lower, lang, userName, role });
   if (indicChatResponse) {
     return indicChatResponse;
   }
 
-  // Fallback helpful guidance
+ 
   return {
     reply: role === ROLES.WORKER
       ? `I am here to assist you, ${userName}. You can ask me to "Show jobs near me", "What is the weather today?", "Check my applications", or "Give me my daily briefing".`
@@ -778,12 +763,9 @@ export async function processWithIntelligentAgent({ message, context = {}, auth,
   };
 }
 
-/**
- * Main Assistant message handler.
- * Tries external Gemini/OpenAI if configured, with instant fallback to processWithIntelligentAgent.
- */
+
 export async function generateAssistantResponse({ message, context, auth, userDoc }) {
-  // If GEMINI_API_KEY is configured, we can optionally query Gemini with system prompt
+ 
   if (env.ai?.geminiApiKey) {
     try {
       const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${env.ai.geminiApiKey}`;
@@ -803,7 +785,7 @@ export async function generateAssistantResponse({ message, context, auth, userDo
         const data = await res.json();
         const candidate = data.candidates?.[0]?.content?.parts?.[0]?.text;
         if (candidate) {
-          // Check if any tool should also be executed
+         
           const agentResult = await processWithIntelligentAgent({ message, context, auth, userDoc });
           return {
             reply: agentResult.action ? agentResult.reply : candidate.trim(),
@@ -817,6 +799,6 @@ export async function generateAssistantResponse({ message, context, auth, userDo
     }
   }
 
-  // Resilient intelligent heuristic engine
+ 
   return await processWithIntelligentAgent({ message, context, auth, userDoc });
 }

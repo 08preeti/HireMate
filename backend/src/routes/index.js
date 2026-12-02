@@ -14,7 +14,6 @@ import assistantRoutes from "./assistantRoutes.js";
 
 const router = Router();
 
-// Same URL prefixes as before — the frontend does not need new endpoints.
 router.use("/employer/dashboard", employerDashboardRoutes);
 router.use("/employer/workers", employerWorkersRoutes);
 router.use("/employer", employerAuthRoutes);

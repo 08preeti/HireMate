@@ -1,5 +1,13 @@
-import { sendWorkerOtp, verifyWorkerOtp, registerWorker } from "../services/workerAuthService.js";
-import { validatePhone, validateOtpVerify, validateWorkerRegister } from "../validators/authValidators.js";
+import {
+  sendWorkerOtp,
+  verifyWorkerOtp,
+  registerWorker,
+} from "../services/workerAuthService.js";
+import {
+  validatePhone,
+  validateOtpVerify,
+  validateWorkerRegister,
+} from "../validators/authValidators.js";
 import { sendError } from "../utils/httpError.js";
 
 export async function sendOtp(req, res) {

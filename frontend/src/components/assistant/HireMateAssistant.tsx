@@ -10,7 +10,6 @@ export function HireMateAssistant() {
   const { authenticated } = useAuth();
   const { isOpen, orbState, toggleAssistant } = useAssistant();
 
-  // If user is not authenticated, JARVIS companion is not displayed
   if (!authenticated) return null;
 
   return (

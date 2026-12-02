@@ -1,9 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { connectionCount, formatEvent, hasSubscribers, hubKey, publish, subscribe } from "../src/services/notificationHub.js";
+import {
+  connectionCount,
+  formatEvent,
+  hasSubscribers,
+  hubKey,
+  publish,
+  subscribe,
+} from "../src/services/notificationHub.js";
 
 const client = () => {
-  const c = { got: [], closed: false, send: (event, data, id) => c.got.push({ event, data, id }), close: () => (c.closed = true) };
+  const c = {
+    got: [],
+    closed: false,
+    send: (event, data, id) => c.got.push({ event, data, id }),
+    close: () => (c.closed = true),
+  };
   return c;
 };
 
@@ -15,8 +27,13 @@ test("an event reaches only the subscribers of that exact user", () => {
   subscribe(hubKey("employer", "e1"), employer);
   subscribe(hubKey("worker", "w2"), otherWorker);
 
-  assert.equal(publish(hubKey("worker", "w1"), "notification", { title: "Hi" }, "n1"), 1);
-  assert.deepEqual(worker.got, [{ event: "notification", data: { title: "Hi" }, id: "n1" }]);
+  assert.equal(
+    publish(hubKey("worker", "w1"), "notification", { title: "Hi" }, "n1"),
+    1,
+  );
+  assert.deepEqual(worker.got, [
+    { event: "notification", data: { title: "Hi" }, id: "n1" },
+  ]);
   assert.equal(employer.got.length, 0);
   assert.equal(otherWorker.got.length, 0);
 });
@@ -59,12 +76,20 @@ test("connections per user are capped and the oldest is closed", () => {
   const all = Array.from({ length: 6 }, client);
   all.forEach((c) => subscribe(key, c));
   assert.equal(connectionCount(key), 4);
-  assert.deepEqual(all.map((c) => c.closed), [true, true, false, false, false, false]);
+  assert.deepEqual(
+    all.map((c) => c.closed),
+    [true, true, false, false, false, false],
+  );
 });
 
 test("a client that throws is dropped without affecting the others", () => {
   const key = hubKey("worker", "broken");
-  const bad = { send: () => { throw new Error("socket closed"); }, close() {} };
+  const bad = {
+    send: () => {
+      throw new Error("socket closed");
+    },
+    close() {},
+  };
   const good = client();
   subscribe(key, bad);
   subscribe(key, good);
@@ -73,6 +98,12 @@ test("a client that throws is dropped without affecting the others", () => {
 });
 
 test("events are written in the Server-Sent Events format", () => {
-  assert.equal(formatEvent({ event: "ready", data: {} }), "event: ready\ndata: {}\n\n");
-  assert.equal(formatEvent({ event: "notification", data: { a: "x\ny" }, id: "n1" }), 'id: n1\nevent: notification\ndata: {"a":"x\\ny"}\n\n');
+  assert.equal(
+    formatEvent({ event: "ready", data: {} }),
+    "event: ready\ndata: {}\n\n",
+  );
+  assert.equal(
+    formatEvent({ event: "notification", data: { a: "x\ny" }, id: "n1" }),
+    'id: n1\nevent: notification\ndata: {"a":"x\\ny"}\n\n',
+  );
 });

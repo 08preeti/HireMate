@@ -6,8 +6,17 @@ import { ROLES } from "../constants/roles.js";
 
 const router = Router();
 
-// Worker-only (AI suggestions are a worker feature)
-router.post("/suggestions", authenticate, requireRole(ROLES.WORKER), suggestions);
-router.post("/career-tips", authenticate, requireRole(ROLES.WORKER), careerTips);
+router.post(
+  "/suggestions",
+  authenticate,
+  requireRole(ROLES.WORKER),
+  suggestions,
+);
+router.post(
+  "/career-tips",
+  authenticate,
+  requireRole(ROLES.WORKER),
+  careerTips,
+);
 
 export default router;

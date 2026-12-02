@@ -23,7 +23,6 @@ export function parseCoordinates(source = {}, latKey = "lat", lngKey = "lng") {
   return { lat, lng };
 }
 
-// A worker's GPS fix. Everything is checked here; the client is never trusted for who or which application.
 export function parseLocationUpdate(body = {}, now = Date.now()) {
   if (typeof body.lat !== "number" || typeof body.lng !== "number") {
     throw new HttpError(400, "lat and lng must be numbers", {
@@ -89,7 +88,6 @@ export function parseSearchQuery(q) {
   return text;
 }
 
-// Optional "search near here" point sent with an address search; ignored when missing or invalid.
 export function parseSearchBias(source = {}) {
   const lat = toNumber(source.lat);
   const lng = toNumber(source.lng);

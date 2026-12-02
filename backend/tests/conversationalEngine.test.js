@@ -15,7 +15,14 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
       },
     };
 
-    const cancelPhrases = ["Don't proceed", "cancel this job", "no", "nahi", "cancel it", "rehne do"];
+    const cancelPhrases = [
+      "Don't proceed",
+      "cancel this job",
+      "no",
+      "nahi",
+      "cancel it",
+      "rehne do",
+    ];
 
     for (const phrase of cancelPhrases) {
       const res = await generateAssistantResponse({
@@ -26,8 +33,9 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
       });
 
       assert.ok(
-        res.reply.toLowerCase().includes("cancelled") || res.reply.toLowerCase().includes("रद्द"),
-        `Failed for phrase: ${phrase}`
+        res.reply.toLowerCase().includes("cancelled") ||
+          res.reply.toLowerCase().includes("रद्द"),
+        `Failed for phrase: ${phrase}`,
       );
       assert.equal(res.action?.type, "cancel_confirmation");
     }
@@ -41,7 +49,11 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
       userDoc: { name: "rahul" },
     });
 
-    assert.notEqual(res.executedTool, "search_jobs", "cancel the plumber job should NOT execute search_jobs");
+    assert.notEqual(
+      res.executedTool,
+      "search_jobs",
+      "cancel the plumber job should NOT execute search_jobs",
+    );
     assert.equal(res.executedTool, "respond_to_offer");
   });
 
@@ -76,7 +88,6 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
   });
 
   test("Language switching intent correctly changes preferred language", async () => {
-    // Switch to Marathi
     const mrRes = await generateAssistantResponse({
       message: "marathi",
       context: {},
@@ -86,7 +97,6 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
     assert.ok(mrRes.reply.includes("मराठीत बोलेन"));
     assert.equal(mrRes.nextPendingContext?.preferredLanguage, "mr");
 
-    // Switch to Hindi
     const hiRes = await generateAssistantResponse({
       message: "hindi",
       context: {},
@@ -105,8 +115,12 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
       userDoc: { name: "rahul" },
     });
 
-    assert.ok(res.reply.includes("मदत करू") || res.executedTool === "search_jobs");
-    assert.ok(!res.reply.includes("I am here to assist you, rahul. You can ask me to"));
+    assert.ok(
+      res.reply.includes("मदत करू") || res.executedTool === "search_jobs",
+    );
+    assert.ok(
+      !res.reply.includes("I am here to assist you, rahul. You can ask me to"),
+    );
   });
 
   test("Colloquial smalltalk aap kesi ho responds warmly in Hindi without fallback", async () => {
@@ -117,8 +131,13 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
       userDoc: { name: "rahul" },
     });
 
-    assert.ok(res.reply.includes("मैं बहुत बढ़िया हूँ") || res.reply.includes("HireMate"));
-    assert.ok(!res.reply.includes("I am here to assist you, rahul. You can ask me to"));
+    assert.ok(
+      res.reply.includes("मैं बहुत बढ़िया हूँ") ||
+        res.reply.includes("HireMate"),
+    );
+    assert.ok(
+      !res.reply.includes("I am here to assist you, rahul. You can ask me to"),
+    );
   });
 
   test("Hindi job search queries trigger search_jobs", async () => {
@@ -141,7 +160,6 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
   });
 
   test("Indic Conversational Engine returns authentic responses from 615 dataset", () => {
-    // English query
     const enRes = handleIndicConversationalQuery({
       text: "The contractor cheated me",
       lower: "the contractor cheated me",
@@ -150,10 +168,11 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
       role: "worker",
     });
     assert.ok(enRes);
-    assert.ok(enRes.reply.includes("Please tell me the job name and what happened"));
+    assert.ok(
+      enRes.reply.includes("Please tell me the job name and what happened"),
+    );
     assert.equal(enRes.action?.route, "/worker-help");
 
-    // Hindi Devanagari query
     const hiDevRes = handleIndicConversationalQuery({
       text: "मुझे काम की बहुत ज़रूरत है",
       lower: "मुझे काम की बहुत ज़रूरत है",
@@ -165,7 +184,6 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
     assert.ok(hiDevRes.reply.includes("मैं अभी आपके लिए काम खोजता हूँ"));
     assert.equal(hiDevRes.action?.type, "search_jobs");
 
-    // Hindi Roman / Hinglish query
     const hiRomRes = handleIndicConversationalQuery({
       text: "thekedar ne mujhe dhokha diya",
       lower: "thekedar ne mujhe dhokha diya",
@@ -176,7 +194,6 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
     assert.ok(hiRomRes);
     assert.ok(hiRomRes.reply.includes("शिकायत दर्ज करने में मदद"));
 
-    // Marathi Devanagari query
     const mrDevRes = handleIndicConversationalQuery({
       text: "मला कामाची खूप गरज आहे",
       lower: "मला कामाची खूप गरज आहे",
@@ -188,7 +205,6 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
     assert.ok(mrDevRes.reply.includes("मी आत्ताच तुमच्यासाठी काम शोधतो"));
     assert.equal(mrDevRes.action?.type, "search_jobs");
 
-    // Marathi Roman / Minglish query
     const mrRomRes = handleIndicConversationalQuery({
       text: "mala kamachi khup garaj aahe",
       lower: "mala kamachi khup garaj aahe",
@@ -199,7 +215,6 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
     assert.ok(mrRomRes);
     assert.ok(mrRomRes.reply.includes("मी आत्ताच तुमच्यासाठी काम शोधतो"));
 
-    // Document inquiry
     const docRes = handleIndicConversationalQuery({
       text: "kya Aadhaar card chahiye?",
       lower: "kya aadhaar card chahiye?",

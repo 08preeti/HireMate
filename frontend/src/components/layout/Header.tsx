@@ -21,7 +21,6 @@ export default function Header() {
   const L = (en: string, hi: string, mr: string) =>
     language === "mr" ? mr : language === "hi" ? hi : en;
 
-  // ONE active role (or none) comes from AuthContext; the nav below shows only that role's links.
   const { role, loading, logout } = useAuth();
 
   const navClass = (path: string): string =>
@@ -33,10 +32,10 @@ export default function Header() {
     router.push(ROLE_SELECT);
   };
 
-  // Standalone, shell and bare navigation/onboarding paths: no header there.
   if (isStandalonePath(pathname)) return null;
   if (SHELL_PATHS.some((p) => pathname.startsWith(p))) return null;
-  if (pathname.startsWith("/navigate") || pathname.startsWith("/onboarding")) return null;
+  if (pathname.startsWith("/navigate") || pathname.startsWith("/onboarding"))
+    return null;
 
   return (
     <div className="bg-brand py-3 px-5 flex items-center justify-between flex-wrap gap-2.5 font-plain">

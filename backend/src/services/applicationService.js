@@ -32,31 +32,19 @@ import {
   notifyWorkerStatusChange,
 } from "./notificationService.js";
 
-// Until the employer accepts, the worker's phone number and GPS location stay private.
-// (Declined applications stay private too, and so do offers the worker rejected: they
-// are no longer a hire, so they are never counted as staffed or tracked.)
 const UNDECIDED = ["pending", "declined", "rejected", "withdrawn", "cancelled"];
 
-// Live GPS may only be shared for a hire the worker has confirmed and is still doing.
-// Any other (or future) status is excluded by default.
 const LOCATION_SHARING = LOCATION_SHARING_STATUSES;
 
-// One timeline entry, stamped by the server at the moment the status change is written.
 const entry = (event, by) => ({ event, by, at: new Date() });
 
-// The worker an application belongs to (linked by id, or by phone for older applications).
 export const ownsApplication = (auth, application) =>
   (application.worker && application.worker.toString() === auth.id) ||
   (auth.phone && application.applicantContact === auth.phone);
 
-// ── Employer side ───────────────────────────────────────────────────────────
-// Only these worker fields ever reach an employer. OTP and everything else stay server-side.
 const WORKER_FIELDS_FOR_EMPLOYER =
   "name phone skills location gender rating totalReviews";
 
-// Applies the privacy rules to one (plain) application before it goes to the employer:
-//  - phone numbers only after the employer has accepted (status not pending/declined/rejected)
-//  - live GPS only with the worker's consent, for a confirmed/active, not completed, application
 function shapeForEmployer(application) {
   const contactAllowed = !UNDECIDED.includes(application.status);
   const locationAllowed =
@@ -71,7 +59,6 @@ function shapeForEmployer(application) {
   return application;
 }
 
-// Workers only ever see an employer's contact number once the employer has accepted them.
 export function shapeForWorker(application) {
   const plain =
     typeof application.toObject === "function"
@@ -87,7 +74,6 @@ export function shapeForWorker(application) {
   return plain;
 }
 
-// Adds total / filled / available vacancies to each application's job.
 async function attachJobCounts(applications) {
   await Promise.all(
     applications.map(async (a) => {
@@ -107,8 +93,6 @@ export async function listEmployerApplications(employerId) {
   return applications.map(shapeForEmployer);
 }
 
-// Active (not completed) applications for the employer's live map. Pending / declined /
-// rejected applications are excluded; GPS is added only where the worker has consented.
 export async function listLiveApplications(employerId) {
   const applications = await Application.find({
     employer: employerId,
@@ -122,7 +106,6 @@ export async function listLiveApplications(employerId) {
   return applications.map(shapeForEmployer);
 }
 
-// Employer accepts or declines a pending application for one of their own jobs.
 export async function decideApplication(employerId, applicationId, decision) {
   if (!mongoose.isValidObjectId(applicationId))
     throw new HttpError(400, "Invalid application id");
@@ -137,11 +120,6 @@ export async function decideApplication(employerId, applicationId, decision) {
   if (!ownsIt) throw new HttpError(403, "Not authorized");
   if (!job) throw new HttpError(404, "Job not found");
 
-  // Only one request can move the application out of "pending" (compare-and-set on the status), so a
-  // double click or a second tab can never decide it twice (or notify twice).
-  //
-  // Accepting also reserves one vacancy. Reserve + status change run together in runAtomic: one MongoDB
-  // transaction when available, otherwise the atomic reservation is given back if the status change fails.
   const pendingFilter = {
     _id: application._id,
     employer: employerId,
@@ -191,22 +169,20 @@ export async function decideApplication(employerId, applicationId, decision) {
   return decided;
 }
 
-// ── Worker side ─────────────────────────────────────────────────────────────
 export async function applyToJob(workerId, jobId, { applicantName, message }) {
   const worker = await Worker.findById(workerId);
   if (!worker) throw new HttpError(401, "Account not found");
 
-  // Identity comes from the authenticated worker; the body is only a fallback for the display name.
   const name = applicantName || worker.name;
   const contact = worker.phone;
   if (!name || !contact) throw new HttpError(400, "Name and contact required");
 
   if (!mongoose.isValidObjectId(jobId))
     throw new HttpError(400, "Invalid job id");
-  await healJobStatus(jobId); // a "filled" job with a free vacancy reopens
+  await healJobStatus(jobId);
   const job = await Job.findById(jobId);
   if (!job) throw new HttpError(404, "Job not found");
-  assertJobOpen(job); // filled / closed jobs take no new applications
+  assertJobOpen(job);
 
   const existing = await Application.findOne({
     job: job._id,
@@ -232,7 +208,6 @@ export async function applyToJob(workerId, jobId, { applicantName, message }) {
   return application;
 }
 
-// Worker answers an offer (an application the employer accepted): accepted → confirmed | rejected.
 export async function respondToOffer(auth, applicationId, response) {
   if (!mongoose.isValidObjectId(applicationId))
     throw new HttpError(400, "Invalid application id");
@@ -242,10 +217,6 @@ export async function respondToOffer(auth, applicationId, response) {
   if (!ownsApplication(auth, application))
     throw new HttpError(403, "Not authorized");
 
-  // Only one request can move the offer out of "accepted" (compare-and-set on the status), so a double
-  // click or a second tab can never answer it twice (or notify twice). Rejecting also releases the
-  // reserved vacancy: in the same transaction when available, otherwise by a compensating revert if the
-  // release fails. Exactly one request wins the status change, so exactly one release happens.
   const updated = await runAtomic(async (session, onUndo) => {
     const changed = await Application.findOneAndUpdate(
       { _id: application._id, status: "accepted" },
@@ -284,11 +255,6 @@ export async function respondToOffer(auth, applicationId, response) {
   return updated;
 }
 
-// Ends an application and releases its vacancy if it held one. The status change is a compare-and-set
-// on the status that was validated, so of several simultaneous requests (double click, worker withdraw
-// vs employer cancel vs worker reject) exactly ONE wins and only the winner releases the vacancy.
-// Status change + release share a transaction when available; otherwise the status is reverted if the
-// release fails, so a vacancy is never lost or released twice.
 async function endApplication(
   application,
   newStatus,
@@ -337,7 +303,6 @@ async function endApplication(
   });
 }
 
-// Worker withdraws their own application (pending, or an offer / confirmed job not yet started).
 export async function withdrawApplication(auth, applicationId, reasonInput) {
   if (!mongoose.isValidObjectId(applicationId))
     throw new HttpError(400, "Invalid application id");
@@ -370,7 +335,6 @@ export async function withdrawApplication(auth, applicationId, reasonInput) {
   return ended;
 }
 
-// Employer cancels a hire they had accepted (before the job is completed).
 export async function cancelApplication(
   employerId,
   applicationId,
@@ -406,7 +370,6 @@ export async function cancelApplication(
   return ended;
 }
 
-// Employer opened a pending application: recorded once, and only while it is still pending.
 export async function markReviewed(employerId, applicationId) {
   if (!mongoose.isValidObjectId(applicationId))
     throw new HttpError(400, "Invalid application id");
@@ -425,7 +388,6 @@ export async function markReviewed(employerId, applicationId) {
   );
 }
 
-// Worker moves through: confirmed → on_the_way → arrived. Completion is requested and verified in workLifecycleService.
 export async function updateApplicationStatus(auth, applicationId, status) {
   if (!mongoose.isValidObjectId(applicationId))
     throw new HttpError(400, "Invalid application id");
@@ -445,7 +407,6 @@ export async function updateApplicationStatus(auth, applicationId, status) {
     );
   }
 
-  // Atomic, like the other transitions: the status must still be the one validated above.
   const updated = await Application.findOneAndUpdate(
     { _id: application._id, status: application.status },
     { $set: { status }, $push: { timeline: entry(status, "worker") } },
@@ -457,8 +418,6 @@ export async function updateApplicationStatus(auth, applicationId, status) {
   await notifyWorkerStatusChange(updated, status);
 }
 
-// Worker grants or withdraws consent to share live GPS for ONE of their own applications.
-// Granting is only possible while the job is confirmed / on the way / arrived; withdrawing always works.
 export async function setLocationConsent(auth, applicationId, consent) {
   if (!mongoose.isValidObjectId(applicationId))
     throw new HttpError(400, "Invalid application id");
@@ -480,7 +439,6 @@ export async function setLocationConsent(auth, applicationId, consent) {
     return false;
   }
 
-  // Atomic: the status must still allow sharing at the moment consent is stored.
   const updated = await Application.findOneAndUpdate(
     {
       _id: application._id,

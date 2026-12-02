@@ -9,10 +9,6 @@ function readBearer(req) {
   return scheme === "Bearer" && token ? token : null;
 }
 
-// Verifies the JWT, then confirms the account still exists IN THE DATABASE for
-// the role stored inside the (signed) token. Sets:
-//   req.auth = { id, role, phone? }   <- the only trusted identity
-//   req.user = the Mongoose document
 export async function resolveIdentity(token) {
   const { id, role } = verifyToken(token);
 
@@ -36,7 +32,6 @@ export async function resolveIdentity(token) {
   return null;
 }
 
-/** Requires a valid token. */
 export async function authenticate(req, res, next) {
   const token = readBearer(req);
   if (!token)
@@ -53,11 +48,6 @@ export async function authenticate(req, res, next) {
   }
 }
 
-/**
- * For public data (e.g. browsing jobs): visitors without a token pass through,
- * but a PRESENT token must be valid. Pair with allowVisitorOr to still keep the
- * wrong role out.
- */
 export async function optionalAuthenticate(req, res, next) {
   if (!readBearer(req)) return next();
   return authenticate(req, res, next);

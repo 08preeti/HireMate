@@ -9,11 +9,14 @@ interface OnboardingSlide {
   dot: string;
   circle: string;
   button: string;
-  titleEn: string; titleHi: string; titleMr: string;
-  descEn: string; descHi: string; descMr: string;
+  titleEn: string;
+  titleHi: string;
+  titleMr: string;
+  descEn: string;
+  descHi: string;
+  descMr: string;
 }
 
-// Full class names per screen (Tailwind cannot see dynamically built class names)
 const SCREENS: OnboardingSlide[] = [
   {
     emoji: "🔍",
@@ -23,8 +26,10 @@ const SCREENS: OnboardingSlide[] = [
     titleEn: "Find Work Near You",
     titleHi: "पास में काम खोजें",
     titleMr: "जवळ काम शोधा",
-    descEn: "See jobs within 2km of where you are right now. New jobs added every day.",
-    descHi: "अभी आप जहाँ हैं उसके 2km के अंदर नौकरियां देखें। हर रोज़ नई नौकरियां।",
+    descEn:
+      "See jobs within 2km of where you are right now. New jobs added every day.",
+    descHi:
+      "अभी आप जहाँ हैं उसके 2km के अंदर नौकरियां देखें। हर रोज़ नई नौकरियां।",
     descMr: "तुम्ही जिथे आहात त्याच्या 2km आत नोकऱ्या पहा. रोज नवीन नोकऱ्या.",
   },
   {
@@ -35,9 +40,12 @@ const SCREENS: OnboardingSlide[] = [
     titleEn: "Get Paid Same Day",
     titleHi: "उसी दिन पैसे मिलें",
     titleMr: "त्याच दिवशी पैसे मिळवा",
-    descEn: "Many jobs pay cash on the same day. Know the salary before you apply.",
-    descHi: "बहुत सी नौकरियों में उसी दिन नकद मिलता है। आवेदन से पहले वेतन जानें।",
-    descMr: "अनेक नोकऱ्यांमध्ये त्याच दिवशी रोख मिळते. अर्ज करण्यापूर्वी पगार जाणा.",
+    descEn:
+      "Many jobs pay cash on the same day. Know the salary before you apply.",
+    descHi:
+      "बहुत सी नौकरियों में उसी दिन नकद मिलता है। आवेदन से पहले वेतन जानें।",
+    descMr:
+      "अनेक नोकऱ्यांमध्ये त्याच दिवशी रोख मिळते. अर्ज करण्यापूर्वी पगार जाणा.",
   },
   {
     emoji: "⭐",
@@ -47,16 +55,19 @@ const SCREENS: OnboardingSlide[] = [
     titleEn: "Build Your Reputation",
     titleHi: "अपनी पहचान बनाएं",
     titleMr: "तुमची ओळख तयार करा",
-    descEn: "Good work earns you 5-star ratings. Higher rating = more job offers.",
-    descHi: "अच्छे काम पर 5-स्टार रेटिंग मिलती है। ज़्यादा रेटिंग = ज़्यादा नौकरी।",
-    descMr: "चांगल्या कामावर 5-स्टार रेटिंग मिळते. जास्त रेटिंग = जास्त नोकऱ्या.",
+    descEn:
+      "Good work earns you 5-star ratings. Higher rating = more job offers.",
+    descHi:
+      "अच्छे काम पर 5-स्टार रेटिंग मिलती है। ज़्यादा रेटिंग = ज़्यादा नौकरी।",
+    descMr:
+      "चांगल्या कामावर 5-स्टार रेटिंग मिळते. जास्त रेटिंग = जास्त नोकऱ्या.",
   },
 ];
 
 export default function Onboarding() {
   const [current, setCurrent] = useState(0);
-  const router                = useRouter();
-  const { language }          = useLanguage();
+  const router = useRouter();
+  const { language } = useLanguage();
 
   const screen = SCREENS[current];
   const isLast = current === SCREENS.length - 1;
@@ -64,9 +75,7 @@ export default function Onboarding() {
   const markDone = () => {
     try {
       localStorage.setItem("onboardingDone", "true");
-    } catch {
-      // storage can be unavailable (private mode); the user still continues
-    }
+    } catch {}
   };
 
   const next = () => {
@@ -83,30 +92,52 @@ export default function Onboarding() {
     router.push("/worker-login");
   };
 
-  const title = language === "hi" ? screen.titleHi : language === "mr" ? screen.titleMr : screen.titleEn;
-  const desc  = language === "hi" ? screen.descHi  : language === "mr" ? screen.descMr  : screen.descEn;
+  const title =
+    language === "hi"
+      ? screen.titleHi
+      : language === "mr"
+        ? screen.titleMr
+        : screen.titleEn;
+  const desc =
+    language === "hi"
+      ? screen.descHi
+      : language === "mr"
+        ? screen.descMr
+        : screen.descEn;
 
   const btnLabel = isLast
-    ? (language === "hi" ? "शुरू करें 🚀" : language === "mr" ? "सुरू करा 🚀" : "Get Started 🚀")
-    : (language === "hi" ? "आगे →" : language === "mr" ? "पुढे →" : "Next →");
+    ? language === "hi"
+      ? "शुरू करें 🚀"
+      : language === "mr"
+        ? "सुरू करा 🚀"
+        : "Get Started 🚀"
+    : language === "hi"
+      ? "आगे →"
+      : language === "mr"
+        ? "पुढे →"
+        : "Next →";
 
-  const skipLabel = language === "hi" ? "छोड़ें" : language === "mr" ? "वगळा" : "Skip";
+  const skipLabel =
+    language === "hi" ? "छोड़ें" : language === "mr" ? "वगळा" : "Skip";
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-between bg-white pt-10 px-6 pb-12 font-plain max-w-[480px] my-0 mx-auto">
-
       {/* Skip button */}
       <div className="w-full flex justify-end">
-        <button onClick={skip} className="bg-transparent text-gray-400 text-[15px] cursor-pointer py-1 px-0">
+        <button
+          onClick={skip}
+          className="bg-transparent text-gray-400 text-[15px] cursor-pointer py-1 px-0"
+        >
           {skipLabel}
         </button>
       </div>
 
       {/* Big emoji illustration */}
       <div className="flex-1 flex flex-col items-center justify-center text-center gap-7">
-
         {/* Circle with emoji */}
-        <div className={`w-40 h-40 rounded-full flex items-center justify-center text-[80px] ${screen.circle}`}>
+        <div
+          className={`w-40 h-40 rounded-full flex items-center justify-center text-[80px] ${screen.circle}`}
+        >
           {screen.emoji}
         </div>
 
@@ -123,7 +154,6 @@ export default function Onboarding() {
 
       {/* Dots + Button */}
       <div className="w-full flex flex-col items-center gap-7">
-
         {/* Progress dots */}
         <div className="flex gap-2">
           {SCREENS.map((_, i) => (

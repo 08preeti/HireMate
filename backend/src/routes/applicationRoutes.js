@@ -23,7 +23,6 @@ const router = Router();
 const employerOnly = [authenticate, requireRole(ROLES.EMPLOYER)];
 const workerOnly = [authenticate, requireRole(ROLES.WORKER)];
 
-// Employer-only (static paths first so they are not captured by "/:jobId/apply")
 router.post("/rate/:id", ...employerOnly, rate);
 router.put("/decision/:id", ...employerOnly, decide);
 router.put("/cancel/:id", ...employerOnly, cancel);

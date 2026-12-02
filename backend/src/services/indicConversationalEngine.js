@@ -1,18 +1,13 @@
-/**
- * Indic Conversational Engine & Knowledge Base for HireMate JARVIS.
- * Synthesizes dialogue patterns and colloquial phrasing from:
- * 1. AI4Bharat IndicVoices (authentic spoken vernacular, slang & trade terminology in Hindi, Marathi, Hinglish)
- * 2. OpenAssistant OASST1 (empathetic, helpful, humble, multi-turn assistant dialogue dynamics)
- * 3. Indic Chat Dataset & 615 Indian Conversational Utterances dataset across English, Hindi, and Marathi
- */
-
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const datasetPath = path.join(__dirname, "../data/indicConversationalDataset.json");
+const datasetPath = path.join(
+  __dirname,
+  "../data/indicConversationalDataset.json",
+);
 
 export const INDIC_SYSTEM_PROMPT = `
 You are HIREMATE JARVIS, an advanced, loyal, voice-first personal AI operating assistant for India's daily-wage workers and contractors.
@@ -37,7 +32,6 @@ function normalizeQuery(str) {
     .trim();
 }
 
-// In-memory indexed structures for 615 QA dataset
 const utteranceMap = new Map();
 const intentMap = new Map();
 const allIndexedUtterances = [];
@@ -82,62 +76,94 @@ function loadDataset() {
       allIndexedUtterances.sort((a, b) => b.norm.length - a.norm.length);
     }
   } catch (err) {
-    console.warn("Failed to initialize indicConversationalDataset:", err.message);
+    console.warn(
+      "Failed to initialize indicConversationalDataset:",
+      err.message,
+    );
   }
 }
 loadDataset();
 
 function getSuggestedQueries(category, lang) {
-  if (category === "greeting" || category === "smalltalk" || category === "identity" || category === "politeness") {
-    if (lang === "mr") return ["माझ्या जवळचे काम दाखवा", "आजचे हवामान", "माझे अर्ज", "दैनिक सारांश"];
-    if (lang === "hi") return ["पास में काम दिखाओ", "आज का मौसम", "मेरे आवेदन", "डेली ब्रीफिंग"];
-    return ["Show jobs near me", "What is the weather today?", "Check my applications", "Give me my daily briefing"];
+  if (
+    category === "greeting" ||
+    category === "smalltalk" ||
+    category === "identity" ||
+    category === "politeness"
+  ) {
+    if (lang === "mr")
+      return [
+        "माझ्या जवळचे काम दाखवा",
+        "आजचे हवामान",
+        "माझे अर्ज",
+        "दैनिक सारांश",
+      ];
+    if (lang === "hi")
+      return ["पास में काम दिखाओ", "आज का मौसम", "मेरे आवेदन", "डेली ब्रीफिंग"];
+    return [
+      "Show jobs near me",
+      "What is the weather today?",
+      "Check my applications",
+      "Give me my daily briefing",
+    ];
   }
   if (category === "work" || category === "emotion") {
-    if (lang === "mr") return ["माझ्या जवळचे काम दाखवा", "रंगारी काम", "माझे अर्ज"];
-    if (lang === "hi") return ["पास में काम दिखाओ", "पेंटर का काम", "मेरे आवेदन"];
+    if (lang === "mr")
+      return ["माझ्या जवळचे काम दाखवा", "रंगारी काम", "माझे अर्ज"];
+    if (lang === "hi")
+      return ["पास में काम दिखाओ", "पेंटर का काम", "मेरे आवेदन"];
     return ["Show jobs near me", "Painter jobs", "My applications"];
   }
   if (category === "money") {
-    if (lang === "mr") return ["माझे चालू काम", "कामाचा इतिहास", "मदत आणि सपोर्ट"];
-    if (lang === "hi") return ["मेरा एक्टिव काम", "काम का इतिहास", "मदद और सपोर्ट"];
+    if (lang === "mr")
+      return ["माझे चालू काम", "कामाचा इतिहास", "मदत आणि सपोर्ट"];
+    if (lang === "hi")
+      return ["मेरा एक्टिव काम", "काम का इतिहास", "मदद और सपोर्ट"];
     return ["My active work", "Work history", "Help & support"];
   }
   if (category === "location" || category === "transport") {
-    if (lang === "mr") return ["कामाच्या साइटचा रस्ता", "माझ्या जवळचे काम", "आजचे हवामान"];
-    if (lang === "hi") return ["साइट का रास्ता", "पास में काम दिखाओ", "आज का मौसम"];
+    if (lang === "mr")
+      return ["कामाच्या साइटचा रस्ता", "माझ्या जवळचे काम", "आजचे हवामान"];
+    if (lang === "hi")
+      return ["साइट का रास्ता", "पास में काम दिखाओ", "आज का मौसम"];
     return ["Directions to site", "Jobs near me", "Today's weather"];
   }
   if (category === "weather") {
     if (lang === "mr") return ["आजचे हवामान", "हवेची गुणवत्ता", "दैनिक सारांश"];
-    if (lang === "hi") return ["आज का मौसम", "हवा की गुणवत्ता", "डेली ब्रीफिंग"];
+    if (lang === "hi")
+      return ["आज का मौसम", "हवा की गुणवत्ता", "डेली ब्रीफिंग"];
     return ["Today's weather", "Air quality", "Daily briefing"];
   }
   if (category === "health" || category === "complaint") {
-    if (lang === "mr") return ["तातडीची मदत 112", "मदत आणि सपोर्ट", "माझे अर्ज"];
-    if (lang === "hi") return ["आपातकालीन मदद 112", "मदद और सपोर्ट", "मेरे आवेदन"];
+    if (lang === "mr")
+      return ["तातडीची मदत 112", "मदत आणि सपोर्ट", "माझे अर्ज"];
+    if (lang === "hi")
+      return ["आपातकालीन मदद 112", "मदद और सपोर्ट", "मेरे आवेदन"];
     return ["Emergency help 112", "Help & support", "My applications"];
   }
   if (category === "document") {
-    if (lang === "mr") return ["माझी प्रोफाइल अपडेट करा", "माझे अर्ज", "मदत आणि सपोर्ट"];
-    if (lang === "hi") return ["मेरी प्रोफ़ाइल अपडेट करो", "मेरे आवेदन", "मदद और सपोर्ट"];
+    if (lang === "mr")
+      return ["माझी प्रोफाइल अपडेट करा", "माझे अर्ज", "मदत आणि सपोर्ट"];
+    if (lang === "hi")
+      return ["मेरी प्रोफ़ाइल अपडेट करो", "मेरे आवेदन", "मदद और सपोर्ट"];
     return ["Update my profile", "My applications", "Help & support"];
   }
   return undefined;
 }
 
-/**
- * Handle conversational dialogue using Indic Chat, OASST1, IndicVoices & the 615 QA Dataset
- */
-export function handleIndicConversationalQuery({ text, lower, lang, userName, role }) {
+export function handleIndicConversationalQuery({
+  text,
+  lower,
+  lang,
+  userName,
+  role,
+}) {
   const isWorker = role !== "employer";
   const norm = normalizeQuery(lower || text);
 
-  // --- TIER 1: Match against the 615 Conversational Dataset ---
   if (norm) {
     let matched = utteranceMap.get(norm);
 
-    // Substring containment for multi-word queries
     if (!matched) {
       for (const item of allIndexedUtterances) {
         if (item.norm.length >= 6 && item.words >= 2) {
@@ -149,7 +175,6 @@ export function handleIndicConversationalQuery({ text, lower, lang, userName, ro
       }
     }
 
-    // Significant token overlap for rephrased queries
     if (!matched) {
       const queryTokens = norm.split(" ").filter((w) => w.length > 2);
       if (queryTokens.length >= 2) {
@@ -162,7 +187,8 @@ export function handleIndicConversationalQuery({ text, lower, lang, userName, ro
             if (item.tokenSet.has(t)) common++;
           }
           if (common >= 2) {
-            const score = (2 * common) / (queryTokens.length + item.tokens.length);
+            const score =
+              (2 * common) / (queryTokens.length + item.tokens.length);
             if (score > highestScore && score >= 0.5) {
               highestScore = score;
               bestMatch = item;
@@ -176,18 +202,25 @@ export function handleIndicConversationalQuery({ text, lower, lang, userName, ro
     }
 
     if (matched) {
-      // Determine target response language
       const isMarathi =
         lang === "mr" ||
         matched.language === "mr" ||
-        /(mala|aahe|ahe|mahit|kasa|kase|tumhi|majhe|majhyakade|chalit|bhetel|udya|barobar|shakanar|aahot|lagel|visarlo|नक्की|आहे|आहात|नाही|कसे|कशी|तुम्हाला)/i.test(norm);
+        /(mala|aahe|ahe|mahit|kasa|kase|tumhi|majhe|majhyakade|chalit|bhetel|udya|barobar|shakanar|aahot|lagel|visarlo|नक्की|आहे|आहात|नाही|कसे|कशी|तुम्हाला)/i.test(
+          norm,
+        );
       const isHindi =
         !isMarathi &&
         (lang === "hi" ||
           matched.language === "hi" ||
-          /(mujhe|mera|meri|hain|hूँ|kya|nahi|nahin|thekedar|zaroorat|paas|chahiye|नमस्ते|हूँ|सकता|सकती|बताइए|कीजिए|चाहिए)/i.test(norm));
+          /(mujhe|mera|meri|hain|hूँ|kya|nahi|nahin|thekedar|zaroorat|paas|chahiye|नमस्ते|हूँ|सकता|सकती|बताइए|कीजिए|चाहिए)/i.test(
+            norm,
+          ));
 
-      const targetLang = isMarathi ? "mr" : isHindi ? "hi" : (lang || matched.language || "en");
+      const targetLang = isMarathi
+        ? "mr"
+        : isHindi
+          ? "hi"
+          : lang || matched.language || "en";
       const intentObj = intentMap.get(matched.intent);
       const reply = intentObj?.replies[targetLang] || matched.reply;
 
@@ -196,13 +229,22 @@ export function handleIndicConversationalQuery({ text, lower, lang, userName, ro
         suggestedQueries: getSuggestedQueries(matched.category, targetLang),
       };
 
-      // Contextual action triggers
       if (isWorker) {
-        if (matched.category === "work" || matched.intent === "need_job_badly" || matched.intent === "no_work_for_days") {
+        if (
+          matched.category === "work" ||
+          matched.intent === "need_job_badly" ||
+          matched.intent === "no_work_for_days"
+        ) {
           result.action = { type: "search_jobs", route: "/jobs" };
-        } else if (matched.intent === "upload_photo" || matched.intent === "changed_phone") {
+        } else if (
+          matched.intent === "upload_photo" ||
+          matched.intent === "changed_phone"
+        ) {
           result.action = { route: "/worker-profile" };
-        } else if (matched.intent === "contractor_cheated" || matched.intent === "app_not_working") {
+        } else if (
+          matched.intent === "contractor_cheated" ||
+          matched.intent === "app_not_working"
+        ) {
           result.action = { route: "/worker-help" };
         }
       } else {
@@ -215,44 +257,63 @@ export function handleIndicConversationalQuery({ text, lower, lang, userName, ro
     }
   }
 
-  // --- TIER 2: Domain-specific HireMate Conversational Rules ---
-
-  // 1. IndicVoices Colloquial Greetings & Respectful Salutations
   if (
-    /^(ram\s*ram|radhe\s*radhe|jai\s*jinendra|sat\s*sri\s*akal|shubh\s*prabhat|namaste\s*sirji|namaskar\s*dada|pranam|namaste|namaskar|salaam|adab)/i.test(lower) ||
+    /^(ram\s*ram|radhe\s*radhe|jai\s*jinendra|sat\s*sri\s*akal|shubh\s*prabhat|namaste\s*sirji|namaskar\s*dada|pranam|namaste|namaskar|salaam|adab)/i.test(
+      lower,
+    ) ||
     /^(shubh\s*sakal|jay\s*shree\s*krishna|jay\s*mata\s*di)/i.test(lower)
   ) {
     if (lang === "mr") {
       return {
         reply: `नमस्कार ${userName} दादा! शुभ दिवस. मी जार्विस, आपला HireMate साथीदार. सांगा, आज कोणतं काम शोधायचं आहे किंवा काही मदत हवी आहे?`,
-        suggestedQueries: ["माझ्या जवळचे काम दाखवा", "आजचे हवामान", "माझे अर्ज तपासा", "रोजचा सारांश"],
+        suggestedQueries: [
+          "माझ्या जवळचे काम दाखवा",
+          "आजचे हवामान",
+          "माझे अर्ज तपासा",
+          "रोजचा सारांश",
+        ],
       };
     }
     return {
       reply: `राम-राम ${userName} जी! मैं जार्विस हूँ — आपका अपना HireMate साथी। बताइए, आज आपके लिए पास का कौन सा काम ढूँढूँ या कोई जानकारी चाहिए?`,
-      suggestedQueries: ["पास में काम दिखाओ", "आज का मौसम", "मेरे आवेदन चेक करो", "आज का अपडेट"],
+      suggestedQueries: [
+        "पास में काम दिखाओ",
+        "आज का मौसम",
+        "मेरे आवेदन चेक करो",
+        "आज का अपडेट",
+      ],
     };
   }
 
-  // 2. OASST1 Empathetic Handling: Tiredness, Hard Day, Lack of Work
   if (
-    /(thak\s*gaya|bahut\s*thak|dard\s*kar\s*raha|kaam\s*nahi\s*mila|koi\s*kaam\s*nahi|pareshan|tension|dukhi|damlo|thaklo|kaam\s*bhetla\s*nahi)/i.test(lower)
+    /(thak\s*gaya|bahut\s*thak|dard\s*kar\s*raha|kaam\s*nahi\s*mila|koi\s*kaam\s*nahi|pareshan|tension|dukhi|damlo|thaklo|kaam\s*bhetla\s*nahi)/i.test(
+      lower,
+    )
   ) {
     if (lang === "mr") {
       return {
         reply: `${userName} दादा, आजचा दिवस कठीण गेला असेल तरी काळजी करू नका. थोडी विश्रांती घ्या आणि पाणी प्या. HireMate वर नवीन कामं येत असतात, मी उद्या सकाळसाठी तुमच्या कौशल्यानुसार उत्तम काम शोधून ठेवेन.`,
-        suggestedQueries: ["उद्याची कामे तपासा", "माझी प्रोफाइल दाखवा", "माझे अर्ज तपासा"],
+        suggestedQueries: [
+          "उद्याची कामे तपासा",
+          "माझी प्रोफाइल दाखवा",
+          "माझे अर्ज तपासा",
+        ],
       };
     }
     return {
       reply: `${userName} भाई, मेहनत का काम कभी आसान नहीं होता। आप थोड़ा आराम कीजिए और पानी पीजिए। चिंता मत कीजिए, जैसे ही आपके लायक कोई नया काम या ठेकेदार की ज़रूरत आएगी, मैं तुरंत आपको बता दूँगा।`,
-      suggestedQueries: ["कल के लिए काम ढूँढो", "मेरी प्रोफाइल चेक करो", "मेरे आवेदन"],
+      suggestedQueries: [
+        "कल के लिए काम ढूँढो",
+        "मेरी प्रोफाइल चेक करो",
+        "मेरे आवेदन",
+      ],
     };
   }
 
-  // 3. Indic Chat: Wage, Payment Security & Fair Pay Queries
   if (
-    /(paisa\s*kab\s*milega|payment\s*kaise|dihadi\s*kab|paise\s*kiti\s*velat|payment\s*safety|rokada|rojandari\s*kashi|surakshit\s*hai\s*kya)/i.test(lower)
+    /(paisa\s*kab\s*milega|payment\s*kaise|dihadi\s*kab|paise\s*kiti\s*velat|payment\s*safety|rokada|rojandari\s*kashi|surakshit\s*hai\s*kya)/i.test(
+      lower,
+    )
   ) {
     if (lang === "mr") {
       return {
@@ -266,46 +327,66 @@ export function handleIndicConversationalQuery({ text, lower, lang, userName, ro
     };
   }
 
-  // 4. IndicVoices Spoken Vernacular Work Inquiries: "Kaam dhandha", "Rojgar", "Beldari", "Mistrigiri", "Bhetel ka"
   if (
-    /(kaam\s*dhandha|rojgar|kuch\s*kaam|kahi\s*kaam|kaam\s*chahiye|kaam\s*aahe|dihadi\s*chahiye|kaam\s*bhetel|kaam\s*milel|kaam\s*ahe|kaam\s*pahije)/i.test(lower) &&
+    /(kaam\s*dhandha|rojgar|kuch\s*kaam|kahi\s*kaam|kaam\s*chahiye|kaam\s*aahe|dihadi\s*chahiye|kaam\s*bhetel|kaam\s*milel|kaam\s*ahe|kaam\s*pahije)/i.test(
+      lower,
+    ) &&
     isWorker
   ) {
     return {
-      reply: lang === "mr"
-        ? `${userName} दादा, मी आपल्या परिसरातील उपलब्ध कामे शोधत आहे. आपल्याला विशिष्ट काम (उदा: गवंडी, सुतार, किंवा पेंटर) हवे आहे का?`
-        : lang === "hi"
-        ? `${userName} जी, मैं अभी आपके इलाके में उपलब्ध काम ढूँढ रहा हूँ। क्या आप खास हुनर (जैसे पेंटर, इलेक्ट्रीशियन, या प्लंबर) का काम देखना चाहते हैं, या कोई भी दिहाड़ी काम?`
-        : `Searching for active daily-wage opportunities near you right now, ${userName}. Would you like jobs for your specific trade or any available work?`,
+      reply:
+        lang === "mr"
+          ? `${userName} दादा, मी आपल्या परिसरातील उपलब्ध कामे शोधत आहे. आपल्याला विशिष्ट काम (उदा: गवंडी, सुतार, किंवा पेंटर) हवे आहे का?`
+          : lang === "hi"
+            ? `${userName} जी, मैं अभी आपके इलाके में उपलब्ध काम ढूँढ रहा हूँ। क्या आप खास हुनर (जैसे पेंटर, इलेक्ट्रीशियन, या प्लंबर) का काम देखना चाहते हैं, या कोई भी दिहाड़ी काम?`
+            : `Searching for active daily-wage opportunities near you right now, ${userName}. Would you like jobs for your specific trade or any available work?`,
       action: { type: "search_jobs", route: "/jobs" },
-      suggestedQueries: ["Painter jobs near me", "Electrician jobs", "Show all jobs near me"],
+      suggestedQueries: [
+        "Painter jobs near me",
+        "Electrician jobs",
+        "Show all jobs near me",
+      ],
     };
   }
 
-  // 5. OASST1 Practical Guidance: How to Talk to Employers / How to Win Work
   if (
-    /(thekedar\s*se\s*baat|kaise\s*baat\s*karu|interview\s*tips|naukri\s*kaise\s*milegi|kaam\s*jald\s*kaise|profile\s*improve|tips)/i.test(lower)
+    /(thekedar\s*se\s*baat|kaise\s*baat\s*karu|interview\s*tips|naukri\s*kaise\s*milegi|kaam\s*jald\s*kaise|profile\s*improve|tips)/i.test(
+      lower,
+    )
   ) {
     if (lang === "mr") {
       return {
         reply: `काम मिळवण्यासाठी ३ महत्त्वाच्या गोष्टी: १) प्रोफाइलमध्ये अचूक कौशल्य आणि कामाचे वर्षे टाका, २) वेळेवर साइटवर पोहोचा, आणि ३) चांगला स्वभाव ठेवा. मी तुमची प्रोफाइल अपडेट करण्यात मदत करू शकतो!`,
-        suggestedQueries: ["माझी प्रोफाइल अपडेट करा", "माझे कौशल्य बदला", "माझे अर्ज तपासा"],
+        suggestedQueries: [
+          "माझी प्रोफाइल अपडेट करा",
+          "माझे कौशल्य बदला",
+          "माझे अर्ज तपासा",
+        ],
       };
     }
     return {
       reply: `ठेकेदार से काम पक्का करने के लिए ३ आसान बातें: १) अपनी प्रोफाइल में सही हुनर और साल का अनुभव दर्ज रखें, २) साइट पर समय से पहुँचें, और ३) काम का स्पष्ट दाम तय करें। क्या मैं आपकी प्रोफाइल अपडेट करूँ?`,
-      suggestedQueries: ["मेरी प्रोफाइल अपडेट करो", "मेरा अनुभव बदलो", "मेरे आवेदन देखो"],
+      suggestedQueries: [
+        "मेरी प्रोफाइल अपडेट करो",
+        "मेरा अनुभव बदलो",
+        "मेरे आवेदन देखो",
+      ],
     };
   }
 
-  // 6. Weather & Work Safety Advice (Heavy Rain / Extreme Heat)
   if (
-    /(baarish\s*me\s*kaam|garmi\s*bahut\s*hai|dhoop\s*hai|paus\s*ahe|safety\s*tips|suraksha|dhup)/i.test(lower)
+    /(baarish\s*me\s*kaam|garmi\s*bahut\s*hai|dhoop\s*hai|paus\s*ahe|safety\s*tips|suraksha|dhup)/i.test(
+      lower,
+    )
   ) {
     if (lang === "mr") {
       return {
         reply: `कामाच्या ठिकाणी सुरक्षितता सर्वात महत्त्वाची आहे. उन्हाळ्यात भरपूर पाणी प्या आणि डोक्यावर टोपी वापरा. पावसात उघड्या वायरिंग आणि निसरड्या मचान (scaffolding) पासून सावध राहा.`,
-        suggestedQueries: ["आजचे हवामान", "हवेची गुणवत्ता", "माझा दैनंदिन सारांश"],
+        suggestedQueries: [
+          "आजचे हवामान",
+          "हवेची गुणवत्ता",
+          "माझा दैनंदिन सारांश",
+        ],
       };
     }
     return {
@@ -314,19 +395,30 @@ export function handleIndicConversationalQuery({ text, lower, lang, userName, ro
     };
   }
 
-  // 7. General Assistant Capabilities & Identity (OASST1 Helpful Agent)
   if (
-    /(what\s*can\s*you\s*do|tum\s*kya\s*kar\s*sakte|tu\s*kay\s*karu\s*shakto|features|madad|help\s*me)/i.test(lower)
+    /(what\s*can\s*you\s*do|tum\s*kya\s*kar\s*sakte|tu\s*kay\s*karu\s*shakto|features|madad|help\s*me)/i.test(
+      lower,
+    )
   ) {
     if (lang === "mr") {
       return {
         reply: `मी HireMate JARVIS आहे. मी आपल्या आवाजाने किंवा लिहून ही कामे करू शकतो:\n१. जवळचे काम शोधणे व अर्ज करणे\n२. प्रोफाइल, अनुभव व कौशल्ये अपडेट करणे\n३. हवामान व सुरक्षा सल्ला देणे\n४. कामाच्या साइटचे नेव्हिगेशन दाखवणे\n५. रोजचा सारांश (Daily Briefing) देणे.`,
-        suggestedQueries: ["जवळचे काम दाखवा", "माझे अर्ज", "आजचे हवामान", "माझा सारांश"],
+        suggestedQueries: [
+          "जवळचे काम दाखवा",
+          "माझे अर्ज",
+          "आजचे हवामान",
+          "माझा सारांश",
+        ],
       };
     }
     return {
       reply: `मैं HireMate JARVIS हूँ — आपका व्यक्तिगत सहायक। मैं आपकी आवाज़ या लिखकर ये सब कर सकता हूँ:\n१. पास का काम खोजना और आवेदन करना\n२. अनुभव, नाम और हुनर अपडेट करना\n३. मौसम और काम की सुरक्षा की जानकारी देना\n४. काम की साइट का रास्ता (नेविगेशन) दिखाना\n५. आपकी सुबह की डेली ब्रीफिंग देना।`,
-      suggestedQueries: ["पास में काम दिखाओ", "मेरे आवेदन", "आज का मौसम", "डेली ब्रीफिंग"],
+      suggestedQueries: [
+        "पास में काम दिखाओ",
+        "मेरे आवेदन",
+        "आज का मौसम",
+        "डेली ब्रीफिंग",
+      ],
     };
   }
 

@@ -6,7 +6,9 @@ import bcrypt from "bcryptjs";
 const DEMO_JOBS = [
   {
     jobTitle: { en: "Painter", hi: "पेंटर", mr: "रंगारी" },
-    description: { en: "Exterior and interior wall painting work for residential house." },
+    description: {
+      en: "Exterior and interior wall painting work for residential house.",
+    },
     skills: { en: "Painting, Wall Putty", hi: "पेंटिंग", mr: "रंगकाम" },
     location: { en: "Govind Nagar Road, Govind Nagar, Nashik, Maharashtra" },
     salary: 850,
@@ -26,8 +28,8 @@ const DEMO_JOBS = [
     dailyWage: 950,
     vacancies: 3,
     filledPositions: 0,
-    latitude: 19.9920,
-    longitude: 73.7780,
+    latitude: 19.992,
+    longitude: 73.778,
     status: "active",
   },
   {
@@ -52,15 +54,14 @@ const DEMO_JOBS = [
     dailyWage: 900,
     vacancies: 1,
     filledPositions: 0,
-    latitude: 19.9950,
-    longitude: 73.7710,
+    latitude: 19.995,
+    longitude: 73.771,
     status: "active",
   },
 ];
 
 export async function seedDevelopmentData() {
   try {
-    // 1. Create Demo Employer if none exists
     let employer = await Employer.findOne({ email: "demo@hiremate.com" });
     if (!employer) {
       const hash = await bcrypt.hash("demo1234", 10);
@@ -75,7 +76,6 @@ export async function seedDevelopmentData() {
       console.log("   ✅ Seeded demo employer: demo@hiremate.com / demo1234");
     }
 
-    // 2. Create Demo Worker if none exists
     let worker = await Worker.findOne({ phone: "9876501234" });
     if (!worker) {
       worker = await Worker.create({
@@ -89,13 +89,14 @@ export async function seedDevelopmentData() {
       console.log("   ✅ Seeded demo worker: Ramesh Pawar (9876501234)");
     }
 
-    // 3. Seed active jobs if database is empty
     const count = await Job.countDocuments({ status: "active" });
     if (count === 0) {
       for (const j of DEMO_JOBS) {
         await Job.create({ ...j, employer: employer._id });
       }
-      console.log(`   ✅ Seeded ${DEMO_JOBS.length} demo active jobs in Nashik`);
+      console.log(
+        `   ✅ Seeded ${DEMO_JOBS.length} demo active jobs in Nashik`,
+      );
     }
   } catch (err) {
     console.warn("   ⚠️ Dev data seeding skipped:", err.message);

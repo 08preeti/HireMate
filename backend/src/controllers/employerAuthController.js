@@ -1,5 +1,11 @@
-import { registerEmployer, loginEmployer } from "../services/employerAuthService.js";
-import { validateEmployerRegister, validateEmployerLogin } from "../validators/authValidators.js";
+import {
+  registerEmployer,
+  loginEmployer,
+} from "../services/employerAuthService.js";
+import {
+  validateEmployerRegister,
+  validateEmployerLogin,
+} from "../validators/authValidators.js";
 import { sendError } from "../utils/httpError.js";
 
 export async function register(req, res) {

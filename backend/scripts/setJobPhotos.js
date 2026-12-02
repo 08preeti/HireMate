@@ -1,12 +1,3 @@
-// Puts a photo on every job that has none, choosing the picture by the job's trade.
-//
-// 1. Put your pictures in  backend/job-photos/  named after the trade (see TRADES below), e.g.
-//      concrete.jpg  driver.jpg  cook.jpg  security.jpg  cleaning.jpg  electrician.jpg ...
-//    and one  default.jpg  that is used for any job whose trade has no picture.
-//    JPG / PNG / WebP, each under 500 KB.
-// 2. Preview:   node scripts/setJobPhotos.js --dry-run
-// 3. Apply:     node scripts/setJobPhotos.js
-//    Add --force to also replace photos that jobs already have.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +11,6 @@ const DIR = path.join(
 );
 const EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
 
-// picture name -> words in the job title / skills that mean this trade (first match wins)
 export const TRADES = [
   ["concrete", /concrete|\bslab\b|\bcement\b|\brmc\b/],
   ["mason", /mason|bricklayer|plaster|tile|\btiling\b/],
@@ -41,7 +31,6 @@ export const TRADES = [
   ["helper", /helper|labou?r|construction|\bcoolie\b/],
 ];
 
-/** Which picture name suits this job ("default" when no trade matches). */
 export function tradeFor(job) {
   const text = [job.jobTitle?.en, job.skills?.en, job.category]
     .filter(Boolean)
@@ -69,7 +58,6 @@ async function main() {
     process.exit(1);
   }
 
-  // Imported here so the matching rules above can be tested without a database.
   const { connectDB } = await import("../src/config/db.js");
   const { default: Job } = await import("../src/models/Job.js");
   const { parsePhotoInput, resolvePhotos } =
@@ -105,7 +93,7 @@ async function main() {
     return photo;
   };
 
-  await connectDB(); // same database as the server (never "test")
+  await connectDB(); 
   const jobs = await Job.find(
     force
       ? {}

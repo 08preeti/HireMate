@@ -1,7 +1,5 @@
 import { HttpError } from "../utils/httpError.js";
 
-// Translates short user-written text (reviews) into the viewer's language.
-// Uses MyMemory's free endpoint (no API key). To switch provider, only change fetchTranslation().
 const ENDPOINT = "https://api.mymemory.translated.net/get";
 const LANGS = new Set(["en", "hi", "mr"]);
 const MAX_CHARS = 500;
@@ -22,17 +20,18 @@ async function fetchTranslation(text, to) {
   if (!res.ok) throw new Error(`Translate provider ${res.status}`);
   const data = await res.json();
   const out = data?.responseData?.translatedText;
-  if (data?.responseStatus !== 200 || typeof out !== "string" || !out.trim()) throw new Error("Translate provider returned no text");
+  if (data?.responseStatus !== 200 || typeof out !== "string" || !out.trim())
+    throw new Error("Translate provider returned no text");
   return out.trim();
 }
 
 export async function translateText(rawText, to) {
   const text = typeof rawText === "string" ? rawText.trim() : "";
   if (!text) throw new HttpError(400, "Text is required");
-  if (text.length > MAX_CHARS) throw new HttpError(400, `Text must be ${MAX_CHARS} characters or fewer`);
+  if (text.length > MAX_CHARS)
+    throw new HttpError(400, `Text must be ${MAX_CHARS} characters or fewer`);
   if (!LANGS.has(to)) throw new HttpError(400, "Unsupported language");
 
-  // Already written in the target script: nothing to translate.
   if (alreadyInTarget(text, to)) return { text, translated: false };
 
   const key = `${to}:${text}`;

@@ -6,7 +6,6 @@ import { ROLES } from "../constants/roles.js";
 
 const router = Router();
 
-// Employer-only: browse every worker who has a work profile
 router.get("/", authenticate, requireRole(ROLES.EMPLOYER), workers);
 
 export default router;

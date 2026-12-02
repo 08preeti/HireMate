@@ -88,7 +88,7 @@ export default function UberTripSheet({
 }: Props) {
   const { L, language } = useL();
   const [showSimControls, setShowSimControls] = useState(false);
-  // Drag-to-slide state (live finger/mouse tracking)
+
   const detailsRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [dragHeight, setDragHeight] = useState<number | null>(null);
@@ -100,7 +100,7 @@ export default function UberTripSheet({
     maxHeight: 0,
     lastY: 0,
     lastT: 0,
-    velocity: 0, // px per ms (negative = moving up)
+    velocity: 0,
     pointerId: -1,
   });
 
@@ -138,7 +138,7 @@ export default function UberTripSheet({
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    // Let real buttons / links inside the drag zone keep working
+
     if ((e.target as HTMLElement).closest("button, a")) return;
 
     const d = drag.current;
@@ -170,7 +170,6 @@ export default function UberTripSheet({
     d.lastY = e.clientY;
     d.lastT = now;
 
-    // Dragging up (dy < 0) grows the details panel, dragging down shrinks it
     const next = Math.max(0, Math.min(d.maxHeight, d.startHeight - dy));
     setDragHeight(next);
   };
@@ -186,7 +185,6 @@ export default function UberTripSheet({
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
 
-    // Plain tap (no drag): handle always toggles; banner only toggles when collapsed
     if (!d.moved) {
       setDragHeight(null);
       if (cancelled) return;
@@ -199,11 +197,9 @@ export default function UberTripSheet({
 
     const current = dragHeight ?? d.startHeight;
     let shouldExpand: boolean;
-    if (d.velocity < -0.4)
-      shouldExpand = true; // fast flick up
-    else if (d.velocity > 0.4)
-      shouldExpand = false; // fast flick down
-    else shouldExpand = current > d.maxHeight / 2; // snap to nearest
+    if (d.velocity < -0.4) shouldExpand = true;
+    else if (d.velocity > 0.4) shouldExpand = false;
+    else shouldExpand = current > d.maxHeight / 2;
 
     setDragHeight(null);
     if (!cancelled && shouldExpand !== isExpanded) onToggleExpanded();

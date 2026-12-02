@@ -6,7 +6,6 @@ import { useLanguage } from "@/context/LanguageContext";
 import { isStandalonePath } from "@/config/routes";
 import { SHELL_PATHS } from "@/config/routes";
 
-
 interface NavTab {
   path: string;
   icon: string;
@@ -16,18 +15,60 @@ interface NavTab {
 }
 
 const WORKER_TABS: NavTab[] = [
-  { path: "/",                 icon: "🏠", labelEn: "Home",    labelHi: "होम",       labelMr: "मुख्य" },
-  { path: "/jobs",             icon: "💼", labelEn: "Jobs",    labelHi: "नौकरी",     labelMr: "नोकरी" },
-  { path: "/ai-suggestions",   icon: "🤖", labelEn: "AI",      labelHi: "AI",        labelMr: "AI" },
-  { path: "/worker-dashboard", icon: "📍", labelEn: "Nearby",  labelHi: "पास में",   labelMr: "जवळ" },
-  { path: "/worker-profile",   icon: "👷", labelEn: "Profile", labelHi: "प्रोफ़ाइल", labelMr: "प्रोफाइल" },
+  { path: "/", icon: "🏠", labelEn: "Home", labelHi: "होम", labelMr: "मुख्य" },
+  {
+    path: "/jobs",
+    icon: "💼",
+    labelEn: "Jobs",
+    labelHi: "नौकरी",
+    labelMr: "नोकरी",
+  },
+  {
+    path: "/ai-suggestions",
+    icon: "🤖",
+    labelEn: "AI",
+    labelHi: "AI",
+    labelMr: "AI",
+  },
+  {
+    path: "/worker-dashboard",
+    icon: "📍",
+    labelEn: "Nearby",
+    labelHi: "पास में",
+    labelMr: "जवळ",
+  },
+  {
+    path: "/worker-profile",
+    icon: "👷",
+    labelEn: "Profile",
+    labelHi: "प्रोफ़ाइल",
+    labelMr: "प्रोफाइल",
+  },
 ];
 
 const EMPLOYER_TABS: NavTab[] = [
-  { path: "/",                   icon: "🏠", labelEn: "Home",       labelHi: "होम",          labelMr: "मुख्य" },
-  { path: "/post-job",           icon: "➕", labelEn: "Post Job",   labelHi: "नौकरी पोस्ट", labelMr: "नोकरी पोस्ट" },
-  { path: "/employer-dashboard", icon: "📊", labelEn: "Dashboard",  labelHi: "डैशबोर्ड",    labelMr: "डॅशबोर्ड" },
-  { path: "/applications",       icon: "📋", labelEn: "Applicants", labelHi: "आवेदक",       labelMr: "अर्जदार" },
+  { path: "/", icon: "🏠", labelEn: "Home", labelHi: "होम", labelMr: "मुख्य" },
+  {
+    path: "/post-job",
+    icon: "➕",
+    labelEn: "Post Job",
+    labelHi: "नौकरी पोस्ट",
+    labelMr: "नोकरी पोस्ट",
+  },
+  {
+    path: "/employer-dashboard",
+    icon: "📊",
+    labelEn: "Dashboard",
+    labelHi: "डैशबोर्ड",
+    labelMr: "डॅशबोर्ड",
+  },
+  {
+    path: "/applications",
+    icon: "📋",
+    labelEn: "Applicants",
+    labelHi: "आवेदक",
+    labelMr: "अर्जदार",
+  },
 ];
 
 // Pages where bottom nav should NOT show
@@ -40,16 +81,18 @@ export default function BottomNav() {
 
   const { role } = useAuth();
 
-  // Hide on certain pages
   if (isStandalonePath(pathname)) return null;
   if (HIDE_ON.some((p) => pathname.startsWith(p))) return null;
-  // Hide if nobody is logged in (or the session has not been read yet)
+
   if (!role) return null;
 
-  // One active role => exactly that role's tabs
   const tabs = role === "worker" ? WORKER_TABS : EMPLOYER_TABS;
   const getLabel = (tab: NavTab): string =>
-    language === "hi" ? tab.labelHi : language === "mr" ? tab.labelMr : tab.labelEn;
+    language === "hi"
+      ? tab.labelHi
+      : language === "mr"
+        ? tab.labelMr
+        : tab.labelEn;
 
   const isActive = (path: string): boolean => {
     if (path === "/") return pathname === "/";
@@ -71,7 +114,9 @@ export default function BottomNav() {
               className="flex-1 pt-2.5 px-1 pb-2 bg-transparent cursor-pointer flex flex-col items-center gap-[3px] relative"
             >
               {/* Active indicator dot */}
-              {active && <div className="absolute top-1.5 w-1 h-1 rounded-full bg-brand" />}
+              {active && (
+                <div className="absolute top-1.5 w-1 h-1 rounded-full bg-brand" />
+              )}
               <span
                 className={`text-[22px] transition-all duration-200 ${
                   active ? "scale-[1.15]" : "scale-100 grayscale opacity-50"

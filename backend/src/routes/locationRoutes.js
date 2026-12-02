@@ -34,7 +34,6 @@ const searchLimit = perUserLimiter({
   message: "Too many address searches. Please wait a moment.",
 });
 
-// No route here is public: every one needs a signed-in user of the matching role.
 router.put("/applications/:id", ...workerOnly, shareLimit, shareLocation);
 router.get("/applications/:id/route", ...workerOnly, routeLimit, routeToJob);
 router.get("/jobs/:jobId/route", ...workerOnly, routeLimit, routePreview);

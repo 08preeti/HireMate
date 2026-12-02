@@ -1,18 +1,22 @@
-/**
- * Tool Registry for HireMate JARVIS.
- * Implements authorized, validated execution of tools.
- * All operations derive user identity exclusively from trusted `req.auth`.
- */
-
 import Job from "../models/Job.js";
 import Worker from "../models/Worker.js";
 import Employer from "../models/Employer.js";
 import Application from "../models/Application.js";
 import { ROLES } from "../constants/roles.js";
 import { getPublicJob, createJob } from "./jobService.js";
-import { getProfile, updateProfile, listMyApplications } from "./workerService.js";
+import {
+  getProfile,
+  updateProfile,
+  listMyApplications,
+} from "./workerService.js";
 import { listEmployerJobs } from "./employerJobService.js";
-import { applyToJob, listEmployerApplications, decideApplication, respondToOffer, withdrawApplication } from "./applicationService.js";
+import {
+  applyToJob,
+  listEmployerApplications,
+  decideApplication,
+  respondToOffer,
+  withdrawApplication,
+} from "./applicationService.js";
 import { getWeatherAndAirQuality } from "./weatherService.js";
 import { generateDailyBriefing } from "./briefingService.js";
 import { analyzeJobSafety } from "./safetyService.js";
@@ -20,10 +24,12 @@ import { withVacancyCountsFor } from "./vacancyService.js";
 import { searchPlaces } from "./mapProviderService.js";
 import { HttpError } from "../utils/httpError.js";
 
-/**
- * Execute an assistant tool securely with the authenticated user's credentials
- */
-export async function executeTool(toolName, params = {}, auth = {}, { isConfirmed = false } = {}) {
+export async function executeTool(
+  toolName,
+  params = {},
+  auth = {},
+  { isConfirmed = false } = {},
+) {
   const role = auth?.role;
   const userId = auth?.id;
 
@@ -108,7 +114,9 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
           },
         };
       } else if (role === ROLES.EMPLOYER) {
-        const employer = await Employer.findById(userId).select("-password").lean();
+        const employer = await Employer.findById(userId)
+          .select("-password")
+          .lean();
         if (!employer) throw new HttpError(404, "Employer account not found");
         return {
           role: "employer",
@@ -163,12 +171,21 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
         gender: "Gender",
       };
       const label = fieldLabels[field] || field || "Profile Information";
-      const oldValue = field ? (worker[field] !== undefined ? worker[field] : "Not set") : "Current value";
+      const oldValue = field
+        ? worker[field] !== undefined
+          ? worker[field]
+          : "Not set"
+        : "Current value";
 
-      const oldValText = field === "experienceYears" ? `${oldValue || 0} years` : String(oldValue || "Not set");
-      const newValText = field === "experienceYears" ? `${newValue} years` : String(newValue || "");
+      const oldValText =
+        field === "experienceYears"
+          ? `${oldValue || 0} years`
+          : String(oldValue || "Not set");
+      const newValText =
+        field === "experienceYears"
+          ? `${newValue} years`
+          : String(newValue || "");
 
-      // Confirmation barrier
       if (!isConfirmed) {
         return {
           requiresConfirmation: true,
@@ -179,12 +196,15 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
             field: label,
             oldValue: oldValText,
             newValue: newValText,
-            payload: params.payload || { [field || "experienceYears"]: newValue },
+            payload: params.payload || {
+              [field || "experienceYears"]: newValue,
+            },
           },
         };
       }
 
-      const updateData = params.payload || (field ? { [field]: newValue } : params);
+      const updateData =
+        params.payload || (field ? { [field]: newValue } : params);
       const updated = await updateProfile(userId, updateData);
       return {
         success: true,
@@ -251,7 +271,7 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
           remainingVacancies: job.remainingVacancies ?? job.vacancies,
           shift: job.shift,
           workDate: job.workDate,
-          contactInfo: job.contactInfo, // revealed only if permitted by getPublicJob
+          contactInfo: job.contactInfo,
           photos: job.photos || [],
           status: job.status,
         },
@@ -266,15 +286,28 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
       const { jobId, message } = params;
       if (!jobId) throw new HttpError(400, "Job ID is required");
 
-      const job = await Job.findById(jobId).select("jobTitle salary dailyWage location status vacancies filledPositions").lean();
+      const job = await Job.findById(jobId)
+        .select(
+          "jobTitle salary dailyWage location status vacancies filledPositions",
+        )
+        .lean();
       if (!job) throw new HttpError(404, "Job not found");
-      if (job.status !== "active") throw new HttpError(400, "This job is no longer accepting applications");
+      if (job.status !== "active")
+        throw new HttpError(
+          400,
+          "This job is no longer accepting applications",
+        );
 
       const wage = job.salary ?? job.dailyWage;
-      const jobTitleStr = job.jobTitle?.en || (typeof job.jobTitle === "string" ? job.jobTitle : "Job");
-      const locStr = job.location?.en || (typeof job.location === "string" ? job.location : "Location not specified");
+      const jobTitleStr =
+        job.jobTitle?.en ||
+        (typeof job.jobTitle === "string" ? job.jobTitle : "Job");
+      const locStr =
+        job.location?.en ||
+        (typeof job.location === "string"
+          ? job.location
+          : "Location not specified");
 
-      // Confirmation barrier
       if (!isConfirmed) {
         return {
           requiresConfirmation: true,
@@ -292,7 +325,6 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
         };
       }
 
-      // Confirmed execution
       const worker = await Worker.findById(userId).select("name phone").lean();
       const application = await applyToJob(userId, jobId, {
         applicantName: worker?.name || "Worker",
@@ -311,37 +343,82 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
         throw new HttpError(403, "Only workers can respond to offers");
       }
       let { applicationId, response, jobHint } = params;
-      // Accept friendly words (including cancel) but store what applicationService expects.
-      response = { accept: "confirmed", confirm: "confirmed", confirmed: "confirmed", decline: "rejected", reject: "rejected", rejected: "rejected", cancel: "rejected", cancelled: "rejected" }[String(response || "").toLowerCase()];
-      if (!response) throw new HttpError(400, "response must be 'accept', 'decline' or 'cancel'");
 
-      // No id given (voice command like "confirm the job" or "cancel the plumber job")
+      response = {
+        accept: "confirmed",
+        confirm: "confirmed",
+        confirmed: "confirmed",
+        decline: "rejected",
+        reject: "rejected",
+        rejected: "rejected",
+        cancel: "rejected",
+        cancelled: "rejected",
+      }[String(response || "").toLowerCase()];
+      if (!response)
+        throw new HttpError(
+          400,
+          "response must be 'accept', 'decline' or 'cancel'",
+        );
+
       if (!applicationId) {
-        const statuses = response === "confirmed" ? ["accepted"] : ["accepted", "confirmed", "pending"];
+        const statuses =
+          response === "confirmed"
+            ? ["accepted"]
+            : ["accepted", "confirmed", "pending"];
         const offers = await Application.find({
-          $or: [{ worker: userId }, ...(auth.phone ? [{ applicantContact: auth.phone }] : [])],
+          $or: [
+            { worker: userId },
+            ...(auth.phone ? [{ applicantContact: auth.phone }] : []),
+          ],
           status: { $in: statuses },
-        }).populate("job", "jobTitle salary dailyWage location").sort({ updatedAt: -1 }).lean();
+        })
+          .populate("job", "jobTitle salary dailyWage location")
+          .sort({ updatedAt: -1 })
+          .lean();
         const hint = String(jobHint || "").toLowerCase();
-        const matched = hint ? offers.filter((o) => JSON.stringify(o.job?.jobTitle || "").toLowerCase().includes(hint)) : offers;
+        const matched = hint
+          ? offers.filter((o) =>
+              JSON.stringify(o.job?.jobTitle || "")
+                .toLowerCase()
+                .includes(hint),
+            )
+          : offers;
         const pool = matched.length ? matched : offers;
         if (pool.length === 0) {
-          throw new HttpError(404, response === "confirmed"
-            ? "You have no job offer waiting for your confirmation right now"
-            : "You have no active job or offer to cancel right now");
+          throw new HttpError(
+            404,
+            response === "confirmed"
+              ? "You have no job offer waiting for your confirmation right now"
+              : "You have no active job or offer to cancel right now",
+          );
         }
         if (pool.length > 1) {
-          const names = pool.map((o) => o.job?.jobTitle?.en || (typeof o.job?.jobTitle === "string" ? o.job?.jobTitle : "a job")).join(", ");
-          throw new HttpError(409, `You have ${pool.length} active jobs/offers (${names}). Please specify which job, for example "cancel the plumber job"`);
+          const names = pool
+            .map(
+              (o) =>
+                o.job?.jobTitle?.en ||
+                (typeof o.job?.jobTitle === "string"
+                  ? o.job?.jobTitle
+                  : "a job"),
+            )
+            .join(", ");
+          throw new HttpError(
+            409,
+            `You have ${pool.length} active jobs/offers (${names}). Please specify which job, for example "cancel the plumber job"`,
+          );
         }
         applicationId = pool[0]._id.toString();
       }
 
-      const app = await Application.findById(applicationId).populate("job", "jobTitle salary dailyWage location").lean();
+      const app = await Application.findById(applicationId)
+        .populate("job", "jobTitle salary dailyWage location")
+        .lean();
       if (!app) throw new HttpError(404, "Application not found");
 
       const wage = app.job?.salary ?? app.job?.dailyWage;
-      const jobTitleStr = app.job?.jobTitle?.en || (typeof app.job?.jobTitle === "string" ? app.job?.jobTitle : "job");
+      const jobTitleStr =
+        app.job?.jobTitle?.en ||
+        (typeof app.job?.jobTitle === "string" ? app.job?.jobTitle : "job");
 
       if (!isConfirmed) {
         const isAccept = response === "confirmed";
@@ -368,7 +445,11 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
           application: updated,
         };
       } else {
-        const updated = await withdrawApplication(auth, applicationId, "Cancelled by worker via JARVIS");
+        const updated = await withdrawApplication(
+          auth,
+          applicationId,
+          "Cancelled by worker via JARVIS",
+        );
         return {
           success: true,
           message: `Application for ${jobTitleStr} has been cancelled successfully.`,
@@ -384,7 +465,9 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
       const { applicationId } = params;
       if (!applicationId) throw new HttpError(400, "applicationId is required");
 
-      const app = await Application.findById(applicationId).populate("job").lean();
+      const app = await Application.findById(applicationId)
+        .populate("job")
+        .lean();
       if (!app) throw new HttpError(404, "Application not found");
 
       return {
@@ -404,7 +487,7 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
         throw new HttpError(403, "Only employers can manage job posts");
       }
       const res = await listEmployerJobs(userId);
-      const jobs = Array.isArray(res) ? res : (res?.jobs || []);
+      const jobs = Array.isArray(res) ? res : res?.jobs || [];
       let filtered = jobs;
       if (params.status && params.status !== "all") {
         filtered = jobs.filter((j) => j.status === params.status);
@@ -429,16 +512,33 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
       if (role !== ROLES.EMPLOYER) {
         throw new HttpError(403, "Only employers can post jobs");
       }
-      const { jobTitle, category, dailyWage, wage, salary, vacancies = 1, location, shift, workDate, description, gateInstructions } = params;
+      const {
+        jobTitle,
+        category,
+        dailyWage,
+        wage,
+        salary,
+        vacancies = 1,
+        location,
+        shift,
+        workDate,
+        description,
+        gateInstructions,
+      } = params;
 
-      const title = jobTitle || (category ? `${category} required` : "Worker required");
+      const title =
+        jobTitle || (category ? `${category} required` : "Worker required");
       const loc = location || "Nashik";
       const wageNum = Number(dailyWage || wage || salary || 800);
       const vacNum = Math.max(1, Number(vacancies) || 1);
 
-      const safety = analyzeJobSafety({ jobTitle: title, description, dailyWage: wageNum, skills: category });
+      const safety = analyzeJobSafety({
+        jobTitle: title,
+        description,
+        dailyWage: wageNum,
+        skills: category,
+      });
 
-      // Confirmation barrier
       if (!isConfirmed) {
         return {
           requiresConfirmation: true,
@@ -453,14 +553,15 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
             location: loc,
             shift: shift || "Standard Day Shift (9 AM - 6 PM)",
             workDate: workDate || "Immediate",
-            description: description || `Looking for ${vacNum} worker(s) for ${title} at ${loc}.`,
+            description:
+              description ||
+              `Looking for ${vacNum} worker(s) for ${title} at ${loc}.`,
             gateInstructions: gateInstructions || "",
           },
           safetyWarning: safety.issues.length > 0 ? safety.advice : null,
         };
       }
 
-      // Map shift to allowed Mongoose schema enum ("day" | "night" | "half")
       let validShift = "day";
       if (typeof shift === "string") {
         const s = shift.toLowerCase();
@@ -468,13 +569,18 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
         else if (s.includes("half") || s.includes("aadha")) validShift = "half";
       }
 
-      const employer = await Employer.findById(userId).select("phone companyName").lean();
+      const employer = await Employer.findById(userId)
+        .select("phone companyName")
+        .lean();
 
-      // Geocode typed location so JARVIS-posted jobs have a real map pin & route support
       let geoCoords = {};
       try {
         const matches = await searchPlaces(loc, { lat: 19.9975, lng: 73.7898 });
-        if (matches?.length && Number.isFinite(matches[0].lat) && Number.isFinite(matches[0].lng)) {
+        if (
+          matches?.length &&
+          Number.isFinite(matches[0].lat) &&
+          Number.isFinite(matches[0].lng)
+        ) {
           geoCoords = {
             latitude: matches[0].lat,
             longitude: matches[0].lng,
@@ -483,11 +589,8 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
             ...(matches[0].postalCode && { postalCode: matches[0].postalCode }),
           };
         }
-      } catch {
-        // Non-fatal: job still posts even if geocoding provider is unreachable
-      }
+      } catch {}
 
-      // Confirmed execution
       const created = await createJob(userId, {
         jobTitle: title,
         skills: category || "General",
@@ -502,7 +605,9 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
         shift: validShift,
         contactInfo: employer?.phone || "",
         companyName: employer?.companyName || "",
-        description: description || `Looking for ${vacNum} worker(s) for ${title} at ${loc}.`,
+        description:
+          description ||
+          `Looking for ${vacNum} worker(s) for ${title} at ${loc}.`,
         gateInstructions: gateInstructions || undefined,
       });
 
@@ -520,7 +625,9 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
       const apps = await listEmployerApplications(userId);
       let filtered = apps;
       if (params.jobId) {
-        filtered = apps.filter((a) => (a.job?._id?.toString() || a.job?.toString()) === params.jobId);
+        filtered = apps.filter(
+          (a) => (a.job?._id?.toString() || a.job?.toString()) === params.jobId,
+        );
       }
       return {
         count: filtered.length,
@@ -540,27 +647,42 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
 
     case "decide_application": {
       if (role !== ROLES.EMPLOYER) {
-        throw new HttpError(403, "Only employers can accept or decline applicants");
+        throw new HttpError(
+          403,
+          "Only employers can accept or decline applicants",
+        );
       }
       let { applicationId, decision, workerName } = params;
       if (!applicationId && workerName) {
         const apps = await listEmployerApplications(userId);
         const match = apps.find((a) => {
           const wName = (a.worker?.name || a.applicantName || "").toLowerCase();
-          return wName.includes(workerName.toLowerCase()) || workerName.toLowerCase().includes(wName);
+          return (
+            wName.includes(workerName.toLowerCase()) ||
+            workerName.toLowerCase().includes(wName)
+          );
         });
         if (match) {
           applicationId = match._id.toString();
         } else {
-          throw new HttpError(404, `Mujhe '${workerName}' ke naam se koi application nahi mili. Kya aap apne current applicants dekhna chahenge?`);
+          throw new HttpError(
+            404,
+            `Mujhe '${workerName}' ke naam se koi application nahi mili. Kya aap apne current applicants dekhna chahenge?`,
+          );
         }
       }
 
       if (!applicationId || !decision) {
-        throw new HttpError(400, "applicationId (or candidate name) and decision ('accepted' | 'declined') are required");
+        throw new HttpError(
+          400,
+          "applicationId (or candidate name) and decision ('accepted' | 'declined') are required",
+        );
       }
 
-      const app = await Application.findById(applicationId).populate("job", "jobTitle salary dailyWage").populate("worker", "name").lean();
+      const app = await Application.findById(applicationId)
+        .populate("job", "jobTitle salary dailyWage")
+        .populate("worker", "name")
+        .lean();
       if (!app) throw new HttpError(404, "Application not found");
 
       if (!isConfirmed) {
@@ -588,14 +710,23 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
 
     case "compare_candidates": {
       if (role !== ROLES.EMPLOYER) {
-        throw new HttpError(403, "Only employers can compare candidate applicants");
+        throw new HttpError(
+          403,
+          "Only employers can compare candidate applicants",
+        );
       }
       const apps = await listEmployerApplications(userId);
       let targetApps = apps;
       if (params.jobId) {
-        targetApps = targetApps.filter((a) => (a.job?._id?.toString() || a.job?.toString()) === params.jobId);
+        targetApps = targetApps.filter(
+          (a) => (a.job?._id?.toString() || a.job?.toString()) === params.jobId,
+        );
       }
-      if (params.workerNames && Array.isArray(params.workerNames) && params.workerNames.length) {
+      if (
+        params.workerNames &&
+        Array.isArray(params.workerNames) &&
+        params.workerNames.length
+      ) {
         const names = params.workerNames.map((n) => n.toLowerCase().trim());
         const matched = targetApps.filter((a) => {
           const wName = (a.worker?.name || a.applicantName || "").toLowerCase();
@@ -610,13 +741,13 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
         return {
           compared: false,
           count: targetApps.length,
-          message: targetApps.length === 1
-            ? `You currently have 1 applicant (${targetApps[0].worker?.name || targetApps[0].applicantName}) for this posting.`
-            : "You don't have enough active applicants to compare on your postings yet.",
+          message:
+            targetApps.length === 1
+              ? `You currently have 1 applicant (${targetApps[0].worker?.name || targetApps[0].applicantName}) for this posting.`
+              : "You don't have enough active applicants to compare on your postings yet.",
         };
       }
 
-      // Pick top 2 candidates
       const candA = targetApps[0];
       const candB = targetApps[1];
 
@@ -658,19 +789,33 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
           {
             id: candA._id.toString(),
             name: nameA,
-            skills: Array.isArray(workerA.skills) ? workerA.skills : workerA.skills ? [String(workerA.skills)] : ["General"],
+            skills: Array.isArray(workerA.skills)
+              ? workerA.skills
+              : workerA.skills
+                ? [String(workerA.skills)]
+                : ["General"],
             experience: `${expA} years`,
             rating: ratingA,
-            location: typeof workerA.location === "string" ? workerA.location : workerA.location?.en || "Nashik",
+            location:
+              typeof workerA.location === "string"
+                ? workerA.location
+                : workerA.location?.en || "Nashik",
             status: candA.status,
           },
           {
             id: candB._id.toString(),
             name: nameB,
-            skills: Array.isArray(workerB.skills) ? workerB.skills : workerB.skills ? [String(workerB.skills)] : ["General"],
+            skills: Array.isArray(workerB.skills)
+              ? workerB.skills
+              : workerB.skills
+                ? [String(workerB.skills)]
+                : ["General"],
             experience: `${expB} years`,
             rating: ratingB,
-            location: typeof workerB.location === "string" ? workerB.location : workerB.location?.en || "Nashik",
+            location:
+              typeof workerB.location === "string"
+                ? workerB.location
+                : workerB.location?.en || "Nashik",
             status: candB.status,
           },
         ],
@@ -688,11 +833,16 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
     case "get_platform_help": {
       const topic = (params.topic || "").toLowerCase();
       const faqs = {
-        payment: "Payments on HireMate are made directly between employer and worker upon completion of the shift, in cash or via UPI as agreed.",
-        safety: "Workers can view verified employer details upon job confirmation. During navigation, live GPS sharing helps employers know you are safely en route.",
-        navigation: "Once an employer accepts your application and you confirm the offer, click 'Start Navigation' to open turn-by-turn routing directly to the gate pin.",
-        profile: "A complete profile with your trades, experience, and photo improves your job match score by up to 80%.",
-        verification: "HireMate uses phone OTP authentication to ensure all workers and contractors have valid verified mobile numbers.",
+        payment:
+          "Payments on HireMate are made directly between employer and worker upon completion of the shift, in cash or via UPI as agreed.",
+        safety:
+          "Workers can view verified employer details upon job confirmation. During navigation, live GPS sharing helps employers know you are safely en route.",
+        navigation:
+          "Once an employer accepts your application and you confirm the offer, click 'Start Navigation' to open turn-by-turn routing directly to the gate pin.",
+        profile:
+          "A complete profile with your trades, experience, and photo improves your job match score by up to 80%.",
+        verification:
+          "HireMate uses phone OTP authentication to ensure all workers and contractors have valid verified mobile numbers.",
       };
 
       for (const [key, answer] of Object.entries(faqs)) {
@@ -703,7 +853,8 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
 
       return {
         topic: "general",
-        guidance: "HireMate connects daily-wage workers (painters, masons, carpenters, plumbers) with local contractors and home owners with instant matching, transparent daily wages, and voice-assisted navigation.",
+        guidance:
+          "HireMate connects daily-wage workers (painters, masons, carpenters, plumbers) with local contractors and home owners with instant matching, transparent daily wages, and voice-assisted navigation.",
       };
     }
 

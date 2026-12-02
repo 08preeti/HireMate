@@ -30,7 +30,6 @@ const applicationSchema = new mongoose.Schema(
       required: true,
     },
 
-    // 🔹 ADD THIS (you were missing worker link)
     worker: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Worker",
@@ -40,17 +39,14 @@ const applicationSchema = new mongoose.Schema(
     applicantContact: String,
     message: String,
 
-    // Employer's rating of the worker (set once, after the work is completed).
     rating: Number,
     review: String,
     ratedAt: Date,
 
-    // Worker's rating of the employer (set once, after the work is completed).
     employerRating: Number,
     employerReview: String,
     employerRatedAt: Date,
 
-    // Set when the worker asks the employer to verify the work as finished; cleared when the employer rejects it.
     completionRequestedAt: Date,
     completionRejection: {
       _id: false,
@@ -60,10 +56,6 @@ const applicationSchema = new mongoose.Schema(
     completedAt: Date,
     cancellationReason: String,
 
-    // ⭐ Job Status Flow: pending → accepted | declined (employer decides; "accepted" = offer sent),
-    // accepted → confirmed | rejected (worker answers the offer), then
-    // confirmed → on_the_way → arrived (worker), then arrived → completed once the employer verifies the worker's completion request.
-    // withdrawn (worker) / cancelled (employer) end an application; they release its vacancy.
     status: {
       type: String,
       enum: [
@@ -86,8 +78,6 @@ const applicationSchema = new mongoose.Schema(
       default: false,
     },
 
-    // Real, server-timestamped history of what happened to this application (shown to both sides).
-    // Written only by applicationService together with each status change.
     timeline: [
       {
         _id: false,
@@ -98,8 +88,6 @@ const applicationSchema = new mongoose.Schema(
       },
     ],
 
-    // Worker's explicit, per-application consent to share live GPS with the employer.
-    // Off by default; only honoured while the job is confirmed / on the way / arrived.
     locationConsent: {
       type: Boolean,
       default: false,
@@ -107,8 +95,6 @@ const applicationSchema = new mongoose.Schema(
 
     locationConsentAt: Date,
 
-    // Only the LATEST reported position is kept (overwritten on every update, never appended).
-    // Removed when sharing stops, the work ends, or consent expires.
     liveLocation: {
       _id: false,
       lat: Number,
@@ -116,7 +102,7 @@ const applicationSchema = new mongoose.Schema(
       accuracy: Number,
       recordedAt: Date,
       updatedAt: Date,
-      // Where this sharing period began; kept with the point so it is cleared with it.
+
       start: { _id: false, lat: Number, lng: Number },
     },
   },
@@ -128,7 +114,6 @@ applicationSchema.pre("validate", function () {
     this.timeline.push({ event: "submitted", by: "worker", at: new Date() });
 });
 
-// One application per worker per job, enforced by the database (the service check alone can race).
 applicationSchema.index(
   { job: 1, worker: 1 },
   { unique: true, partialFilterExpression: { worker: { $exists: true } } },

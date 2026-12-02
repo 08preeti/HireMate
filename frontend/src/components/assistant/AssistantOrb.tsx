@@ -22,7 +22,7 @@ export function AssistantOrb({
   const normalizedState: AssistantOrbState =
     state === "processing" ? "thinking" : state === "action" ? "executing" : state;
 
-  // Visual configuration for the 9 states inspired by Iron Man ARC Reactor & Siri
+
   const stateConfig: Record<
     string,
     { core: string; ring: string; glow: string; label: string; badge: string }

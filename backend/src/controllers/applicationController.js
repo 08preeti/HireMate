@@ -11,11 +11,22 @@ import {
   markReviewed,
   getRatingByName,
 } from "../services/applicationService.js";
-import { rateApplication, requestCompletion, decideCompletion } from "../services/workLifecycleService.js";
-import { validateApplyBody, validateCompletionDecision, validateDecision, validateLocationConsent, validateOfferResponse, validateReview, validateStatus } from "../validators/applicationValidators.js";
+import {
+  rateApplication,
+  requestCompletion,
+  decideCompletion,
+} from "../services/workLifecycleService.js";
+import {
+  validateApplyBody,
+  validateCompletionDecision,
+  validateDecision,
+  validateLocationConsent,
+  validateOfferResponse,
+  validateReview,
+  validateStatus,
+} from "../validators/applicationValidators.js";
 import { sendError } from "../utils/httpError.js";
 
-// ── Employer ────────────────────────────────────────────────────────────────
 export async function rate(req, res) {
   try {
     await rateApplication(req.auth.id, req.params.id, validateReview(req.body));
@@ -29,7 +40,11 @@ export async function decide(req, res) {
   try {
     const { decision } = req.body;
     validateDecision(decision);
-    const application = await decideApplication(req.auth.id, req.params.id, decision);
+    const application = await decideApplication(
+      req.auth.id,
+      req.params.id,
+      decision,
+    );
     res.json({ success: true, status: application.status });
   } catch (err) {
     sendError(res, err, "Server error");
@@ -61,11 +76,14 @@ export async function employerList(req, res) {
   }
 }
 
-// ── Worker ──────────────────────────────────────────────────────────────────
 export async function apply(req, res) {
   try {
     validateApplyBody(req.body);
-    const application = await applyToJob(req.auth.id, req.params.jobId, req.body);
+    const application = await applyToJob(
+      req.auth.id,
+      req.params.jobId,
+      req.body,
+    );
     res.json({ success: true, application });
   } catch (err) {
     sendError(res, err, "Apply failed");
@@ -98,7 +116,11 @@ export async function locationConsent(req, res) {
   try {
     const { consent } = req.body;
     validateLocationConsent(consent);
-    const locationConsent = await setLocationConsent(req.auth, req.params.id, consent);
+    const locationConsent = await setLocationConsent(
+      req.auth,
+      req.params.id,
+      consent,
+    );
     res.json({ success: true, locationConsent });
   } catch (err) {
     sendError(res, err, "Server error");
@@ -107,7 +129,11 @@ export async function locationConsent(req, res) {
 
 export async function withdraw(req, res) {
   try {
-    const application = await withdrawApplication(req.auth, req.params.id, req.body?.reason);
+    const application = await withdrawApplication(
+      req.auth,
+      req.params.id,
+      req.body?.reason,
+    );
     res.json({ success: true, status: application.status });
   } catch (err) {
     sendError(res, err, "Server error");
@@ -116,14 +142,17 @@ export async function withdraw(req, res) {
 
 export async function cancel(req, res) {
   try {
-    const application = await cancelApplication(req.auth.id, req.params.id, req.body?.reason);
+    const application = await cancelApplication(
+      req.auth.id,
+      req.params.id,
+      req.body?.reason,
+    );
     res.json({ success: true, status: application.status });
   } catch (err) {
     sendError(res, err, "Server error");
   }
 }
 
-// ── Employer (looking up a worker's rating) ─────────────────────────────────
 export async function ratingByName(req, res) {
   try {
     res.json(await getRatingByName(req.params.name));
@@ -132,11 +161,14 @@ export async function ratingByName(req, res) {
   }
 }
 
-// ── Work lifecycle ──────────────────────────────────────────────────────────
 export async function completionRequest(req, res) {
   try {
     const application = await requestCompletion(req.auth, req.params.id);
-    res.json({ success: true, status: application.status, completionRequestedAt: application.completionRequestedAt });
+    res.json({
+      success: true,
+      status: application.status,
+      completionRequestedAt: application.completionRequestedAt,
+    });
   } catch (err) {
     sendError(res, err, "Server error");
   }
@@ -144,7 +176,11 @@ export async function completionRequest(req, res) {
 
 export async function completionDecision(req, res) {
   try {
-    const application = await decideCompletion(req.auth.id, req.params.id, validateCompletionDecision(req.body));
+    const application = await decideCompletion(
+      req.auth.id,
+      req.params.id,
+      validateCompletionDecision(req.body),
+    );
     res.json({ success: true, status: application.status });
   } catch (err) {
     sendError(res, err, "Server error");

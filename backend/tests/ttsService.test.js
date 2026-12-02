@@ -36,11 +36,17 @@ test("ttsService: uses ONLY en-IN-NeerjaNeural voice across all languages", () =
 
 test("ttsService: prepareTextForNeerja converts Devanagari and currency for NeerjaNeural", () => {
   const hiPrepared = prepareTextForNeerja("नमस्ते! मुझे ₹900 का काम चाहिए।");
-  assert.ok(!/[\u0900-\u097F]/.test(hiPrepared), `Unexpected Devanagari remaining: ${hiPrepared}`);
+  assert.ok(
+    !/[\u0900-\u097F]/.test(hiPrepared),
+    `Unexpected Devanagari remaining: ${hiPrepared}`,
+  );
   assert.ok(hiPrepared.includes("900 rupees"));
 
   const mrPrepared = prepareTextForNeerja("नमस्कार! मला काम हवे आहे.");
-  assert.ok(!/[\u0900-\u097F]/.test(mrPrepared), `Unexpected Devanagari remaining: ${mrPrepared}`);
+  assert.ok(
+    !/[\u0900-\u097F]/.test(mrPrepared),
+    `Unexpected Devanagari remaining: ${mrPrepared}`,
+  );
   assert.ok(mrPrepared.length > 5);
 });
 
@@ -58,6 +64,9 @@ test("ttsService: generates speech with NeerjaNeural for English, Hindi, and Mar
     assert.ok(res.audioUrl.includes("/api/assistant/tts/stream?id="));
 
     const buffer = getAudioBuffer(res.audioId);
-    assert.ok(buffer && buffer.length > 1000, `Empty/small buffer for lang=${lang}`);
+    assert.ok(
+      buffer && buffer.length > 1000,
+      `Empty/small buffer for lang=${lang}`,
+    );
   }
 });
