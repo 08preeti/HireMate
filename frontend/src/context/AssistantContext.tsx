@@ -56,7 +56,7 @@ type SpeechWindow = Window & {
 };
 
 /**
- * Unified Aisha voice identity from Easy-Peasy.AI (ID: m7GHBtY0UEqljrKQw2JH).
+ * Unified Alisha voice identity (en-IN-NeerjaNeural).
  * Shared across both Worker and Employer dashboards.
  */
 export { JARVIS_VOICE_CONFIG };

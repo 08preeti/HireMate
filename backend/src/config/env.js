@@ -86,11 +86,6 @@ export const env = {
     authToken: process.env.TWILIO_AUTH_TOKEN,
     phoneNumber: process.env.TWILIO_PHONE_NUMBER,
   },
-  elevenLabs: {
-    apiKey: process.env.ELEVENLABS_API_KEY || "",
-    voiceId: process.env.ELEVENLABS_VOICE_ID || "ftDdhfYtmfGP0tFlBYA1",
-    modelId: process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2",
-  },
   easyPeasy: {
     apiKey: process.env.EASY_PEASY_API_KEY || "",
     apiUrl: (process.env.EASY_PEASY_API_URL || "https://easy-peasy.ai/api").replace(/\/$/, ""),

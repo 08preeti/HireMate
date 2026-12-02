@@ -221,7 +221,7 @@ export async function clearHistory(req, res, next) {
 }
 
 /**
- * Generate TTS speech audio for HireMate JARVIS (Microsoft Edge Neural TTS: Aisha/Neerja/Swara/Aarohi).
+ * Generate TTS speech audio for HireMate JARVIS (Microsoft Edge Neural TTS: en-IN-NeerjaNeural).
  */
 export async function textToSpeech(req, res, next) {
   try {
