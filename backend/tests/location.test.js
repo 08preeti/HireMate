@@ -125,3 +125,14 @@ test("reverse lookup returns a label, or NO_ADDRESS when the spot has none", asy
   maps.clearMapCache();
   await assert.rejects(maps.reversePlace(1, 1, { fetchImpl: async () => json({ error: "Unable to geocode" }), gapMs: 0 }), (e) => e.status === 404 && e.extra.code === "NO_ADDRESS");
 });
+
+test("Nashik landmark matcher stays accurate and avoids leaking into other cities", async () => {
+  const { matchLocalNashikPlaces } = await import("../src/constants/nashikLocations.js");
+  const parijat = matchLocalNashikPlaces("Parijat Nagar, Nashik");
+  assert.ok(parijat.length > 0);
+  assert.equal(parijat[0].city, "Nashik");
+  assert.ok(Math.abs(parijat[0].lat - 20.00549) < 0.001);
+
+  assert.deepEqual(matchLocalNashikPlaces("Indira Nagar, Pune"), []);
+  assert.deepEqual(matchLocalNashikPlaces("Indira Nagar, Bengaluru"), []);
+});

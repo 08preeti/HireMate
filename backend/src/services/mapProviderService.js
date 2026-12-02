@@ -80,15 +80,28 @@ export function normalizePhoton(data) {
     const p = f.properties ?? {};
     const [lng, lat] = f.geometry?.coordinates ?? [];
     const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+    const city = p.city || p.town || p.village || "";
+    const state = p.state || "";
+    const postalCode = /^\d{6}$/.test(p.postcode ?? "") ? p.postcode : "";
     const parts = unique([
       p.name,
       street,
       p.suburb || p.neighbourhood || p.district,
-      p.city || p.town || p.village,
-      p.state,
+      city,
+      state,
     ]);
     return Number.isFinite(lat) && Number.isFinite(lng) && parts.length
-      ? [{ label: parts.join(", "), short: p.name || parts[0], lat, lng }]
+      ? [
+          {
+            label: parts.join(", "),
+            short: p.name || parts[0],
+            lat,
+            lng,
+            ...(city && { city }),
+            ...(state && { state }),
+            ...(postalCode && { postalCode }),
+          },
+        ]
       : [];
   });
 }
@@ -99,12 +112,15 @@ export function normalizeGeoapify(data) {
     const lat = Number(p.lat ?? f.geometry?.coordinates?.[1]);
     const lng = Number(p.lon ?? f.geometry?.coordinates?.[0]);
     const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+    const city = p.city || p.town || p.village || p.county || "";
+    const state = p.state || "";
+    const postalCode = /^\d{6}$/.test(p.postcode ?? "") ? p.postcode : "";
     const parts = unique([
       p.name,
       street,
       p.suburb || p.neighbourhood || p.district,
-      p.city || p.town || p.village || p.county,
-      p.state,
+      city,
+      state,
     ]);
     const label = parts.length
       ? parts.join(", ")
@@ -120,6 +136,9 @@ export function normalizeGeoapify(data) {
             lat,
             lng,
             source: "geoapify",
+            ...(city && { city }),
+            ...(state && { state }),
+            ...(postalCode && { postalCode }),
           },
         ]
       : [];
@@ -131,13 +150,16 @@ export function normalizeNominatim(items) {
     const a = item.address ?? {};
     // Keep the place's own name (hospital, shop, hotel...) so it matches what the employer typed.
     const placeName = item.name || item.namedetails?.name || "";
+    const city = a.city || a.town || a.village || a.county || "";
+    const state = a.state || "";
+    const postalCode = /^\d{6}$/.test(a.postcode ?? "") ? a.postcode : "";
     const parts = unique([
       placeName,
       a.road || a.pedestrian || a.footway,
       a.neighbourhood || a.suburb || a.quarter,
       a.village || a.town || a.city_district,
       a.city || a.county,
-      a.state,
+      state,
     ]);
     const label =
       parts.length > 1
@@ -149,7 +171,17 @@ export function normalizeNominatim(items) {
     const lat = Number(item.lat);
     const lng = Number(item.lon);
     return Number.isFinite(lat) && Number.isFinite(lng) && label
-      ? [{ label, short: parts[0] || label.split(",")[0], lat, lng }]
+      ? [
+          {
+            label,
+            short: parts[0] || label.split(",")[0],
+            lat,
+            lng,
+            ...(city && { city }),
+            ...(state && { state }),
+            ...(postalCode && { postalCode }),
+          },
+        ]
       : [];
   });
 }
@@ -329,34 +361,66 @@ export async function reversePlace(
   const cached = cacheGet(key);
   if (cached) return cached;
 
-  await nominatimSlot(gapMs);
-  const data = await getJson(
-    `${env.maps.nominatimUrl}/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1&accept-language=en`,
-    { fetchImpl, label: "Address lookup" },
-  );
-  if (data?.error)
-    throw new HttpError(404, "No address could be found for that spot.", {
-      code: "NO_ADDRESS",
-    });
-  const a = data?.address ?? {};
-  const parts = unique([
-    a.road || a.pedestrian || a.neighbourhood,
-    a.suburb || a.quarter,
-    a.village || a.town || a.city_district,
-    a.city || a.county,
-    a.state,
-  ]);
-  const label = parts.join(", ") || data?.display_name;
-  if (!label)
-    throw new HttpError(404, "No address could be found for that spot.", {
-      code: "NO_ADDRESS",
-    });
-  const result = {
-    label,
-    postalCode: /^\d{6}$/.test(a.postcode ?? "") ? a.postcode : "",
-    city: a.city || a.town || a.village || a.county || "",
-    state: a.state || "",
-  };
+  let result = null;
+  let primaryErr = null;
+
+  try {
+    await nominatimSlot(gapMs);
+    const data = await getJson(
+      `${env.maps.nominatimUrl}/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1&accept-language=en`,
+      { fetchImpl, label: "Address lookup" },
+    );
+    if (data?.error)
+      throw new HttpError(404, "No address could be found for that spot.", {
+        code: "NO_ADDRESS",
+      });
+    const a = data?.address ?? {};
+    const parts = unique([
+      a.road || a.pedestrian || a.neighbourhood,
+      a.suburb || a.quarter,
+      a.village || a.town || a.city_district,
+      a.city || a.county,
+      a.state,
+    ]);
+    const label = parts.join(", ") || data?.display_name;
+    if (!label)
+      throw new HttpError(404, "No address could be found for that spot.", {
+        code: "NO_ADDRESS",
+      });
+    result = {
+      label,
+      postalCode: /^\d{6}$/.test(a.postcode ?? "") ? a.postcode : "",
+      city: a.city || a.town || a.village || a.county || "",
+      state: a.state || "",
+    };
+  } catch (err) {
+    if (err?.status === 404) throw err;
+    primaryErr = err;
+  }
+
+  // Fallback to Photon reverse geocoding if Nominatim was unavailable or busy
+  if (!result && fetchImpl === fetch) {
+    try {
+      const pData = await getJson(
+        `${env.maps.photonUrl}/reverse?lat=${lat}&lon=${lng}&lang=en`,
+        { fetchImpl, label: "Address lookup" },
+      );
+      const first = normalizePhoton(pData)[0];
+      if (first) {
+        result = {
+          label: first.label,
+          postalCode: first.postalCode || "",
+          city: first.city || "",
+          state: first.state || "",
+        };
+      }
+    } catch {
+      // Fall through to primaryErr
+    }
+  }
+
+  if (!result) throw primaryErr;
+
   cacheSet(key, result);
   return result;
 }

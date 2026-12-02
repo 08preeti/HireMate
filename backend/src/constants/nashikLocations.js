@@ -2,14 +2,17 @@
  * Curated Nashik landmarks, chowks, areas, circles, and hospitals.
  * Solves local colloquial naming, abbreviations (e.g., CCM, ABB Circle),
  * and compound addresses (e.g. Apartment, Chowk, Road).
+ * Coordinates verified against OpenStreetMap Nominatim.
  */
+
+const OTHER_CITIES = /\b(mumbai|pune|nagpur|thane|delhi|bangalore|bengaluru|aurangabad|sambhajinagar|kolhapur|solapur|satara|jalgaon|ahmednagar|ahilyanagar|dhule|surat|hyderabad|chennai|kolkata|navi mumbai|kalyan|dombivli|pimpri|chinchwad)\b/i;
 
 export const NASHIK_LANDMARKS = [
   {
     label: "Nashik City Centre Mall, Lawate Nagar, Untwadi Road, Nashik",
     short: "City Centre Mall (CCM)",
-    lat: 19.9912,
-    lng: 73.7631,
+    lat: 19.99056,
+    lng: 73.76143,
     aliases: ["ccm", "ccm nashik", "ccm nasik", "city centre mall", "city center mall", "city centre mall nashik"],
   },
   {
@@ -36,8 +39,8 @@ export const NASHIK_LANDMARKS = [
   {
     label: "Untwadi Road, Untwadi, Nashik",
     short: "Untwadi Road",
-    lat: 19.9885,
-    lng: 73.7667,
+    lat: 19.98864,
+    lng: 73.75267,
     aliases: ["untwadi", "untwadi rd", "untwadi road", "untwadi nashik", "untwadi rd nashik"],
   },
   {
@@ -50,8 +53,8 @@ export const NASHIK_LANDMARKS = [
   {
     label: "Parijat Nagar, Mahatma Nagar Road, Nashik",
     short: "Parijat Nagar",
-    lat: 19.9961,
-    lng: 73.7589,
+    lat: 20.00549,
+    lng: 73.75646,
     aliases: ["parijat nagar", "parijat nagar nashik", "parijat nagar nasik"],
   },
   {
@@ -64,22 +67,22 @@ export const NASHIK_LANDMARKS = [
   {
     label: "Gangapur Road, Nashik",
     short: "Gangapur Road",
-    lat: 20.0125,
-    lng: 73.7554,
+    lat: 20.00978,
+    lng: 73.76545,
     aliases: ["gangapur rd", "gangapur road", "gangapur rd nashik", "gangapur rd, nashik", "gangapur road nashik"],
   },
   {
     label: "College Road, KTHM / BYK, Nashik",
     short: "College Road",
-    lat: 20.0020,
-    lng: 73.7610,
+    lat: 20.00657,
+    lng: 73.76086,
     aliases: ["college road", "college rd", "college road nashik", "college rd nashik"],
   },
   {
     label: "Mahatma Nagar, Nashik",
     short: "Mahatma Nagar",
-    lat: 19.9890,
-    lng: 73.7550,
+    lat: 19.99602,
+    lng: 73.75325,
     aliases: ["mahatma nagar", "mahatma nagar nashik", "mahatma nagar water tank"],
   },
   {
@@ -99,36 +102,36 @@ export const NASHIK_LANDMARKS = [
   {
     label: "Canada Corner, Sharanpur Road, Nashik",
     short: "Canada Corner",
-    lat: 19.9980,
-    lng: 73.7770,
+    lat: 20.00251,
+    lng: 73.76968,
     aliases: ["canada corner", "canada corner nashik", "canada corner sharanpur road"],
   },
   {
     label: "Dwarka Circle, Pune-Nashik Highway, Nashik",
     short: "Dwarka Circle",
-    lat: 19.9850,
-    lng: 73.7990,
+    lat: 19.99427,
+    lng: 73.79705,
     aliases: ["dwarka", "dwarka circle", "dwarka chowk", "dwarka circle nashik"],
   },
   {
     label: "Mumbai Naka, Shivaji Road, Nashik",
     short: "Mumbai Naka",
-    lat: 19.9870,
-    lng: 73.7830,
+    lat: 19.98708,
+    lng: 73.78399,
     aliases: ["mumbai naka", "mumbai naka nashik", "mumbai naka circle"],
   },
   {
     label: "Ashoka Marg, Nashik",
     short: "Ashoka Marg",
-    lat: 19.9723,
-    lng: 73.8115,
+    lat: 19.97439,
+    lng: 73.79125,
     aliases: ["ashoka marg", "ashoka marg nashik", "ashoka school marg"],
   },
   {
     label: "Satpur MIDC, Trimbak Road, Nashik",
     short: "Satpur MIDC",
-    lat: 19.9980,
-    lng: 73.7220,
+    lat: 20.00448,
+    lng: 73.73754,
     aliases: ["satpur", "satpur midc", "satpur nashik", "satpur industrial area"],
   },
   {
@@ -148,64 +151,64 @@ export const NASHIK_LANDMARKS = [
   {
     label: "CIDCO, Nashik",
     short: "CIDCO",
-    lat: 19.9600,
-    lng: 73.7450,
+    lat: 19.96819,
+    lng: 73.75987,
     aliases: ["cidco", "cidco nashik", "cidco new nashik"],
   },
   {
     label: "Indira Nagar, Nashik",
     short: "Indira Nagar",
-    lat: 19.9650,
-    lng: 73.7750,
+    lat: 19.97347,
+    lng: 73.78122,
     aliases: ["indira nagar", "indiranagar", "indira nagar nashik", "indira nagar jogging track"],
   },
   {
     label: "Govind Nagar, Nashik",
     short: "Govind Nagar",
-    lat: 19.9780,
-    lng: 73.7700,
+    lat: 19.98334,
+    lng: 73.77931,
     aliases: ["govind nagar", "govind nagar nashik"],
   },
   {
     label: "Panchavati, Ramkund, Nashik",
     short: "Panchavati",
-    lat: 20.0110,
-    lng: 73.7930,
+    lat: 20.00668,
+    lng: 73.79357,
     aliases: ["panchavati", "ramkund", "panchavati nashik", "kalaram mandir"],
   },
   {
     label: "Nashik Road Railway Station, Nashik",
     short: "Nashik Road",
-    lat: 19.9540,
-    lng: 73.8380,
+    lat: 19.94806,
+    lng: 73.84208,
     aliases: ["nashik road", "nasik road", "nashik road station", "nashik road railway station"],
   },
   {
     label: "Pathardi Phata, Mumbai-Agra Highway, Nashik",
     short: "Pathardi Phata",
-    lat: 19.9320,
-    lng: 73.7600,
+    lat: 19.95665,
+    lng: 73.75811,
     aliases: ["pathardi phata", "pathardi", "pathardi phata nashik"],
   },
   {
     label: "Rane Nagar, CIDCO, Nashik",
     short: "Rane Nagar",
-    lat: 19.9550,
-    lng: 73.7650,
+    lat: 19.96500,
+    lng: 73.76822,
     aliases: ["rane nagar", "rane nagar nashik"],
   },
   {
     label: "Mhasrul, Dindori Road, Nashik",
     short: "Mhasrul",
-    lat: 20.0450,
-    lng: 73.8050,
+    lat: 20.04634,
+    lng: 73.80495,
     aliases: ["mhasrul", "mhasrul nashik"],
   },
   {
     label: "Upnagar, Nashik-Pune Road, Nashik",
     short: "Upnagar",
-    lat: 19.9680,
-    lng: 73.8250,
+    lat: 19.97258,
+    lng: 73.82186,
     aliases: ["upnagar", "upnagar nashik"],
   },
   {
@@ -218,8 +221,8 @@ export const NASHIK_LANDMARKS = [
   {
     label: "Bytco Point, Nashik Road, Nashik",
     short: "Bytco Point",
-    lat: 19.9520,
-    lng: 73.8340,
+    lat: 19.95409,
+    lng: 73.83771,
     aliases: ["bytco", "bytco point", "bytco hospital", "bytco circle"],
   },
 ];
@@ -227,9 +230,12 @@ export const NASHIK_LANDMARKS = [
 /**
  * Match user query against Nashik landmarks and colloquial names.
  * Supports exact alias matching, prefix matching, and compound address extraction.
+ * Skips matching when the query explicitly targets another city.
  */
 export function matchLocalNashikPlaces(query) {
   if (!query || typeof query !== "string") return [];
+  if (OTHER_CITIES.test(query)) return [];
+
   const clean = query
     .toLowerCase()
     .replace(/[,\.-]/g, " ")
@@ -242,7 +248,6 @@ export function matchLocalNashikPlaces(query) {
     let matched = false;
     let score = 0;
 
-    // Direct alias hit
     for (const alias of place.aliases) {
       if (clean === alias) {
         matched = true;
@@ -260,8 +265,6 @@ export function matchLocalNashikPlaces(query) {
     }
 
     if (matched) {
-      // If user typed an apartment/building prefix (e.g. "Murli Apartment, ..."),
-      // keep that prefix in the returned label so the employer sees their exact typed building!
       let displayLabel = place.label;
       const commaParts = query.split(",").map((s) => s.trim()).filter(Boolean);
       if (commaParts.length > 1) {
@@ -276,12 +279,20 @@ export function matchLocalNashikPlaces(query) {
         short: place.short,
         lat: place.lat,
         lng: place.lng,
+        city: "Nashik",
+        state: "Maharashtra",
         score,
       });
     }
   }
 
-  // Sort by match score
   results.sort((a, b) => b.score - a.score);
-  return results.map(({ label, short, lat, lng }) => ({ label, short, lat, lng }));
+  return results.map(({ label, short, lat, lng, city, state }) => ({
+    label,
+    short,
+    lat,
+    lng,
+    city,
+    state,
+  }));
 }

@@ -14,7 +14,6 @@ import type { LatLng, LatLngTuple, MapMarker, RouteInfo } from "@/types";
 
 const REROUTE_MIN_KM = 0.1;
 const REROUTE_MIN_MS = 15_000;
-const GLIDE_MS = 900;
 
 interface Props {
   jobId: string;
@@ -40,10 +39,8 @@ export default function JobRouteMap({ jobId, dest, label, active, onClose, logge
   const [problem, setProblem] = useState<string | null>(null);
   const [routing, setRouting] = useState(false);
   const [recenter, setRecenter] = useState(0);
-  const [shown, setShown] = useState<LatLngTuple | null>(null);
   const lastRoute = useRef<{ at: number; lat: number; lng: number } | null>(null);
   const busy = useRef(false);
-  const glide = useRef<{ raf: number | null; from: LatLngTuple | null }>({ raf: null, from: null });
 
   const live = active && loggedIn;
 
@@ -54,7 +51,6 @@ export default function JobRouteMap({ jobId, dest, label, active, onClose, logge
       stop();
       setRoute(null);
       setProblem(null);
-      setShown(null);
       lastRoute.current = null;
     }
   }, [live, start, stop]);
@@ -101,56 +97,19 @@ export default function JobRouteMap({ jobId, dest, label, active, onClose, logge
     if (!route || problem || moved >= REROUTE_MIN_KM) void fetchRoute({ lat: fixLat, lng: fixLng });
   }, [live, fixLat, fixLng, route, problem, fetchRoute]);
 
-  // Glide the "you" marker from its previous spot to each new GPS fix instead of jumping.
-  useEffect(() => {
-    if (!live || fixLat === undefined || fixLng === undefined) return;
-    const to: LatLngTuple = [fixLat, fixLng];
-    const from = glide.current.from;
-    if (!from) {
-      glide.current.from = to;
-      setShown(to);
-      return;
-    }
-    if (glide.current.raf !== null) cancelAnimationFrame(glide.current.raf);
-    const t0 = performance.now();
-    let lastPaint = 0;
-    const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / GLIDE_MS);
-      if (now - lastPaint > 100 || k === 1) {
-        lastPaint = now;
-        setShown([from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k]);
-      }
-      if (k < 1) glide.current.raf = requestAnimationFrame(step);
-      else {
-        glide.current.from = to;
-        glide.current.raf = null;
-      }
-    };
-    glide.current.raf = requestAnimationFrame(step);
-    return () => {
-      if (glide.current.raf !== null) cancelAnimationFrame(glide.current.raf);
-      glide.current.raf = null;
-      glide.current.from = to;
-    };
-  }, [live, fixLat, fixLng]);
-
-  useEffect(() => {
-    if (!live) glide.current.from = null;
-  }, [live]);
-
   const markers = useMemo<MapMarker[]>(() => {
     const list: MapMarker[] = [{ id: "job", kind: "destination", position: [dest.lat, dest.lng], label }];
-    if (live && shown)
+    if (live && fixLat !== undefined && fixLng !== undefined)
       list.push({
         id: "me",
         kind: "worker",
-        position: shown,
+        position: [fixLat, fixLng],
         heading: fix?.heading ?? null,
         speed: fix?.speed ?? null,
         label: L("You are here", "आप यहाँ हैं", "तुम्ही येथे आहात"),
       });
     return list;
-  }, [dest.lat, dest.lng, label, live, shown, L]);
+  }, [dest.lat, dest.lng, label, live, fixLat, fixLng, fix?.heading, fix?.speed, L]);
 
   const geoMessage =
     status === "denied"
@@ -164,7 +123,7 @@ export default function JobRouteMap({ jobId, dest, label, active, onClose, logge
             : "";
 
   const arriveAt = route ? route.at + route.info.durationSeconds * 1000 : null;
-  const focusKey = live && shown ? `route-${recenter}` : `idle-${recenter}`;
+  const focusKey = live && fixLat !== undefined && fixLng !== undefined ? `route-${recenter}` : `idle-${recenter}`;
   const heading = route
     ? `${formatDuration(route.info.durationSeconds)} · ${formatDistance(route.info.distanceMeters)}`
     : status === "requesting"

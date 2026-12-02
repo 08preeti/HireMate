@@ -151,7 +151,7 @@ describe("HireMate JARVIS Conversational & Intent Engine", () => {
     });
     assert.ok(enRes);
     assert.ok(enRes.reply.includes("Please tell me the job name and what happened"));
-    assert.equal(enRes.action?.route, "/help");
+    assert.equal(enRes.action?.route, "/worker-help");
 
     // Hindi Devanagari query
     const hiDevRes = handleIndicConversationalQuery({

@@ -203,7 +203,7 @@ export function handleIndicConversationalQuery({ text, lower, lang, userName, ro
         } else if (matched.intent === "upload_photo" || matched.intent === "changed_phone") {
           result.action = { route: "/worker-profile" };
         } else if (matched.intent === "contractor_cheated" || matched.intent === "app_not_working") {
-          result.action = { route: "/help" };
+          result.action = { route: "/worker-help" };
         }
       } else {
         if (matched.intent === "need_workers") {

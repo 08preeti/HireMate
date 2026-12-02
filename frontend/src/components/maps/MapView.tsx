@@ -152,13 +152,15 @@ function GlideMarker({ marker }: { marker: MapMarker }) {
   );
 }
 
-/** Fits all markers into view on initial render or when focusKey changes */
+/** Fits all markers and route polyline into view on initial render or when focusKey changes */
 function Focus({
   points,
+  route,
   focusKey,
   disableAutoRefit,
 }: {
   points: LatLngTuple[];
+  route?: LatLngTuple[];
   focusKey?: string | number;
   disableAutoRefit?: boolean;
 }) {
@@ -166,11 +168,13 @@ function Focus({
   const lastKey = useRef<string | number | undefined>(undefined);
   const fitted = useRef(false);
   const signature = points.map((p) => p.join(",")).join("|");
+  const routeSig = route && route.length > 1 ? `${route.length}:${route[0]?.join(",")}` : "";
 
   useEffect(() => {
-    if (!points.length) return;
+    const allBoundsPoints = route && route.length > 1 ? [...points, ...route] : points;
+    if (!allBoundsPoints.length) return;
     const keyChanged = lastKey.current !== focusKey;
-    const refit = !fitted.current || keyChanged;
+    const refit = !fitted.current || keyChanged || (!disableAutoRefit && route && route.length > 1 && !lastKey.current && routeSig !== "");
     if (!refit) {
       if (disableAutoRefit) return;
       const outside = points.some(
@@ -180,16 +184,16 @@ function Focus({
     }
     fitted.current = true;
     lastKey.current = focusKey;
-    if (points.length === 1)
-      map.setView(points[0], Math.max(map.getZoom(), 16), { animate: true });
+    if (allBoundsPoints.length === 1)
+      map.setView(allBoundsPoints[0], Math.max(map.getZoom(), 16), { animate: true });
     else
-      map.fitBounds(L.latLngBounds(points), {
+      map.fitBounds(L.latLngBounds(allBoundsPoints), {
         padding: [56, 56],
         maxZoom: 17,
         animate: true,
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature, focusKey, map, disableAutoRefit]);
+  }, [signature, routeSig, focusKey, map, disableAutoRefit]);
   return null;
 }
 
@@ -351,6 +355,7 @@ export default function MapView({
 
         <Focus
           points={points}
+          route={route}
           focusKey={focusKey}
           disableAutoRefit={followWorker}
         />

@@ -66,6 +66,9 @@ interface LocationSuggestion {
   lat: number;
   lng: number;
   source?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
 }
 
 fixLeafletIcons();
@@ -114,9 +117,14 @@ async function searchLocations(
 async function reverseGeocode(
   lat: number,
   lng: number,
-): Promise<string | null> {
+): Promise<{
+  label: string;
+  postalCode: string;
+  city: string;
+  state: string;
+} | null> {
   try {
-    return (await reversePlace(lat, lng)).label;
+    return await reversePlace(lat, lng);
   } catch {
     return null;
   }
@@ -892,6 +900,18 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     setMapCenter([item.lat, item.lng]);
     setPinConfirmed(false);
     setLocationNotice("");
+    if (item.city) setCity(item.city);
+    if (item.state) setStateName(item.state);
+    if (item.postalCode) setPostalCode(item.postalCode);
+    // Backfill missing city/state/postal code cleanly from reverse geocode
+    if (!item.city || !item.state || !item.postalCode) {
+      void reverseGeocode(item.lat, item.lng).then((rev) => {
+        if (!rev) return;
+        if (!item.city && rev.city) setCity(rev.city);
+        if (!item.state && rev.state) setStateName(rev.state);
+        if (!item.postalCode && rev.postalCode) setPostalCode(rev.postalCode);
+      });
+    }
   };
 
   // Click on the map or drag of the pin: move the pin and refresh the address.
@@ -900,9 +920,13 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     setPinPos({ lat, lng });
     setPinConfirmed(false);
     setLocationNotice("");
-    const addr = await reverseGeocode(lat, lng);
-    if (addr) setLocation(addr);
-    else
+    const place = await reverseGeocode(lat, lng);
+    if (place) {
+      setLocation(place.label);
+      if (place.city) setCity(place.city);
+      if (place.state) setStateName(place.state);
+      if (place.postalCode) setPostalCode(place.postalCode);
+    } else
       setLocationNotice(
         "We could not find an address for this spot. The pin is still valid; type the site address yourself.",
       );

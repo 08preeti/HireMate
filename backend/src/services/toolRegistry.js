@@ -17,6 +17,7 @@ import { getWeatherAndAirQuality } from "./weatherService.js";
 import { generateDailyBriefing } from "./briefingService.js";
 import { analyzeJobSafety } from "./safetyService.js";
 import { withVacancyCountsFor } from "./vacancyService.js";
+import { searchPlaces } from "./mapProviderService.js";
 import { HttpError } from "../utils/httpError.js";
 
 /**
@@ -469,12 +470,30 @@ export async function executeTool(toolName, params = {}, auth = {}, { isConfirme
 
       const employer = await Employer.findById(userId).select("phone companyName").lean();
 
+      // Geocode typed location so JARVIS-posted jobs have a real map pin & route support
+      let geoCoords = {};
+      try {
+        const matches = await searchPlaces(loc, { lat: 19.9975, lng: 73.7898 });
+        if (matches?.length && Number.isFinite(matches[0].lat) && Number.isFinite(matches[0].lng)) {
+          geoCoords = {
+            latitude: matches[0].lat,
+            longitude: matches[0].lng,
+            ...(matches[0].city && { city: matches[0].city }),
+            ...(matches[0].state && { state: matches[0].state }),
+            ...(matches[0].postalCode && { postalCode: matches[0].postalCode }),
+          };
+        }
+      } catch {
+        // Non-fatal: job still posts even if geocoding provider is unreachable
+      }
+
       // Confirmed execution
       const created = await createJob(userId, {
         jobTitle: title,
         skills: category || "General",
         category: category || "General",
         location: loc,
+        ...geoCoords,
         salary: wageNum,
         dailyWage: wageNum,
         salaryUnit: "day",

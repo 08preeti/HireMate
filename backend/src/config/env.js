@@ -65,7 +65,10 @@ export const env = {
     ).replace(/\/$/, ""),
     contactEmail: process.env.MAP_CONTACT_EMAIL || "",
     // Optional free key from geoapify.com (3,000 requests/day, no card). Adds a stronger autocomplete source.
-    geoapifyKey: process.env.GEOAPIFY_API_KEY || "",
+    geoapifyKey:
+      process.env.GEOAPIFY_API_KEY && !process.env.GEOAPIFY_API_KEY.startsWith("http")
+        ? process.env.GEOAPIFY_API_KEY.trim()
+        : "",
     geoapifyUrl: (
       process.env.GEOAPIFY_URL || "https://api.geoapify.com"
     ).replace(/\/$/, ""),
