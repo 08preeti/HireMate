@@ -54,7 +54,7 @@ export default function MyApplications() {
         title={L("My Applications", "मेरे आवेदन", "माझे अर्ज")}
         subtitle={L("Track every job you applied for and what happened next.", "आपने जिन कामों के लिए आवेदन किया उनकी स्थिति देखें।", "तुम्ही अर्ज केलेल्या कामांची स्थिती पहा.")}
         action={
-          <Link href="/jobs" className="rounded-xl bg-[#1f6bff] px-4 py-2.5 text-[14px] font-semibold text-white no-underline shadow-[0_6px_16px_rgba(31,107,255,0.3)] hover:bg-[#1859d6]">
+          <Link href="/jobs" className="rounded-xl bg-[#1f6bff] px-4 py-2.5 text-[14px] font-semibold text-white no-underline hover:bg-[#1859d6]">
             {L("Find jobs", "काम खोजें", "कामे शोधा")}
           </Link>
         }

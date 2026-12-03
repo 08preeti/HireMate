@@ -148,14 +148,14 @@ export default function WorkerDashboard() {
       <section className={`${CARD} flex flex-wrap items-center justify-between gap-4 p-6`}>
         <div className="min-w-0">
           <p className="m-0 text-[14px] font-medium text-[#5b6a88]">{greeting},</p>
-          <h1 className="m-0 mt-1 truncate text-[26px] font-bold tracking-tight text-[#0b1b3d] sm:text-[30px]">{worker?.name}</h1>
+          <h1 className="m-0 mt-1 truncate text-[22px] font-semibold tracking-tight text-[#0b1b3d] sm:text-[26px]">{worker?.name}</h1>
           <p className="mb-0 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-[#5b6a88]">
             {worker?.skills && <span>{localizedSkillText(worker.skills, language)}</span>}
             {worker?.location && <span className="inline-flex items-center gap-1.5"><FiMapPin size={14} className="text-[#e11d48]" aria-hidden="true" />{localizedLocation(worker.location, language)}</span>}
             {(Number(worker?.rating) > 0) && <span className="inline-flex items-center gap-1.5"><Stars value={Number(worker?.rating)} size={14} />{Number(worker?.rating).toFixed(1)}</span>}
           </p>
         </div>
-        <Link href="/jobs" className="rounded-xl bg-[#1f6bff] px-5 py-3 text-[14.5px] font-semibold text-white no-underline shadow-[0_6px_16px_rgba(31,107,255,0.3)] hover:bg-[#1859d6]">
+        <Link href="/jobs" className="rounded-xl bg-[#1f6bff] px-5 py-3 text-[14.5px] font-semibold text-white no-underline hover:bg-[#1859d6]">
           {L("Find jobs", "काम खोजें", "कामे शोधा")}
         </Link>
       </section>

@@ -82,7 +82,7 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
   return (
     <article
       id={`app-${app._id}`}
-      className="overflow-hidden rounded-2xl border border-[#e6ecf5] bg-white shadow-[0_2px_10px_rgba(20,50,110,0.05)]"
+      className="overflow-hidden rounded-2xl border border-[#e6ecf5] bg-white"
     >
       <div className={`h-[4px] w-full ${style.bar}`} />
       <div className="p-5 sm:p-6">

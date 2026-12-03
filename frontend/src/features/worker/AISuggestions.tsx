@@ -361,7 +361,7 @@ function formatPay(salary: AiSuggestion["salary"]): string {
 const RANK_STYLES = [
   {
     ribbon: "bg-emerald-600",
-    border: "border-emerald-300 shadow-[0_6px_20px_rgba(16,185,129,.12)]",
+    border: "border-emerald-300",
   },
   { ribbon: "bg-blue-600", border: "border-slate-200" },
   { ribbon: "bg-purple-600", border: "border-slate-200" },
@@ -657,47 +657,47 @@ export default function AISuggestions() {
           </div>
         )}
 
-        <div className="rounded-2xl bg-[linear-gradient(135deg,#0B1530,#13244A)] p-6 sm:p-7 text-white flex flex-col md:flex-row md:items-center gap-5 border border-blue-900/40">
+        <div className="rounded-xl bg-white p-6 sm:p-7 flex flex-col md:flex-row md:items-center gap-5 border border-slate-200">
           <div className="flex-1">
             <div className="flex items-center gap-3.5">
-              <span className="w-12 h-12 rounded-xl bg-blue-600 text-[24px] flex items-center justify-center shrink-0">
+              <span className="w-11 h-11 rounded-lg bg-blue-50 text-blue-600 text-[20px] flex items-center justify-center shrink-0">
                 <FaRobot />
               </span>
               <div>
-                <h1 className="m-0 text-[26px] font-extrabold leading-tight">
+                <h1 className="m-0 text-[22px] font-semibold leading-tight text-slate-900">
                   {t.title}
                 </h1>
-                <div className="text-[12px] text-blue-300">{t.badge}</div>
+                <div className="text-[12px] text-blue-600">{t.badge}</div>
               </div>
             </div>
-            <p className="mt-4 mb-0 text-[14px] text-slate-200 leading-relaxed">
+            <p className="mt-4 mb-0 text-[14px] text-slate-600 leading-relaxed">
               {t.subtitle}
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">
-              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-emerald-500/15 text-emerald-300 border border-emerald-400/20">
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-slate-50 text-slate-600 border border-slate-200">
                 <FiCheck /> {t.free}
               </span>
-              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-blue-500/15 text-blue-300 border border-blue-400/20">
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-slate-50 text-slate-600 border border-slate-200">
                 <FiZap /> {t.instant}
               </span>
-              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-purple-500/15 text-purple-300 border border-purple-400/20">
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-slate-50 text-slate-600 border border-slate-200">
                 <FiMapPin /> {t.location}
               </span>
             </div>
           </div>
           {activeJobs !== null && (
-            <div className="md:w-[210px] shrink-0 rounded-2xl border border-white/10 bg-white/5 px-5 py-5 text-center">
-              <div className="text-[34px] font-extrabold text-amber-400 leading-none">
+            <div className="md:w-[210px] shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-5 py-5 text-center">
+              <div className="text-[28px] font-semibold text-blue-600 leading-none">
                 {activeJobs}
               </div>
-              <div className="mt-1.5 text-[12px] text-slate-200">
+              <div className="mt-1.5 text-[12px] text-slate-500">
                 {t.activeJobs}
               </div>
             </div>
           )}
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,.04)]">
+        <div className="rounded-xl bg-white border border-slate-200 p-5 sm:p-6">
           <div className="flex items-center gap-2.5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-2.5 mb-6 text-[12px] text-slate-700">
             <FiMic className="text-blue-600 shrink-0" />
             <span className="flex-1 min-w-0">
@@ -729,7 +729,7 @@ export default function AISuggestions() {
                     setSkills(c.value);
                     setError("");
                   }}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold cursor-pointer ${active ? "bg-blue-600 text-white shadow-[0_3px_10px_rgba(37,99,235,.3)]" : "bg-slate-100 text-slate-700"}`}
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold cursor-pointer ${active ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"}`}
                 >
                   <span className="text-[13px]">{c.icon}</span>{" "}
                   {getChipLabel(c)} {active && <FiCheck />}
@@ -836,7 +836,7 @@ export default function AISuggestions() {
           <button
             onClick={search}
             disabled={loading}
-            className={`w-full h-14 rounded-xl text-white text-[16px] font-extrabold flex items-center justify-center gap-2.5 ${loading ? "bg-slate-400 cursor-not-allowed" : "bg-red-600 hover:bg-red-700 cursor-pointer shadow-[0_4px_0_#991b1b]"}`}
+            className={`w-full h-14 rounded-xl text-white text-[15px] font-semibold flex items-center justify-center gap-2.5 ${loading ? "bg-slate-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 cursor-pointer"}`}
           >
             {loading ? (
               <>
@@ -945,7 +945,7 @@ export default function AISuggestions() {
 
       <button
         onClick={toggleVoice}
-        className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-full bg-[linear-gradient(135deg,#2563EB,#1D4ED8)] text-white pl-3 pr-5 py-2.5 shadow-[0_8px_24px_rgba(37,99,235,.4)] cursor-pointer"
+        className="fixed bottom-36 right-5 lg:bottom-24 z-50 flex items-center gap-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white pl-3 pr-5 py-2.5 shadow-[0_2px_8px_rgba(37,99,235,.2)] cursor-pointer"
       >
         <span className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-[16px]">
           <FiHelpCircle />
