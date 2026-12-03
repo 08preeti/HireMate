@@ -1,5 +1,9 @@
 import { Router } from "express";
-import { sendOtp, verifyOtp, register } from "../controllers/workerAuthController.js";
+import {
+  sendOtp,
+  verifyOtp,
+  register,
+} from "../controllers/workerAuthController.js";
 import {
   profile,
   update,
@@ -17,12 +21,10 @@ import { ROLES } from "../constants/roles.js";
 const router = Router();
 const workerOnly = [authenticate, requireRole(ROLES.WORKER)];
 
-// Public: worker signup / login (OTP)
 router.post("/send-otp", otpLimiter, sendOtp);
 router.post("/verify-otp", otpLimiter, verifyOtp);
 router.post("/register", otpLimiter, register);
 
-// Worker-only
 router.get("/profile/:id", ...workerOnly, profile);
 router.put("/update/:id", ...workerOnly, update);
 router.get("/my-jobs/:phone", ...workerOnly, myJobs);

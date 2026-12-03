@@ -3,7 +3,17 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LuArrowLeft, LuArrowRight, LuBriefcase, LuEye, LuEyeOff, LuLock, LuMail, LuShieldCheck, LuUsers } from "react-icons/lu";
+import {
+  LuArrowLeft,
+  LuArrowRight,
+  LuBriefcase,
+  LuEye,
+  LuEyeOff,
+  LuLock,
+  LuMail,
+  LuShieldCheck,
+  LuUsers,
+} from "react-icons/lu";
 import type { IconType } from "react-icons";
 import { useLanguage } from "@/context/LanguageContext";
 import { toast } from "@/components/ui/Toast";
@@ -20,25 +30,104 @@ const INPUT =
   "w-full min-w-0 bg-transparent py-3 text-[15px] text-[#0d2250] outline-none placeholder:text-[#a9b3c5]";
 
 export default function EmployerLogin() {
-  const { language }          = useLanguage();
-  const [form, setForm]       = useState<EmployerLoginForm>({ email: "", password: "" });
+  const { language } = useLanguage();
+  const [form, setForm] = useState<EmployerLoginForm>({
+    email: "",
+    password: "",
+  });
   const [loading, setLoading] = useState(false);
-  const [showPw, setShowPw]   = useState(false);
-  const router                = useRouter();
-  const { login }             = useAuth();
+  const [showPw, setShowPw] = useState(false);
+  const router = useRouter();
+  const { login } = useAuth();
 
   const labels = {
-    en: { title: "Employer Login", sub: "Login to manage your jobs", email: "Email", password: "Password", login: "Login", loggingIn: "Logging in...", noAccount: "New business owner?", register: "Create Account", error: "Login Failed", back: "Back to home", show: "Show password", hide: "Hide password" },
-    hi: { title: "नियोक्ता लॉगिन", sub: "अपने खाते में लॉगिन करें", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन", loggingIn: "लॉगिन हो रहा है...", noAccount: "नए बिज़नेस ओनर?", register: "अकाउंट बनाएं", error: "लॉगिन विफल", back: "होम पर वापस", show: "पासवर्ड दिखाएं", hide: "पासवर्ड छुपाएं" },
-    mr: { title: "नियोक्ता लॉगिन", sub: "तुमच्या खात्यात लॉगिन करा", email: "ईमेल", password: "पासवर्ड", login: "लॉगिन", loggingIn: "लॉगिन होत आहे...", noAccount: "नवीन व्यवसाय मालक?", register: "खाते तयार करा", error: "लॉगिन अयशस्वी", back: "होमवर परत", show: "पासवर्ड दाखवा", hide: "पासवर्ड लपवा" },
+    en: {
+      title: "Employer Login",
+      sub: "Login to manage your jobs",
+      email: "Email",
+      password: "Password",
+      login: "Login",
+      loggingIn: "Logging in...",
+      noAccount: "New business owner?",
+      register: "Create Account",
+      error: "Login Failed",
+      back: "Back to home",
+      show: "Show password",
+      hide: "Hide password",
+    },
+    hi: {
+      title: "नियोक्ता लॉगिन",
+      sub: "अपने खाते में लॉगिन करें",
+      email: "ईमेल",
+      password: "पासवर्ड",
+      login: "लॉगिन",
+      loggingIn: "लॉगिन हो रहा है...",
+      noAccount: "नए बिज़नेस ओनर?",
+      register: "अकाउंट बनाएं",
+      error: "लॉगिन विफल",
+      back: "होम पर वापस",
+      show: "पासवर्ड दिखाएं",
+      hide: "पासवर्ड छुपाएं",
+    },
+    mr: {
+      title: "नियोक्ता लॉगिन",
+      sub: "तुमच्या खात्यात लॉगिन करा",
+      email: "ईमेल",
+      password: "पासवर्ड",
+      login: "लॉगिन",
+      loggingIn: "लॉगिन होत आहे...",
+      noAccount: "नवीन व्यवसाय मालक?",
+      register: "खाते तयार करा",
+      error: "लॉगिन अयशस्वी",
+      back: "होमवर परत",
+      show: "पासवर्ड दाखवा",
+      hide: "पासवर्ड लपवा",
+    },
   };
   const t = labels[language] || labels.en;
-  const L = (en: string, hi: string, mr: string) => (language === "hi" ? hi : language === "mr" ? mr : en);
+  const L = (en: string, hi: string, mr: string) =>
+    language === "hi" ? hi : language === "mr" ? mr : en;
 
   const BENEFITS: { icon: IconType; title: string; sub: string }[] = [
-    { icon: LuBriefcase, title: L("Create and manage job postings", "नौकरी पोस्टिंग बनाएं और संभालें", "नोकरीच्या जाहिराती तयार करा आणि सांभाळा"), sub: L("Find the right talent, faster.", "सही प्रतिभा, जल्दी पाएं।", "योग्य प्रतिभा, लवकर मिळवा.") },
-    { icon: LuUsers, title: L("Review and shortlist candidates", "उम्मीदवारों को देखें और चुनें", "उमेदवार तपासा आणि निवडा"), sub: L("Make better hiring decisions.", "बेहतर भर्ती निर्णय लें।", "भरतीचे चांगले निर्णय घ्या.") },
-    { icon: LuShieldCheck, title: L("Build your trusted team", "अपनी भरोसेमंद टीम बनाएं", "तुमची विश्वासू टीम बनवा"), sub: L("Grow with verified and skilled workers.", "सत्यापित और कुशल कामगारों के साथ बढ़ें।", "पडताळलेल्या आणि कुशल कामगारांसह वाढा.") },
+    {
+      icon: LuBriefcase,
+      title: L(
+        "Create and manage job postings",
+        "नौकरी पोस्टिंग बनाएं और संभालें",
+        "नोकरीच्या जाहिराती तयार करा आणि सांभाळा",
+      ),
+      sub: L(
+        "Find the right talent, faster.",
+        "सही प्रतिभा, जल्दी पाएं।",
+        "योग्य प्रतिभा, लवकर मिळवा.",
+      ),
+    },
+    {
+      icon: LuUsers,
+      title: L(
+        "Review and shortlist candidates",
+        "उम्मीदवारों को देखें और चुनें",
+        "उमेदवार तपासा आणि निवडा",
+      ),
+      sub: L(
+        "Make better hiring decisions.",
+        "बेहतर भर्ती निर्णय लें।",
+        "भरतीचे चांगले निर्णय घ्या.",
+      ),
+    },
+    {
+      icon: LuShieldCheck,
+      title: L(
+        "Build your trusted team",
+        "अपनी भरोसेमंद टीम बनाएं",
+        "तुमची विश्वासू टीम बनवा",
+      ),
+      sub: L(
+        "Grow with verified and skilled workers.",
+        "सत्यापित और कुशल कामगारों के साथ बढ़ें।",
+        "पडताळलेल्या आणि कुशल कामगारांसह वाढा.",
+      ),
+    },
   ];
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -58,8 +147,16 @@ export default function EmployerLogin() {
 
   const Logo = ({ size = "lg" }: { size?: "lg" | "sm" }) => (
     <Link href="/" className="flex items-center gap-3 no-underline">
-      <span className={`flex items-center justify-center rounded-xl bg-[#1a6cf0] font-extrabold text-white ${size === "lg" ? "h-10 w-11 text-[17px]" : "h-9 w-10 text-[15px]"}`}>HM</span>
-      <span className={`font-extrabold text-[#0d2250] ${size === "lg" ? "text-[22px]" : "text-[19px]"}`}>HireMate</span>
+      <span
+        className={`flex items-center justify-center rounded-xl bg-[#1a6cf0] font-extrabold text-white ${size === "lg" ? "h-10 w-11 text-[17px]" : "h-9 w-10 text-[15px]"}`}
+      >
+        HM
+      </span>
+      <span
+        className={`font-extrabold text-[#0d2250] ${size === "lg" ? "text-[22px]" : "text-[19px]"}`}
+      >
+        HireMate
+      </span>
     </Link>
   );
 
@@ -78,20 +175,28 @@ export default function EmployerLogin() {
           draggable={false}
         />
 
-        <div className="relative z-10"><Logo /></div>
+        <div className="relative z-10">
+          <Logo />
+        </div>
 
         <div className="relative z-10 mt-8 max-w-[600px]">
           <h2 className="text-[clamp(28px,2.5vw,38px)] font-extrabold leading-[1.1] text-[#0d2250]">
             {L("Hire the ", "सही लोगों को ", "योग्य लोकांना ")}
-            <span className="text-[#1a6cf0]">{L("right people.", "रखें।", "नेमा.")}</span>
+            <span className="text-[#1a6cf0]">
+              {L("right people.", "रखें।", "नेमा.")}
+            </span>
             <br />
-            {L("Build a stronger team.", "मज़बूत टीम बनाएं।", "मजबूत टीम बनवा.")}
+            {L(
+              "Build a stronger team.",
+              "मज़बूत टीम बनाएं।",
+              "मजबूत टीम बनवा.",
+            )}
           </h2>
           <p className="mt-3 text-[15px] leading-[1.45] text-[#5b6a85]">
             {L(
               "As an owner, manage your job postings, review applications and hire the best talent — all in one place.",
               "मालिक के रूप में नौकरी पोस्टिंग संभालें, आवेदन देखें और सबसे अच्छी प्रतिभा को रखें — सब एक ही जगह।",
-              "मालक म्हणून नोकरीच्या जाहिराती सांभाळा, अर्ज तपासा आणि सर्वोत्तम प्रतिभा नेमा — सर्व एकाच ठिकाणी."
+              "मालक म्हणून नोकरीच्या जाहिराती सांभाळा, अर्ज तपासा आणि सर्वोत्तम प्रतिभा नेमा — सर्व एकाच ठिकाणी.",
             )}
           </p>
           <ul className="mt-5 space-y-3">
@@ -101,8 +206,12 @@ export default function EmployerLogin() {
                   <Icon size={20} aria-hidden="true" />
                 </span>
                 <span>
-                  <span className="block text-[14.5px] font-medium text-[#0d2250]">{title}</span>
-                  <span className="block text-[12px] text-[#6b7a95]">{sub}</span>
+                  <span className="block text-[14.5px] font-medium text-[#0d2250]">
+                    {title}
+                  </span>
+                  <span className="block text-[12px] text-[#6b7a95]">
+                    {sub}
+                  </span>
                 </span>
               </li>
             ))}
@@ -113,8 +222,13 @@ export default function EmployerLogin() {
       {/* ───────── Right: form ───────── */}
       <main className="flex min-h-screen flex-col bg-[linear-gradient(180deg,#f9fbff_0%,#ffffff_55%)] px-5 py-6 sm:px-10 lg:h-screen lg:overflow-y-auto lg:px-[clamp(40px,5vw,96px)] lg:py-5">
         <div className="flex items-center justify-between">
-          <div className="lg:hidden"><Logo size="sm" /></div>
-          <Link href="/" className="ml-auto flex items-center gap-2 text-[13px] font-medium text-[#5b6a85] no-underline hover:text-[#1a6cf0]">
+          <div className="lg:hidden">
+            <Logo size="sm" />
+          </div>
+          <Link
+            href="/"
+            className="ml-auto flex items-center gap-2 text-[13px] font-medium text-[#5b6a85] no-underline hover:text-[#1a6cf0]"
+          >
             <LuArrowLeft size={16} aria-hidden="true" /> {t.back}
           </Link>
         </div>
@@ -127,31 +241,55 @@ export default function EmployerLogin() {
                 <span className="h-1 w-9 rounded-full bg-[#dfe6f1]" />
                 <span className="h-1 w-9 rounded-full bg-[#dfe6f1]" />
               </div>
-              <h1 className="text-[clamp(26px,2.1vw,32px)] font-extrabold leading-tight text-[#0d2250]">{t.title}</h1>
+              <h1 className="text-[clamp(26px,2.1vw,32px)] font-extrabold leading-tight text-[#0d2250]">
+                {t.title}
+              </h1>
               <p className="mt-1 text-[15px] text-[#5b6a85]">{t.sub}</p>
             </div>
 
             <div className="rounded-[20px] border border-[#e6ecf5] bg-white p-5 shadow-[0_12px_40px_rgba(20,50,110,0.07)] sm:p-6">
               <form onSubmit={submit}>
-                <label className={LABEL} htmlFor="email">{t.email}</label>
+                <label className={LABEL} htmlFor="email">
+                  {t.email}
+                </label>
                 <div className={`${FIELD} mb-4`}>
-                  <LuMail size={17} className="shrink-0 text-[#8a97b0]" aria-hidden="true" />
+                  <LuMail
+                    size={17}
+                    className="shrink-0 text-[#8a97b0]"
+                    aria-hidden="true"
+                  />
                   <input
-                    id="email" type="email" required autoComplete="email"
+                    id="email"
+                    type="email"
+                    required
+                    autoComplete="email"
                     value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, email: e.target.value })
+                    }
                     placeholder="you@company.com"
                     className={INPUT}
                   />
                 </div>
 
-                <label className={LABEL} htmlFor="password">{t.password}</label>
+                <label className={LABEL} htmlFor="password">
+                  {t.password}
+                </label>
                 <div className={`${FIELD} mb-5`}>
-                  <LuLock size={17} className="shrink-0 text-[#8a97b0]" aria-hidden="true" />
+                  <LuLock
+                    size={17}
+                    className="shrink-0 text-[#8a97b0]"
+                    aria-hidden="true"
+                  />
                   <input
-                    id="password" type={showPw ? "text" : "password"} required autoComplete="current-password"
+                    id="password"
+                    type={showPw ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
                     value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    onChange={(e) =>
+                      setForm({ ...form, password: e.target.value })
+                    }
                     placeholder="••••••••"
                     className={INPUT}
                   />
@@ -170,13 +308,22 @@ export default function EmployerLogin() {
                   disabled={loading}
                   className={`flex w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(180deg,#1a73f5_0%,#0b57d0_100%)] py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_24px_rgba(11,87,208,0.30)] transition active:scale-[0.99] ${loading ? "cursor-not-allowed opacity-70" : "cursor-pointer hover:brightness-95"}`}
                 >
-                  {loading ? t.loggingIn : <>{t.login} <LuArrowRight size={17} aria-hidden="true" /></>}
+                  {loading ? (
+                    t.loggingIn
+                  ) : (
+                    <>
+                      {t.login} <LuArrowRight size={17} aria-hidden="true" />
+                    </>
+                  )}
                 </button>
               </form>
 
               <div className="mt-6 text-center text-[15px] text-[#5b6a85]">
                 {t.noAccount}{" "}
-                <Link href="/employer-register" className="inline-flex items-center gap-1.5 font-semibold text-[#1a6cf0] no-underline hover:underline">
+                <Link
+                  href="/employer-register"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#1a6cf0] no-underline hover:underline"
+                >
                   {t.register} <LuArrowRight size={16} aria-hidden="true" />
                 </Link>
               </div>
@@ -191,8 +338,12 @@ export default function EmployerLogin() {
 
             <p className="mt-5 text-center text-[14px] text-[#5b6a85]">
               {L("Looking for work?", "काम ढूंढ रहे हैं?", "काम शोधत आहात?")}{" "}
-              <Link href="/worker-login" className="inline-flex items-center gap-1.5 font-semibold text-[#1a6cf0] no-underline hover:underline">
-                {L("Worker login", "कामगार लॉगिन", "कामगार लॉगिन")} <LuArrowRight size={16} aria-hidden="true" />
+              <Link
+                href="/worker-login"
+                className="inline-flex items-center gap-1.5 font-semibold text-[#1a6cf0] no-underline hover:underline"
+              >
+                {L("Worker login", "कामगार लॉगिन", "कामगार लॉगिन")}{" "}
+                <LuArrowRight size={16} aria-hidden="true" />
               </Link>
             </p>
           </div>

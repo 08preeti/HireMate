@@ -2,7 +2,6 @@
 
 export type Gender = "male" | "female";
 
-/** Two big tap buttons: Male / Female. */
 export default function GenderPicker({
   value,
   onChange,

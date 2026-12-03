@@ -9,11 +9,11 @@ interface Props {
   etaSeconds: number | null;
   locationStatus: LocationStatus;
   routeStatus: RouteStatus;
-  /** Address or name of where the trip is going. */
+
   destination?: string;
-  /** Time of the latest location update (ms since epoch), if known. */
+
   updatedAt?: number | null;
-  /** Small note under the grid, e.g. the connection state. */
+
   note?: string;
 }
 
@@ -27,7 +27,6 @@ const DOT: Record<LocationStatus, string> = {
   unavailable: "bg-rose-500",
 };
 
-/** The Blinkit-style summary card: distance left, arrival time, and whether the location and route are healthy. */
 export default function NavigationPanel({
   distanceMeters,
   etaSeconds,

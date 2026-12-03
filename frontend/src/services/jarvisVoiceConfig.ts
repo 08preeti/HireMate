@@ -1,19 +1,15 @@
 /**
  * JARVIS Centralized Voice Identity & Configuration
  *
- * Single, unified voice identity: Alisha (Soft and Engaging)
- * Powered by high-fidelity Microsoft Edge Neural TTS:
- * - English (Indian): en-IN-NeerjaNeural (Alisha English)
- * - Hindi: hi-IN-SwaraNeural (Alisha Hindi)
- * - Marathi: mr-IN-AarohiNeural (Alisha Marathi)
- *
- * 100% Free & Unlimited AI Voice across both Worker and Employer dashboards.
+ * Single, unified voice identity: Alisha (en-IN-NeerjaNeural)
+ * Powered exclusively by Microsoft Edge Neural TTS (`en-IN-NeerjaNeural`)
+ * across English, Hindi, and Marathi — 100% Free & Unlimited.
  */
 
 export interface JarvisVoiceIdentity {
   readonly id: string;
   readonly name: string;
-  readonly provider: "edge-neural" | "elevenlabs" | "easy-peasy.ai";
+  readonly provider: "edge-neural";
   readonly gender: "female";
   readonly age: "young";
   readonly nativeLanguage: string;
@@ -21,8 +17,6 @@ export interface JarvisVoiceIdentity {
   readonly tone: string;
   readonly useCase: string;
   readonly description: string;
-  readonly voiceUrl?: string;
-  readonly avatarUrl?: string;
 }
 
 export const JARVIS_VOICE_CONFIG: JarvisVoiceIdentity = {
@@ -36,8 +30,7 @@ export const JARVIS_VOICE_CONFIG: JarvisVoiceIdentity = {
   tone: "soft, engaging, conversational",
   useCase: "conversational assistant",
   description:
-    "A gentle, soothing, and engaging Indian female voice identity (Alisha) delivering high-fidelity speech across English, Hindi, and Marathi with 100% free, unlimited neural synthesis.",
-  avatarUrl: "https://media.easy-peasy.ai/voices/indian_female_26.webp",
+    "Unified Indian female neural voice (NeerjaNeural) delivering conversational speech across English, Hindi, and Marathi with 100% free, unlimited neural synthesis.",
 } as const;
 
 export type SupportedLanguageCode = "en" | "hi" | "mr";
@@ -51,12 +44,7 @@ export interface LanguageVoiceCapability {
 }
 
 /**
- * Language capabilities for Alisha:
- * - English (en): Alisha Neural English (Indian accent, natural & expressive).
- * - Hindi (hi): Alisha Neural Hindi (Native Swara neural voice, fluent & warm).
- * - Marathi (mr): Alisha Neural Marathi (Native Aarohi neural voice, authentic & articulate).
- *
- * CRITICAL RULE: A unified female Indian voice identity (Alisha) across all 3 languages.
+ * Language capabilities using ONLY `en-IN-NeerjaNeural` across all 3 languages.
  */
 export const ALISHA_LANGUAGE_CAPABILITIES: Record<SupportedLanguageCode, LanguageVoiceCapability> = {
   en: {
@@ -64,21 +52,21 @@ export const ALISHA_LANGUAGE_CAPABILITIES: Record<SupportedLanguageCode, Languag
     label: "English",
     nativeSupported: true,
     voiceModel: "en-IN-NeerjaNeural",
-    note: "Alisha Neural English (Indian accent, natural & conversational).",
+    note: "NeerjaNeural English (Indian accent, natural & conversational).",
   },
   hi: {
     code: "hi",
     label: "Hindi",
     nativeSupported: true,
-    voiceModel: "hi-IN-SwaraNeural",
-    note: "Alisha Neural Hindi (Native Swara neural voice, clear & fluent).",
+    voiceModel: "en-IN-NeerjaNeural",
+    note: "NeerjaNeural Hindi (Indian neural voice, clear & fluent).",
   },
   mr: {
     code: "mr",
     label: "Marathi",
     nativeSupported: true,
-    voiceModel: "mr-IN-AarohiNeural",
-    note: "Alisha Neural Marathi (Native Aarohi neural voice, authentic & articulate).",
+    voiceModel: "en-IN-NeerjaNeural",
+    note: "NeerjaNeural Marathi (Indian neural voice, clear & conversational).",
   },
 };
 
@@ -94,7 +82,6 @@ export function detectVoiceLanguage(text: string, currentLocale?: string): Suppo
   if (devanagariCount > 2) {
     if (currentLocale === "mr") return "mr";
     if (currentLocale === "hi") return "hi";
-    // Check characteristic Marathi words using Unicode-safe boundaries
     if (/(?:^|\s|[.,!?])(आहे|नाही|करा|करावं|मला|तुम्ही|आपण|होय|नमस्कार|धन्यवाद|मध्ये|का|कसे|कशी)(?:$|\s|[.,!?])/.test(text)) {
       return "mr";
     }

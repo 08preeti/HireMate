@@ -15,10 +15,8 @@ import {
 
 const router = Router();
 
-// Streaming proxy for media.easy-peasy.ai (validates host domain)
 router.get("/tts/stream", streamAudio);
 
-// All other assistant routes require authenticated session
 router.use(authenticate);
 
 router.post("/message", sendMessage);

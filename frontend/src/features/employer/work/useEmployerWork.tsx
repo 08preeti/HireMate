@@ -6,7 +6,11 @@ import ReviewDialog from "@/components/ui/ReviewDialog";
 import { useEmployerData } from "@/context/EmployerDataContext";
 import { useEmployerT } from "@/i18n/employerText";
 import { ApiError } from "@/services/api";
-import { cancelApplication, decideCompletion, rateApplication } from "@/services/applications";
+import {
+  cancelApplication,
+  decideCompletion,
+  rateApplication,
+} from "@/services/applications";
 import type { Application } from "@/types";
 import { nameOf } from "../applications/helpers";
 
@@ -44,7 +48,13 @@ export function useEmployerWork() {
       setNotice({ type: "ok", text: okText });
       close();
     } catch (err) {
-      setNotice({ type: "error", text: err instanceof ApiError && err.message ? err.message : tr("aw_failed") });
+      setNotice({
+        type: "error",
+        text:
+          err instanceof ApiError && err.message
+            ? err.message
+            : tr("aw_failed"),
+      });
       close();
     } finally {
       setBusy(false);
@@ -60,7 +70,10 @@ export function useEmployerWork() {
       setReasonError(tr("aw_reasonShort"));
       return;
     }
-    void run(() => cancelApplication(app._id, reason.trim()), tr("aw_okCancelled"));
+    void run(
+      () => cancelApplication(app._id, reason.trim()),
+      tr("aw_okCancelled"),
+    );
   };
 
   const submitRating = async (rating: number, review: string) => {
@@ -73,7 +86,9 @@ export function useEmployerWork() {
       setNotice({ type: "ok", text: tr("aw_rateSaved") });
       close();
     } catch (err) {
-      setRateError(err instanceof ApiError && err.message ? err.message : tr("aw_failed"));
+      setRateError(
+        err instanceof ApiError && err.message ? err.message : tr("aw_failed"),
+      );
     } finally {
       setBusy(false);
       await reload();
@@ -83,11 +98,43 @@ export function useEmployerWork() {
   let element: ReactNode = null;
   if (dialog?.kind === "cancel") {
     element = (
-      <ConfirmDialog open danger busy={busy} title={tr("aw_cancelTitle")} message={tr("aw_cancelMsg")} confirmLabel={tr("cancelBtn")} cancelLabel={tr("aw_keep")} onConfirm={confirmCancel} onCancel={close}>
+      <ConfirmDialog
+        open
+        danger
+        busy={busy}
+        title={tr("aw_cancelTitle")}
+        message={tr("aw_cancelMsg")}
+        confirmLabel={tr("cancelBtn")}
+        cancelLabel={tr("aw_keep")}
+        onConfirm={confirmCancel}
+        onCancel={close}
+      >
         <div className="mt-4">
-          <label htmlFor="cancel-reason" className="block text-[13.5px] font-semibold text-slate-700">{tr("aw_cancelWhy")}</label>
-          <textarea id="cancel-reason" value={reason} onChange={(e) => { setReason(e.target.value); setReasonError(""); }} rows={3} maxLength={300} className="mt-1.5 w-full resize-none rounded-lg border border-slate-300 p-3 text-[14px] outline-none focus:border-blue-500" />
-          {reasonError && <p role="alert" className="m-0 mt-1 text-[13px] font-medium text-rose-600">{reasonError}</p>}
+          <label
+            htmlFor="cancel-reason"
+            className="block text-[13.5px] font-semibold text-slate-700"
+          >
+            {tr("aw_cancelWhy")}
+          </label>
+          <textarea
+            id="cancel-reason"
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setReasonError("");
+            }}
+            rows={3}
+            maxLength={300}
+            className="mt-1.5 w-full resize-none rounded-lg border border-slate-300 p-3 text-[14px] outline-none focus:border-blue-500"
+          />
+          {reasonError && (
+            <p
+              role="alert"
+              className="m-0 mt-1 text-[13px] font-medium text-rose-600"
+            >
+              {reasonError}
+            </p>
+          )}
         </div>
       </ConfirmDialog>
     );
@@ -123,8 +170,16 @@ export function useEmployerWork() {
     askRate: (app: Application) => setDialog({ kind: "rate", app }),
     reviewTarget: dialog?.kind === "review" ? dialog.app : null,
     closeReview: close,
-    approve: (app: Application) => void run(() => decideCompletion(app._id, "approved"), tr("aw_okApproved")),
-    reject: (app: Application, why: string) => void run(() => decideCompletion(app._id, "rejected", why), tr("aw_okRejected")),
+    approve: (app: Application) =>
+      void run(
+        () => decideCompletion(app._id, "approved"),
+        tr("aw_okApproved"),
+      ),
+    reject: (app: Application, why: string) =>
+      void run(
+        () => decideCompletion(app._id, "rejected", why),
+        tr("aw_okRejected"),
+      ),
     dialog: element,
     jobTitle: (app: Application) => loc(app.job?.jobTitle) || tr("untitled"),
   };

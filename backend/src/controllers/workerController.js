@@ -10,8 +10,6 @@ import {
 import { HttpError, sendError } from "../utils/httpError.js";
 import { validateWorkerProfile } from "../validators/workerValidators.js";
 
-// A worker may only touch their own resources. The id in the URL/body is
-// compared with the id from the verified token — never trusted by itself.
 function assertSelf(req, id, message) {
   if (req.auth.id !== id) throw new HttpError(403, message);
 }

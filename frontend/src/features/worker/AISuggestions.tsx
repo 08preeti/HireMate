@@ -52,7 +52,6 @@ interface SkillChip {
   mr: string;
 }
 
-// `value` is what the backend matches on — keep these strings as they are.
 const SKILL_CHIPS: SkillChip[] = [
   { icon: <FaCar />, value: "Driver", en: "Driver", hi: "ड्राइवर", mr: "चालक" },
   {
@@ -141,7 +140,6 @@ const SKILL_CHIPS: SkillChip[] = [
   },
 ];
 
-// Expected minimum pay. `daily` is the per-day equivalent used to compare against a job's pay.
 const WAGES = [
   {
     id: "600",
@@ -343,10 +341,8 @@ const labelData = {
 };
 
 type AiLabels = typeof labelData.en;
-// Annotating as Record<Language, AiLabels> makes TypeScript fail the build if hi/mr ever miss a key.
 const T: Record<Language, AiLabels> = labelData;
 
-/** Pull a number out of a salary ("₹800/day", 18000, "1,200") and turn it into a per-day figure. */
 function dailyEquivalent(salary: AiSuggestion["salary"]): number | null {
   if (salary === undefined || salary === null) return null;
   const n =
@@ -354,7 +350,6 @@ function dailyEquivalent(salary: AiSuggestion["salary"]): number | null {
       ? salary
       : parseInt(String(salary).replace(/[^\d]/g, ""), 10);
   if (!n || Number.isNaN(n)) return null;
-  return n >= 5000 ? n / 26 : n; // 5000+ is treated as a monthly figure
 }
 
 function formatPay(salary: AiSuggestion["salary"]): string {
@@ -362,7 +357,6 @@ function formatPay(salary: AiSuggestion["salary"]): string {
   return salary ?? "";
 }
 
-// Ribbon colour by rank, like the mock: best match green, then blue, then purple.
 const RANK_STYLES = [
   {
     ribbon: "bg-emerald-600",
@@ -391,7 +385,6 @@ function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
     <div
       className={`relative bg-white rounded-2xl border ${rank.border} overflow-hidden`}
     >
-      {/* Match ribbon */}
       <div
         className={`absolute top-0 right-0 ${rank.ribbon} text-white text-[10px] font-extrabold tracking-wide rounded-bl-lg px-3 py-1`}
       >
@@ -513,7 +506,6 @@ export default function AISuggestions() {
   const [heard, setHeard] = useState("");
   const [activeJobs, setActiveJobs] = useState<number | null>(null);
   const [gpsBusy, setGpsBusy] = useState(false);
-  // The skill the current results were searched for (so editing the field doesn't relabel old cards).
   const [searchedSkill, setSearchedSkill] = useState("");
 
   const minDaily = WAGES.find((w) => w.id === wageId)?.daily ?? 0;
@@ -521,7 +513,6 @@ export default function AISuggestions() {
     language === "hi" ? chip.hi : language === "mr" ? chip.mr : chip.en;
   const firstName = worker?.name?.trim().split(/\s+/)[0] || t.worker;
 
-  // Voice: one handler for the banner button, the top-bar mic and the help button.
   const onVoice = useCallback((skill: string | null, transcript: string) => {
     setHeard(transcript);
     if (skill) {
@@ -538,7 +529,6 @@ export default function AISuggestions() {
     voice.start();
   };
 
-  // Active job count for the hero card (fetched once, silent on failure).
   useEffect(() => {
     let alive = true;
     getJobs()
@@ -638,7 +628,6 @@ export default function AISuggestions() {
   return (
     <>
       <div className="max-w-[920px] mx-auto px-4 sm:px-6 py-6 pb-28 flex flex-col gap-5">
-        {/* Voice guide banner */}
         <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
           <span className="w-10 h-10 rounded-xl bg-amber-400 text-slate-900 text-[18px] flex items-center justify-center shrink-0">
             <FiVolume2 />
@@ -667,7 +656,6 @@ export default function AISuggestions() {
           </div>
         )}
 
-        {/* Hero */}
         <div className="rounded-2xl bg-[linear-gradient(135deg,#0B1530,#13244A)] p-6 sm:p-7 text-white flex flex-col md:flex-row md:items-center gap-5 border border-blue-900/40">
           <div className="flex-1">
             <div className="flex items-center gap-3.5">
@@ -708,9 +696,7 @@ export default function AISuggestions() {
           )}
         </div>
 
-        {/* Search card */}
         <div className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,.04)]">
-          {/* Quick prompt */}
           <div className="flex items-center gap-2.5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-2.5 mb-6 text-[12px] text-slate-700">
             <FiMic className="text-blue-600 shrink-0" />
             <span className="flex-1 min-w-0">
@@ -724,7 +710,6 @@ export default function AISuggestions() {
             </button>
           </div>
 
-          {/* Trade chips */}
           <div className="flex items-center justify-between mb-3">
             <span className="text-[11px] font-extrabold tracking-wider text-slate-700 uppercase">
               {t.selectSkill}
@@ -752,7 +737,6 @@ export default function AISuggestions() {
             })}
           </div>
 
-          {/* Skill + city */}
           <div className="grid sm:grid-cols-2 gap-4 mb-6">
             <div>
               <label className={label}>{t.yourSkill}</label>
@@ -806,7 +790,6 @@ export default function AISuggestions() {
             </div>
           </div>
 
-          {/* Wage */}
           <div className="mb-6">
             <div className="flex items-center justify-between mb-3">
               <span className="text-[11px] font-extrabold tracking-wider text-slate-700 uppercase">
@@ -866,7 +849,6 @@ export default function AISuggestions() {
           </button>
         </div>
 
-        {/* Results */}
         {!loading && searched && (
           <>
             {summary && (
@@ -960,7 +942,6 @@ export default function AISuggestions() {
         )}
       </div>
 
-      {/* Floating assistant */}
       <button
         onClick={toggleVoice}
         className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-full bg-[linear-gradient(135deg,#2563EB,#1D4ED8)] text-white pl-3 pr-5 py-2.5 shadow-[0_8px_24px_rgba(37,99,235,.4)] cursor-pointer"

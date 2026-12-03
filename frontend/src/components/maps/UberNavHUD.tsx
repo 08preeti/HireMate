@@ -116,11 +116,10 @@ export default function UberNavHUD({
   const { L, language } = useL();
   const lastSpokenKey = useRef<string>("");
 
-  // Automated voice guidance when approaching turn
   useEffect(() => {
     if (!voiceEnabled || !currentStep) return;
     const dist = currentStep.inMeters;
-    // Announce when first notified (e.g. ~200m or initial) and close (~40m)
+
     const promptTier = dist > 150 ? "far" : dist > 20 ? "near" : "immediate";
     const key = `${currentStep.text}-${promptTier}`;
 

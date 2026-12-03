@@ -1,4 +1,10 @@
-export default function ErrorMessage({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export default function ErrorMessage({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry?: () => void;
+}) {
   return (
     <div className="p-10 text-center font-plain" role="alert">
       <div className="text-danger font-semibold text-[15px]">{message}</div>

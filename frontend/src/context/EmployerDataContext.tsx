@@ -1,16 +1,29 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getViewedIds, markApplicationViewed } from "@/lib/seenApplications";
 import { getEmployerApplications } from "@/services/applications";
-import { STAGES, isPending, stageOf, type Stage } from "@/features/employer/applications/helpers";
+import {
+  STAGES,
+  isPending,
+  stageOf,
+  type Stage,
+} from "@/features/employer/applications/helpers";
 import type { Application } from "@/types";
 
 interface RefreshOptions {
-  /** Skip the request when the data is newer than this many milliseconds. */
   maxAgeMs?: number;
-  /** Fetch again even if a request is already running (used after a change, so the result is never older than the change). */
+
   force?: boolean;
 }
 
@@ -30,8 +43,6 @@ interface EmployerDataValue {
 const EmployerDataContext = createContext<EmployerDataValue | null>(null);
 
 const BACKGROUND_REFRESH_MS = 30_000;
-
-/** One shared copy of the employer's applications, so the sidebar badges and the Applications page never fetch twice. */
 export function EmployerDataProvider({ children }: { children: ReactNode }) {
   const { employer } = useAuth();
   const employerId = employer?._id;
@@ -59,7 +70,8 @@ export function EmployerDataProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(({ maxAgeMs, force }: RefreshOptions = {}) => {
     if (inFlight.current && !force) return inFlight.current;
-    if (!force && maxAgeMs && Date.now() - lastLoaded.current < maxAgeMs) return Promise.resolve();
+    if (!force && maxAgeMs && Date.now() - lastLoaded.current < maxAgeMs)
+      return Promise.resolve();
     const start = () => {
       const request = getEmployerApplications()
         .then((data) => {
@@ -101,20 +113,28 @@ export function EmployerDataProvider({ children }: { children: ReactNode }) {
 
   const markViewed = useCallback(
     (id: string) => {
-      setViewed((prev) => (prev.has(id) ? prev : new Set(markApplicationViewed(employerId, id))));
+      setViewed((prev) =>
+        prev.has(id) ? prev : new Set(markApplicationViewed(employerId, id)),
+      );
     },
     [employerId],
   );
 
   const stageCounts = useMemo(() => {
-    const counts = Object.fromEntries(STAGES.map((s) => [s, 0])) as Record<Stage, number>;
+    const counts = Object.fromEntries(STAGES.map((s) => [s, 0])) as Record<
+      Stage,
+      number
+    >;
     applications.forEach((a) => {
       counts[stageOf(a, viewed)] += 1;
     });
     return counts;
   }, [applications, viewed]);
 
-  const pendingCount = useMemo(() => applications.filter(isPending).length, [applications]);
+  const pendingCount = useMemo(
+    () => applications.filter(isPending).length,
+    [applications],
+  );
 
   const value = useMemo<EmployerDataValue>(
     () => ({
@@ -129,14 +149,29 @@ export function EmployerDataProvider({ children }: { children: ReactNode }) {
       unreadNotifications,
       setUnreadNotifications,
     }),
-    [applications, loading, error, refresh, viewed, markViewed, stageCounts, pendingCount, unreadNotifications],
+    [
+      applications,
+      loading,
+      error,
+      refresh,
+      viewed,
+      markViewed,
+      stageCounts,
+      pendingCount,
+      unreadNotifications,
+    ],
   );
 
-  return <EmployerDataContext.Provider value={value}>{children}</EmployerDataContext.Provider>;
+  return (
+    <EmployerDataContext.Provider value={value}>
+      {children}
+    </EmployerDataContext.Provider>
+  );
 }
 
 export function useEmployerData(): EmployerDataValue {
   const ctx = useContext(EmployerDataContext);
-  if (!ctx) throw new Error("useEmployerData must be used inside EmployerDataProvider");
+  if (!ctx)
+    throw new Error("useEmployerData must be used inside EmployerDataProvider");
   return ctx;
 }

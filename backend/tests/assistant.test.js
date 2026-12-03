@@ -5,9 +5,12 @@ process.env.MONGODB_URI ||= "mongodb://localhost/unused";
 process.env.JWT_SECRET ||= "test-secret";
 
 const { analyzeJobSafety } = await import("../src/services/safetyService.js");
-const { getWeatherAndAirQuality } = await import("../src/services/weatherService.js");
-const { generatePersonalizedGreeting } = await import("../src/services/greetingService.js");
-const { processWithIntelligentAgent } = await import("../src/services/llmProvider.js");
+const { getWeatherAndAirQuality } =
+  await import("../src/services/weatherService.js");
+const { generatePersonalizedGreeting } =
+  await import("../src/services/greetingService.js");
+const { processWithIntelligentAgent } =
+  await import("../src/services/llmProvider.js");
 
 test("safety service flags advance payment and scam keywords", () => {
   const result = analyzeJobSafety({
@@ -38,7 +41,11 @@ test("safety service flags unrealistic daily wages", () => {
 });
 
 test("weather service provides weather data and work safety recommendations", async () => {
-  const data = await getWeatherAndAirQuality({ latitude: 19.9975, longitude: 73.7898, cityName: "Nashik" });
+  const data = await getWeatherAndAirQuality({
+    latitude: 19.9975,
+    longitude: 73.7898,
+    cityName: "Nashik",
+  });
   assert.ok(data);
   assert.equal(data.city, "Nashik");
   assert.equal(typeof data.temperature, "number");
@@ -50,11 +57,17 @@ test("greeting service generates time-of-day greetings in English, Hindi, and Ma
   const workerAuth = { id: "507f1f77bcf86cd799439011", role: "worker" };
   const userDoc = { name: "Ramesh Pawar", preferredLanguage: "mr" };
 
-  const greetingMr = await generatePersonalizedGreeting(workerAuth, userDoc, { timezoneOffset: -330 }); // IST
+  const greetingMr = await generatePersonalizedGreeting(workerAuth, userDoc, {
+    timezoneOffset: -330,
+  }); // IST
   assert.equal(greetingMr.language, "mr");
   assert.match(greetingMr.spokenGreeting, /Ramesh Pawar/);
 
-  const greetingHi = await generatePersonalizedGreeting(workerAuth, { name: "Ramesh", preferredLanguage: "hi" }, { timezoneOffset: -330 });
+  const greetingHi = await generatePersonalizedGreeting(
+    workerAuth,
+    { name: "Ramesh", preferredLanguage: "hi" },
+    { timezoneOffset: -330 },
+  );
   assert.equal(greetingHi.language, "hi");
   assert.match(greetingHi.spokenGreeting, /Ramesh/);
 });

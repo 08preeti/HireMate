@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 
-// Leaflet touches `window`, so the map only ever renders in the browser.
 const MapViewLazy = dynamic(() => import("./MapView"), {
   ssr: false,
   loading: () => (

@@ -31,7 +31,6 @@ const destinationOf = (job) =>
     ? { lat: job.latitude, lng: job.longitude }
     : null;
 
-// Worker: store the latest GPS fix for ONE of their own applications, only while they have switched sharing on.
 export async function updateLiveLocation(
   auth,
   applicationId,
@@ -64,7 +63,7 @@ export async function updateLiveLocation(
     prevStart?.lat != null && prevStart?.lng != null
       ? { lat: prevStart.lat, lng: prevStart.lng }
       : { lat: point.lat, lng: point.lng };
-  // Atomic: consent and status must still hold at the moment the point is written.
+
   const updated = await Application.findOneAndUpdate(
     {
       _id: application._id,
@@ -104,8 +103,6 @@ export async function updateLiveLocation(
   return { updatedAt: at };
 }
 
-// Employer: may this person follow live updates for this application? Same rules as the REST tracking endpoint,
-// and only while the work is still active. Used when a socket asks to join a tracking room.
 export async function assertCanFollow(auth, applicationId) {
   const application = await loadApplication(applicationId);
   if (
@@ -120,8 +117,6 @@ export async function assertCanFollow(auth, applicationId) {
   return String(application._id);
 }
 
-// Employer: driving route from the worker's last SHARED position to the job pin. Both ends come from the database,
-// so the client supplies nothing and cannot ask for a route from or to anywhere else.
 export async function getTrackedRoute(employerId, applicationId) {
   const application = await loadApplication(applicationId);
   if (application.employer.toString() !== String(employerId))
@@ -147,7 +142,6 @@ export async function getTrackedRoute(employerId, applicationId) {
   };
 }
 
-// Employer: the latest position of a worker on one of THEIR OWN applications, only while the worker is sharing.
 export async function getTrackedLocation(
   employerId,
   applicationId,
@@ -177,8 +171,6 @@ export async function getTrackedLocation(
   };
 }
 
-// Worker: driving route from where they are to the job's stored destination. The destination always comes
-// from the database; the client only supplies its own current position.
 export async function getRouteToJob(auth, applicationId, from) {
   const application = await loadApplication(applicationId);
   if (!ownsApplication(auth, application))
@@ -198,8 +190,6 @@ export async function getRouteToJob(auth, applicationId, from) {
   return { destination, ...(await calculateRoute(from, destination)) };
 }
 
-// Worker: preview route from where they are to ANY job's stored pin (used on the job details page, before applying).
-// The destination always comes from the database; nothing is stored and the worker's position is only used for this one calculation.
 export async function getRoutePreviewToJob(jobId, from) {
   if (!mongoose.isValidObjectId(jobId))
     throw new HttpError(400, "Invalid job id");
@@ -213,7 +203,6 @@ export async function getRoutePreviewToJob(jobId, from) {
   return { destination, ...(await calculateRoute(from, destination)) };
 }
 
-// Safety net: drop positions that outlived their work, and let abandoned consent lapse.
 export async function purgeExpiredLocations(now = Date.now()) {
   const cutoff = new Date(now - EXPIRE_AFTER_MS);
   const ended = await Application.updateMany(

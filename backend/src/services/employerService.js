@@ -12,17 +12,11 @@ export async function getDashboard(employerId) {
   };
 }
 
-/**
- * Every worker who has created a work profile (a name is saved), newest first.
- * Only non-private fields are returned — never the OTP, phone number or GPS location. `busy` = currently on the way / on site for a job.
- */
 export async function listWorkers() {
   const workers = await Worker.find({
     name: { $exists: true, $nin: [null, ""] },
   })
-    .select(
-      "name skills location gender rating totalReviews createdAt",
-    )
+    .select("name skills location gender rating totalReviews createdAt")
     .sort({ createdAt: -1 })
     .limit(500)
     .lean();

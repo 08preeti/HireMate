@@ -19,18 +19,12 @@ export interface Anchor {
 
 type Phase = "walking" | "open" | "closing";
 
-const CRUISE = 150; // px/s – relaxed walking pace
-const RAMP_UP = 0.7; // s to reach cruise speed
-const RAMP_DOWN = 0.9; // s to ease to a stop
-const GAP = 14; // px between the character's front and the popup edge
+const CRUISE = 150;
+const RAMP_UP = 0.7;
+const RAMP_DOWN = 0.9;
+const GAP = 14;
 const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
 
-/**
- * Tap a worker card → the worker walks in from the left edge, stops right beside the popup,
- * the card opens and the worker waves. Close → the worker turns around and walks back out
- * the way they came. The walk is measured from the real popup rect, so every character
- * covers exactly the same distance. With "reduce motion" the card simply opens.
- */
 export default function WorkerSpotlight({
   anchor,
   kind,
@@ -58,8 +52,8 @@ export default function WorkerSpotlight({
 
   const panelRef = useRef<HTMLDivElement>(null);
   const charRef = useRef<HTMLDivElement>(null);
-  const speedRef = useRef(0); // live ground speed (px/s) → drives the stride
-  const xRef = useRef(0); // current character x
+  const speedRef = useRef(0);
+  const xRef = useRef(0);
   const phaseRef = useRef<Phase>(phase);
   phaseRef.current = phase;
   const raf = useRef(0);
@@ -68,7 +62,6 @@ export default function WorkerSpotlight({
     timers.current.push(window.setTimeout(fn, ms));
   };
 
-  // Lock page scroll while open.
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -77,20 +70,18 @@ export default function WorkerSpotlight({
     };
   }, []);
 
-  /** Start, stop and ground position, all derived from the popup's real rectangle. */
   const geometry = () => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const el = panelRef.current;
     const w = el?.offsetWidth ?? Math.min(400, vw - 32);
     const h = el?.offsetHeight ?? 360;
-    const pl = (vw - w) / 2; // popup is centred in the viewport
+    const pl = (vw - w) / 2;
     const pt = (vh - h) / 2;
     const pr = pl + w;
     const pb = pt + h;
 
     let s = clamp((vh * 0.36) / CHAR_H, 0.5, 1);
-    // Is there room to stand beside the popup (not overlapping it)?
     const fitsBeside = pl - GAP - CHAR_FRONT * s + 40 * s >= 4;
 
     let x: number;
@@ -99,22 +90,21 @@ export default function WorkerSpotlight({
       x = pl - GAP - CHAR_FRONT * s;
       y = clamp(pb - 2 - CHAR_GROUND * s, 4, vh - CHAR_H * s - 4);
     } else {
-      // narrow screens: stand on the popup's top edge instead
       s = clamp((pt - 8) / CHAR_GROUND, 0.42, s);
       x = Math.min(pr - CHAR_FRONT * s - 12, vw - CHAR_FRONT * s - 4);
       y = pt - 4 - CHAR_GROUND * s;
     }
-    const startX = -CHAR_W * s - 24; // fully off-screen on the left
+    const startX = -CHAR_W * s - 24;
     return { s, x, y, startX };
   };
 
   const place = (x: number, y: number) => {
     xRef.current = x;
     const n = charRef.current;
-    if (n) n.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+    if (n)
+      n.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
   };
 
-  /** Trapezoid speed profile: ease in, cruise, ease out; stops exactly on `to`. */
   const walk = (from: number, to: number, y: number, done: () => void) => {
     const dist = Math.abs(to - from);
     const dir = to >= from ? 1 : -1;
@@ -127,7 +117,6 @@ export default function WorkerSpotlight({
     if (dist >= du + dd) {
       tc = (dist - du - dd) / V;
     } else {
-      // very short hop: scale the profile down, keep the same shape
       const k = dist / (du + dd);
       V = CRUISE * Math.sqrt(k);
       tu = RAMP_UP * Math.sqrt(k);
@@ -177,7 +166,6 @@ export default function WorkerSpotlight({
     });
   };
 
-  // Mount: walk in from the left edge to the popup, then open it.
   useEffect(() => {
     if (reduce) {
       openPanel();
@@ -189,7 +177,7 @@ export default function WorkerSpotlight({
     later(() => {
       setWalking(true);
       walk(g.startX, g.x, g.y, () => {
-        setWalking(false); // arrived at the popup spot
+        setWalking(false);
         setLanded(true);
         later(openPanel, 220);
       });
@@ -198,7 +186,6 @@ export default function WorkerSpotlight({
       cancelAnimationFrame(raf.current);
       timers.current.forEach(clearTimeout);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const close = () => {
@@ -211,10 +198,10 @@ export default function WorkerSpotlight({
       return;
     }
     later(() => {
-      setFacing("left"); // turn around…
+      setFacing("left");
       later(() => {
         const g = geometry();
-        setWalking(true); // …and walk back to where they came from
+        setWalking(true);
         walk(xRef.current, g.startX, g.y, () => {
           setWalking(false);
           later(onClose, 60);
@@ -229,7 +216,6 @@ export default function WorkerSpotlight({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  // Keep the character beside the popup if the window is resized while it is open.
   useEffect(() => {
     if (reduce) return;
     const onResize = () => {
@@ -240,7 +226,6 @@ export default function WorkerSpotlight({
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

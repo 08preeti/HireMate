@@ -20,7 +20,10 @@ import {
   sendMessageToAssistant,
   executeAssistantAction,
 } from "@/services/assistantApi";
-import { jarvisVoiceService, type JarvisVoiceState } from "@/services/jarvisVoiceService";
+import {
+  jarvisVoiceService,
+  type JarvisVoiceState,
+} from "@/services/jarvisVoiceService";
 import {
   JARVIS_VOICE_CONFIG,
   AISHA_LANGUAGE_CAPABILITIES,
@@ -55,10 +58,6 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?: RecognitionCtor;
 };
 
-/**
- * Unified Aisha voice identity from Easy-Peasy.AI (ID: m7GHBtY0UEqljrKQw2JH).
- * Shared across both Worker and Employer dashboards.
- */
 export { JARVIS_VOICE_CONFIG };
 
 interface AssistantContextValue {
@@ -96,7 +95,9 @@ interface AssistantContextValue {
   stopSpeaking: () => void;
 }
 
-const AssistantContext = createContext<AssistantContextValue | undefined>(undefined);
+const AssistantContext = createContext<AssistantContextValue | undefined>(
+  undefined,
+);
 
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -118,7 +119,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const [greeting, setGreeting] = useState<AssistantGreeting | null>(null);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [briefing, setBriefing] = useState<DailyBriefing | null>(null);
-  const [pendingConfirmation, setPendingConfirmation] = useState<ConfirmationPayload | null>(null);
+  const [pendingConfirmation, setPendingConfirmation] =
+    useState<ConfirmationPayload | null>(null);
 
   const recogRef = useRef<RecognitionLike | null>(null);
   const coordsRef = useRef<{ latitude?: number; longitude?: number }>({});
@@ -126,14 +128,17 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const welcomedUserIdRef = useRef<string | null>(null);
   const pendingTranscriptRef = useRef<string>("");
   const transcriptDispatchedRef = useRef<boolean>(false);
-  const speakTextRef = useRef<(text: string, options?: { isGreeting?: boolean }) => void>(() => {});
+  const speakTextRef = useRef<
+    (text: string, options?: { isGreeting?: boolean }) => void
+  >(() => {});
   const startListeningRef = useRef<() => void>(() => {});
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
 
-  const [voiceState, setVoiceState] = useState<JarvisVoiceState>(() => jarvisVoiceService.getState());
+  const [voiceState, setVoiceState] = useState<JarvisVoiceState>(() =>
+    jarvisVoiceService.getState(),
+  );
 
-  // Subscribe to centralized Aisha voice service state
   useEffect(() => {
     const unsubscribe = jarvisVoiceService.subscribe((vState) => {
       setVoiceState(vState);
@@ -148,7 +153,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Read preferences from localStorage on client
   useEffect(() => {
     try {
       const savedMute = localStorage.getItem("hm_jarvis_muted");
@@ -158,7 +162,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, []);
 
-  // Request browser geolocation once authenticated
   useEffect(() => {
     if (typeof window !== "undefined" && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -174,7 +177,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     }
   }, [authenticated]);
 
-  // Stop speaking helper with barge-in support
   const stopSpeaking = useCallback(() => {
     jarvisVoiceService.stop();
     if (typeof window !== "undefined" && window.speechSynthesis) {
@@ -186,7 +188,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     }
   }, [orbState]);
 
-  // Send message internal
   const sendMessageInternal = useCallback(
     async (text: string) => {
       if (!text.trim()) return;
@@ -223,20 +224,25 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
 
         setMessages((prev) => [...prev, assistantMsg]);
 
-        // Client-side Autonomous Navigation & Form Prefill
         if (res.action?.route) {
           router.push(res.action.route);
         } else if (res.action?.clientAction?.route) {
           router.push(res.action.clientAction.route);
         }
         if (res.action?.prefill && typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("hiremate:prefill-job", { detail: res.action.prefill }));
+          window.dispatchEvent(
+            new CustomEvent("hiremate:prefill-job", {
+              detail: res.action.prefill,
+            }),
+          );
         }
 
-        // If action requires explicit confirmation
         if (res.action?.requiresConfirmation) {
           setPendingConfirmation(res.action as ConfirmationPayload);
           setOrbState("confirmation");
+        } else if (res.action?.type === "cancel_confirmation") {
+          setPendingConfirmation(null);
+          setOrbState("idle");
         } else if (res.action) {
           setOrbState("executing");
           setTimeout(() => setOrbState("success"), 1200);
@@ -245,19 +251,21 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           setOrbState("idle");
         }
 
-        // Speak assistant response
         speakTextRef.current(res.reply);
       } catch (err: any) {
         const errorMsg: AssistantMessage = {
           id: `err-${Date.now()}`,
           role: "assistant",
-          content: "I am having trouble communicating with the server right now. Please try again.",
+          content:
+            "I am having trouble communicating with the server right now. Please try again.",
           timestamp: new Date().toISOString(),
           error: err.message,
         };
         setMessages((prev) => [...prev, errorMsg]);
         setOrbState("error");
-        speakTextRef.current("I encountered a connection error. Please try again.");
+        speakTextRef.current(
+          "I encountered a connection error. Please try again.",
+        );
         setTimeout(() => setOrbState("idle"), 3000);
       }
     },
@@ -271,29 +279,30 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     [sendMessageInternal],
   );
 
-  // Safely commit and dispatch voice transcript so spoken commands are never discarded
-  const commitTranscript = useCallback((textOverride?: string) => {
-    if (silenceTimerRef.current) {
-      clearTimeout(silenceTimerRef.current);
-      silenceTimerRef.current = null;
-    }
-    const rawToSend = (textOverride || pendingTranscriptRef.current).trim();
-    // Clean trailing dots / punctuation that Web Speech API auto-appends
-    const toSend = rawToSend.replace(/[.,!?;:]+$/g, "").trim() || rawToSend;
-    if (toSend && !transcriptDispatchedRef.current) {
-      transcriptDispatchedRef.current = true;
-      pendingTranscriptRef.current = "";
-      setActiveTranscript("");
-      try {
-        recogRef.current?.abort();
-      } catch {}
-      setIsListening(false);
-      setOrbState("thinking");
-      sendMessageInternal(toSend);
-    }
-  }, [sendMessageInternal]);
+  const commitTranscript = useCallback(
+    (textOverride?: string) => {
+      if (silenceTimerRef.current) {
+        clearTimeout(silenceTimerRef.current);
+        silenceTimerRef.current = null;
+      }
+      const rawToSend = (textOverride || pendingTranscriptRef.current).trim();
 
-  // Stop listening helper
+      const toSend = rawToSend.replace(/[.,!?;:]+$/g, "").trim() || rawToSend;
+      if (toSend && !transcriptDispatchedRef.current) {
+        transcriptDispatchedRef.current = true;
+        pendingTranscriptRef.current = "";
+        setActiveTranscript("");
+        try {
+          recogRef.current?.abort();
+        } catch {}
+        setIsListening(false);
+        setOrbState("thinking");
+        sendMessageInternal(toSend);
+      }
+    },
+    [sendMessageInternal],
+  );
+
   const stopListening = useCallback(() => {
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
@@ -314,7 +323,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     }
   }, [orbState, commitTranscript]);
 
-  // Centralized Text-To-Speech function with Alisha voice
   const speakText = useCallback(
     (text: string, options?: { isGreeting?: boolean }) => {
       if (isMuted || !text) return;
@@ -329,7 +337,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         onEnd: () => {
           setIsSpeaking(false);
           setOrbState("idle");
-          // In continuous voice mode, resume listening after speech ends
           if (continuousVoice && isOpenRef.current) {
             setTimeout(() => {
               startListeningRef.current?.();
@@ -351,13 +358,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
 
   speakTextRef.current = speakText;
 
-  // Internal start listening (voice-first, explicit user action)
   const startListeningInternal = useCallback(() => {
     const w = window as SpeechWindow;
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!Ctor) return;
 
-    // Barge-in: immediately stop assistant speech when listening starts
     stopSpeaking();
 
     try {
@@ -371,7 +376,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     recog.continuous = false;
     recog.interimResults = true;
     recog.maxAlternatives = 1;
-    recog.lang = language === "hi" ? "hi-IN" : language === "mr" ? "mr-IN" : "en-IN";
+    recog.lang =
+      language === "hi" ? "hi-IN" : language === "mr" ? "mr-IN" : "en-IN";
 
     recog.onstart = () => {
       setIsListening(true);
@@ -396,12 +402,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         setActiveTranscript(heard);
       }
 
-      // Reset silence timer on voice activity
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
       if (final.trim()) {
         commitTranscript(final.trim());
       } else if (interim.trim()) {
-        // Auto-finalize if user pauses speaking for 800ms
         silenceTimerRef.current = setTimeout(() => {
           commitTranscript(interim.trim());
         }, 800);
@@ -409,7 +413,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     };
 
     recog.onerror = () => {
-      if (pendingTranscriptRef.current.trim() && !transcriptDispatchedRef.current) {
+      if (
+        pendingTranscriptRef.current.trim() &&
+        !transcriptDispatchedRef.current
+      ) {
         commitTranscript();
       } else {
         setIsListening(false);
@@ -418,7 +425,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     };
 
     recog.onend = () => {
-      if (pendingTranscriptRef.current.trim() && !transcriptDispatchedRef.current) {
+      if (
+        pendingTranscriptRef.current.trim() &&
+        !transcriptDispatchedRef.current
+      ) {
         commitTranscript();
       } else {
         setIsListening(false);
@@ -441,7 +451,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     startListeningInternal();
   }, [startListeningInternal]);
 
-  // Execute confirmed pending action
   const confirmPendingAction = useCallback(async () => {
     if (!pendingConfirmation) return;
     setOrbState("executing");
@@ -462,15 +471,21 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       setMessages((prev) => [...prev, confirmMsg]);
       setPendingConfirmation(null);
       setOrbState("success");
-
-      // Notify open pages and refresh models
       if (pendingConfirmation.action === "update_profile") {
-        announceAssistantDataChanged({ area: "profile", worker: res.result?.profile });
-      } else if (pendingConfirmation.action === "create_job_post" || pendingConfirmation.action === "post_job") {
+        announceAssistantDataChanged({
+          area: "profile",
+          worker: res.result?.profile,
+        });
+      } else if (
+        pendingConfirmation.action === "create_job_post" ||
+        pendingConfirmation.action === "post_job"
+      ) {
         announceAssistantDataChanged({ area: "jobs" });
       }
 
-      speakText(res.result?.message || "Action confirmed and executed successfully.");
+      speakText(
+        res.result?.message || "Action confirmed and executed successfully.",
+      );
       setTimeout(() => setOrbState("idle"), 2000);
     } catch (err: any) {
       setOrbState("error");
@@ -499,8 +514,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     setMessages((prev) => [...prev, cancelMsg]);
     speakText("Action cancelled.");
   }, [speakText]);
-
-  // Load weather
   const loadWeather = useCallback(async () => {
     try {
       const w = await fetchWeather(coordsRef.current);
@@ -508,7 +521,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, []);
 
-  // Load daily briefing
   const loadDailyBriefing = useCallback(async () => {
     try {
       setOrbState("thinking");
@@ -524,7 +536,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     }
   }, [speakText]);
 
-  // 1. Automatically initiate the welcome experience on login or dashboard load
   useEffect(() => {
     if (!authenticated || !user) {
       setGreeting(null);
@@ -536,7 +547,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
 
     const currentUserId = (user as any)._id || (user as any).id || role;
     if (welcomedUserIdRef.current === currentUserId) {
-      // Welcome already initiated for this user session
       return;
     }
     welcomedUserIdRef.current = currentUserId;
@@ -548,7 +558,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         setGreeting(g);
         if (g.weather) setWeather(g.weather);
 
-        // Add greeting message to dialog history
         setMessages((prev) => {
           if (prev.length === 0) {
             return [
@@ -563,12 +572,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           }
           return prev;
         });
-
-        // Automatically open the assistant welcome view
         setIsOpen(true);
         setOrbState("greeting");
-
-        // Attempt voice greeting
         if (!isMuted) {
           speakTextRef.current(g.spokenGreeting, { isGreeting: true });
         }
@@ -580,7 +585,6 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     };
   }, [authenticated, user, role, isMuted]);
 
-  // Start voice greeting on explicit user unlock
   const startVoiceGreeting = useCallback(() => {
     setAutoplayBlocked(false);
     if (greeting?.spokenGreeting) {
@@ -669,7 +673,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     stopSpeaking,
   };
 
-  return <AssistantContext.Provider value={value}>{children}</AssistantContext.Provider>;
+  return (
+    <AssistantContext.Provider value={value}>
+      {children}
+    </AssistantContext.Provider>
+  );
 }
 
 export function useAssistant(): AssistantContextValue {

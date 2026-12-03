@@ -41,7 +41,6 @@ export function AssistantHUD() {
   const [showHistory, setShowHistory] = useState(false);
   const historyRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll history when toggled
   useEffect(() => {
     if (showHistory && historyRef.current) {
       historyRef.current.scrollTop = historyRef.current.scrollHeight;
@@ -59,7 +58,6 @@ export function AssistantHUD() {
   };
 
   const handleMicClick = () => {
-    // Interruption / barge-in: If assistant is currently speaking, stop speech immediately
     if (isSpeaking) {
       stopSpeaking();
       return;
@@ -71,15 +69,14 @@ export function AssistantHUD() {
     }
   };
 
-  // Find latest conversation turn for Siri/Gemini voice-first display
   const latestUserMsg = [...messages].reverse().find((m) => m.role === "user");
-  const latestAssistantMsg = [...messages].reverse().find((m) => m.role === "assistant");
+  const latestAssistantMsg = [...messages]
+    .reverse()
+    .find((m) => m.role === "assistant");
   const latestAction = latestAssistantMsg?.action;
 
-  // Real location of the user (from profile, weather, or live context)
   const userLocation = (user as any)?.location || weather?.city || "";
 
-  // Dynamic suggested voice chips based on role and actual context (no hardcoded locations)
   const quickSuggestions =
     role === "employer"
       ? [
@@ -111,7 +108,9 @@ export function AssistantHUD() {
                 JARVIS
               </span>
               <span className="text-[9px] px-1.5 py-0.5 rounded font-bold bg-cyan-950/90 text-cyan-300 border border-cyan-600/40 uppercase tracking-wider">
-                {role === "employer" ? "Contractor Recruiter" : "Personal Companion"}
+                {role === "employer"
+                  ? "Contractor Recruiter"
+                  : "Personal Companion"}
               </span>
             </div>
             <div className="text-[10px] text-slate-400 flex items-center gap-1.5 font-medium">
@@ -120,8 +119,8 @@ export function AssistantHUD() {
                   isListening
                     ? "bg-emerald-400 animate-ping"
                     : isSpeaking
-                    ? "bg-sky-400 animate-pulse"
-                    : "bg-cyan-400"
+                      ? "bg-sky-400 animate-pulse"
+                      : "bg-cyan-400"
                 }`}
               />
               <span className="capitalize text-slate-300">{orbState}</span>
@@ -156,7 +155,11 @@ export function AssistantHUD() {
           <button
             type="button"
             onClick={toggleContinuousVoice}
-            title={continuousVoice ? "Disable Continuous Voice" : "Enable Hands-free Continuous Voice"}
+            title={
+              continuousVoice
+                ? "Disable Continuous Voice"
+                : "Enable Hands-free Continuous Voice"
+            }
             className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer border ${
               continuousVoice
                 ? "bg-emerald-950/80 text-emerald-300 border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.3)]"
@@ -216,8 +219,12 @@ export function AssistantHUD() {
           <div className="flex items-center gap-2">
             <span className="text-base animate-pulse">🔊</span>
             <div>
-              <div className="text-[11px] font-bold text-cyan-200">JARVIS Voice Ready</div>
-              <div className="text-[9.5px] text-slate-400">Audio playback waiting for your tap</div>
+              <div className="text-[11px] font-bold text-cyan-200">
+                JARVIS Voice Ready
+              </div>
+              <div className="text-[9.5px] text-slate-400">
+                Audio playback waiting for your tap
+              </div>
             </div>
           </div>
           <button
@@ -246,12 +253,16 @@ export function AssistantHUD() {
                 m.role === "user"
                   ? "bg-cyan-950/40 text-cyan-200 border border-cyan-800/30 ml-4"
                   : m.role === "system"
-                  ? "bg-slate-900/60 text-amber-300/80 border border-amber-900/30 text-center italic"
-                  : "bg-slate-900/70 text-slate-300 border border-slate-800 mr-4"
+                    ? "bg-slate-900/60 text-amber-300/80 border border-amber-900/30 text-center italic"
+                    : "bg-slate-900/70 text-slate-300 border border-slate-800 mr-4"
               }`}
             >
               <div className="text-[9.5px] font-bold text-slate-400 mb-0.5">
-                {m.role === "user" ? "🗣️ You" : m.role === "system" ? "⚙️ System" : "🤖 JARVIS"}
+                {m.role === "user"
+                  ? "🗣️ You"
+                  : m.role === "system"
+                    ? "⚙️ System"
+                    : "🤖 JARVIS"}
               </div>
               <div>{m.content}</div>
             </div>
@@ -278,7 +289,9 @@ export function AssistantHUD() {
                 Listening to your voice...
               </div>
               <div className="text-xs text-emerald-200 italic font-medium truncate mt-0.5">
-                {activeTranscript ? `“${activeTranscript}”` : "Speak in Hindi, Marathi, or English"}
+                {activeTranscript
+                  ? `“${activeTranscript}”`
+                  : "Speak in Hindi, Marathi, or English"}
               </div>
             </div>
           </div>
@@ -297,7 +310,9 @@ export function AssistantHUD() {
 
             <div className="text-[10.5px] text-cyan-300/90 font-medium flex items-center gap-1.5">
               <span>JARVIS Speaking</span>
-              <span className="text-[9.5px] text-slate-400">(tap anywhere to interrupt)</span>
+              <span className="text-[9.5px] text-slate-400">
+                (tap anywhere to interrupt)
+              </span>
             </div>
           </div>
         ) : orbState === "thinking" ? (
@@ -374,7 +389,9 @@ export function AssistantHUD() {
 
             <div className="grid grid-cols-2 gap-2 text-xs py-1">
               <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/80">
-                <span className="text-[9.5px] text-slate-400 block font-medium">Current Value</span>
+                <span className="text-[9.5px] text-slate-400 block font-medium">
+                  Current Value
+                </span>
                 <span className="text-rose-400 font-semibold line-through text-sm block mt-0.5">
                   {pendingConfirmation?.details?.oldValue ||
                     latestAction?.details?.oldValue ||
@@ -382,7 +399,9 @@ export function AssistantHUD() {
                 </span>
               </div>
               <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/50">
-                <span className="text-[9.5px] text-emerald-300 block font-medium">New Value</span>
+                <span className="text-[9.5px] text-emerald-300 block font-medium">
+                  New Value
+                </span>
                 <span className="text-emerald-400 font-bold text-sm block mt-0.5">
                   {pendingConfirmation?.details?.newValue ||
                     latestAction?.details?.newValue ||
@@ -413,148 +432,162 @@ export function AssistantHUD() {
         )}
 
         {/* ── Contextual Action Card 2: Candidate Comparison Card (Employer) ── */}
-        {latestAction?.type === "compare_candidates" && latestAction.data?.compared && (
-          <div className="rounded-2xl border border-cyan-500/40 bg-slate-900/95 p-3.5 shadow-2xl space-y-3 animate-fade-in">
-            <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2">
-              <span className="text-[11px] font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
-                <span>⚖️ Candidate Analysis & Intelligence</span>
-              </span>
-              {latestAction.data.recommended && (
-                <span className="text-[9.5px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-bold">
-                  TOP: {latestAction.data.recommended}
+        {latestAction?.type === "compare_candidates" &&
+          latestAction.data?.compared && (
+            <div className="rounded-2xl border border-cyan-500/40 bg-slate-900/95 p-3.5 shadow-2xl space-y-3 animate-fade-in">
+              <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2">
+                <span className="text-[11px] font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
+                  <span>⚖️ Candidate Analysis & Intelligence</span>
                 </span>
+                {latestAction.data.recommended && (
+                  <span className="text-[9.5px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-bold">
+                    TOP: {latestAction.data.recommended}
+                  </span>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                {latestAction.data.candidates?.map((c: any, idx: number) => {
+                  const isRec = c.name === latestAction?.data?.recommended;
+                  const displaySkills = Array.isArray(c.skills)
+                    ? c.skills.join(", ")
+                    : typeof c.skills === "string"
+                      ? c.skills
+                      : c.skills?.en || "General Worker";
+                  const displayLocation =
+                    typeof c.location === "string"
+                      ? c.location
+                      : c.location?.en || "Site";
+
+                  return (
+                    <div
+                      key={c.id || idx}
+                      className={`p-2.5 rounded-xl border text-xs flex items-center justify-between transition-colors ${
+                        isRec
+                          ? "bg-emerald-950/30 border-emerald-500/50 text-emerald-100"
+                          : "bg-slate-950/70 border-slate-800 text-slate-300"
+                      }`}
+                    >
+                      <div>
+                        <div className="font-bold flex items-center gap-1.5 text-sm">
+                          <span>{c.name}</span>
+                          {isRec && (
+                            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-extrabold">
+                              TOP CHOICE
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[10.5px] text-slate-400 mt-0.5">
+                          {displaySkills} • {displayLocation}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-amber-300">
+                          {c.experience}
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          ⭐ {c.rating} / 5
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {latestAction.data.reason && (
+                <div className="p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-800/40 text-[11px] text-cyan-200 leading-snug">
+                  💡 <strong>JARVIS Opinion:</strong> {latestAction.data.reason}
+                </div>
+              )}
+
+              {latestAction.data.recommended && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    sendMessage(`Accept ${latestAction.data.recommended}`)
+                  }
+                  className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg transition-transform active:scale-95 cursor-pointer text-center"
+                >
+                  Hire {latestAction.data.recommended} with JARVIS
+                </button>
               )}
             </div>
-
-            <div className="space-y-2">
-              {latestAction.data.candidates?.map((c: any, idx: number) => {
-                const isRec = c.name === latestAction?.data?.recommended;
-                const displaySkills = Array.isArray(c.skills)
-                  ? c.skills.join(", ")
-                  : typeof c.skills === "string"
-                  ? c.skills
-                  : c.skills?.en || "General Worker";
-                const displayLocation = typeof c.location === "string" ? c.location : c.location?.en || "Site";
-
-                return (
-                  <div
-                    key={c.id || idx}
-                    className={`p-2.5 rounded-xl border text-xs flex items-center justify-between transition-colors ${
-                      isRec
-                        ? "bg-emerald-950/30 border-emerald-500/50 text-emerald-100"
-                        : "bg-slate-950/70 border-slate-800 text-slate-300"
-                    }`}
-                  >
-                    <div>
-                      <div className="font-bold flex items-center gap-1.5 text-sm">
-                        <span>{c.name}</span>
-                        {isRec && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-extrabold">
-                            TOP CHOICE
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[10.5px] text-slate-400 mt-0.5">
-                        {displaySkills} • {displayLocation}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="font-bold text-amber-300">{c.experience}</div>
-                      <div className="text-[10px] text-slate-400">⭐ {c.rating} / 5</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {latestAction.data.reason && (
-              <div className="p-2.5 rounded-xl bg-cyan-950/40 border border-cyan-800/40 text-[11px] text-cyan-200 leading-snug">
-                💡 <strong>JARVIS Opinion:</strong> {latestAction.data.reason}
-              </div>
-            )}
-
-            {latestAction.data.recommended && (
-              <button
-                type="button"
-                onClick={() => sendMessage(`Accept ${latestAction.data.recommended}`)}
-                className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg transition-transform active:scale-95 cursor-pointer text-center"
-              >
-                Hire {latestAction.data.recommended} with JARVIS
-              </button>
-            )}
-          </div>
-        )}
+          )}
 
         {/* ── Contextual Action Card 3: Job Matching Opportunities (Worker) ── */}
-        {latestAction?.type === "search_jobs" && latestAction.data?.jobs?.length > 0 && (
-          <div className="space-y-2 animate-fade-in">
-            <div className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider">
-              {userLocation ? `Matching Opportunities near ${userLocation}` : "Matching Opportunities"}
-            </div>
-            {latestAction.data.jobs.slice(0, 3).map((job: any) => (
-              <div
-                key={job.id}
-                className="rounded-2xl border border-cyan-500/30 bg-slate-900/90 p-3 shadow-lg space-y-2 hover:border-cyan-400 transition-colors"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-white truncate max-w-[200px]">
-                    {job.title}
-                  </span>
-                  <span className="text-xs font-extrabold text-emerald-400 bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-500/40">
-                    ₹{job.dailyWage}/day
-                  </span>
-                </div>
-                <div className="text-[10.5px] text-slate-400 flex items-center justify-between">
-                  <span>📍 {job.location}</span>
-                  <span>👥 {job.remainingVacancies} open</span>
-                </div>
-                <div className="pt-1 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => sendMessage(`Apply for job ${job.id}`)}
-                    className="flex-1 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors cursor-pointer text-center"
-                  >
-                    Apply with JARVIS
-                  </button>
-                  <Link
-                    href={`/jobs/${job.id}`}
-                    className="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-xs no-underline"
-                  >
-                    View
-                  </Link>
-                </div>
+        {latestAction?.type === "search_jobs" &&
+          latestAction.data?.jobs?.length > 0 && (
+            <div className="space-y-2 animate-fade-in">
+              <div className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider">
+                {userLocation
+                  ? `Matching Opportunities near ${userLocation}`
+                  : "Matching Opportunities"}
               </div>
-            ))}
-          </div>
-        )}
+              {latestAction.data.jobs.slice(0, 3).map((job: any) => (
+                <div
+                  key={job.id}
+                  className="rounded-2xl border border-cyan-500/30 bg-slate-900/90 p-3 shadow-lg space-y-2 hover:border-cyan-400 transition-colors"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-xs text-white truncate max-w-[200px]">
+                      {job.title}
+                    </span>
+                    <span className="text-xs font-extrabold text-emerald-400 bg-emerald-950/70 px-2.5 py-0.5 rounded-full border border-emerald-500/40">
+                      ₹{job.dailyWage}/day
+                    </span>
+                  </div>
+                  <div className="text-[10.5px] text-slate-400 flex items-center justify-between">
+                    <span>📍 {job.location}</span>
+                    <span>👥 {job.remainingVacancies} open</span>
+                  </div>
+                  <div className="pt-1 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => sendMessage(`Apply for job ${job.id}`)}
+                      className="flex-1 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors cursor-pointer text-center"
+                    >
+                      Apply with JARVIS
+                    </button>
+                    <Link
+                      href={`/jobs/${job.id}`}
+                      className="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-xs no-underline"
+                    >
+                      View
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
 
         {/* ── Generic Approval Barrier for other actions ── */}
-        {pendingConfirmation && pendingConfirmation.action !== "update_profile" && (
-          <div className="rounded-2xl border-2 border-amber-500 bg-amber-950/30 p-3.5 shadow-2xl space-y-3 animate-pulse">
-            <div className="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase tracking-wider">
-              <span>⚠️ Explicit Approval Required</span>
+        {pendingConfirmation &&
+          pendingConfirmation.action !== "update_profile" && (
+            <div className="rounded-2xl border-2 border-amber-500 bg-amber-950/30 p-3.5 shadow-2xl space-y-3 animate-pulse">
+              <div className="flex items-center gap-2 text-amber-300 font-bold text-xs uppercase tracking-wider">
+                <span>⚠️ Explicit Approval Required</span>
+              </div>
+              <div className="text-xs text-slate-100 font-medium leading-snug">
+                {pendingConfirmation.summary}
+              </div>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={confirmPendingAction}
+                  className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg transition-transform active:scale-95 cursor-pointer text-center"
+                >
+                  ✓ Confirm & Execute
+                </button>
+                <button
+                  type="button"
+                  onClick={cancelPendingAction}
+                  className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-900 text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  ✕ Cancel
+                </button>
+              </div>
             </div>
-            <div className="text-xs text-slate-100 font-medium leading-snug">
-              {pendingConfirmation.summary}
-            </div>
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={confirmPendingAction}
-                className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg transition-transform active:scale-95 cursor-pointer text-center"
-              >
-                ✓ Confirm & Execute
-              </button>
-              <button
-                type="button"
-                onClick={cancelPendingAction}
-                className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-900 text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
-              >
-                ✕ Cancel
-              </button>
-            </div>
-          </div>
-        )}
+          )}
       </div>
 
       {/* ── Dynamic Suggested Action Chips (Role & context based, no scrollbar) ── */}
@@ -601,15 +634,15 @@ export function AssistantHUD() {
                 isSpeaking
                   ? "Stop speech"
                   : isListening
-                  ? "Stop listening"
-                  : "Start speaking to JARVIS"
+                    ? "Stop listening"
+                    : "Start speaking to JARVIS"
               }
               className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center shadow-2xl transition-transform active:scale-90 cursor-pointer ${
                 isSpeaking
                   ? "bg-sky-600 text-white shadow-[0_0_25px_rgba(56,189,248,0.7)] animate-pulse"
                   : isListening
-                  ? "bg-emerald-600 text-white shadow-[0_0_25px_rgba(16,185,129,0.8)] animate-pulse"
-                  : "bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-600 text-white shadow-[0_0_20px_rgba(0,240,255,0.45)] hover:brightness-110"
+                    ? "bg-emerald-600 text-white shadow-[0_0_25px_rgba(16,185,129,0.8)] animate-pulse"
+                    : "bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-600 text-white shadow-[0_0_20px_rgba(0,240,255,0.45)] hover:brightness-110"
               }`}
             >
               {isSpeaking ? (

@@ -2,11 +2,26 @@ import { haversine } from "@/lib/geo";
 import type { EmployerKey } from "@/i18n/employerText";
 import type { Application, Job } from "@/types";
 
-export type Stage = "new" | "review" | "offers" | "confirmed" | "active" | "completed" | "declined";
+export type Stage =
+  | "new"
+  | "review"
+  | "offers"
+  | "confirmed"
+  | "active"
+  | "completed"
+  | "declined";
 export type TabKey = "all" | Stage;
 export type SortKey = "newest" | "oldest" | "rating" | "wage";
 
-export const STAGES: readonly Stage[] = ["new", "review", "offers", "confirmed", "active", "completed", "declined"];
+export const STAGES: readonly Stage[] = [
+  "new",
+  "review",
+  "offers",
+  "confirmed",
+  "active",
+  "completed",
+  "declined",
+];
 
 export const TAB_LABEL: Record<TabKey, EmployerKey> = {
   all: "tab_all",
@@ -20,14 +35,10 @@ export const TAB_LABEL: Record<TabKey, EmployerKey> = {
 };
 
 export const parseTab = (value: string | null): TabKey =>
-  value === "all" || (STAGES as readonly string[]).includes(value ?? "") ? ((value ?? "all") as TabKey) : "all";
+  value === "all" || (STAGES as readonly string[]).includes(value ?? "")
+    ? ((value ?? "all") as TabKey)
+    : "all";
 
-/**
- * Where an application sits. The backend statuses are untouched:
- * pending → (new | review) · accepted = offer sent · confirmed · on_the_way / arrived = active · completed (or rated)
- * declined / rejected / withdrawn / cancelled end the application.
- * "new" vs "review" is only whether the employer has opened the application yet.
- */
 export const stageOf = (a: Application, viewed: ReadonlySet<string>): Stage => {
   if (a.rating) return "completed";
   switch (a.status) {
@@ -50,9 +61,13 @@ export const stageOf = (a: Application, viewed: ReadonlySet<string>): Stage => {
   }
 };
 
-export const isPending = (a: Application) => !a.status || a.status === "pending";
+export const isPending = (a: Application) =>
+  !a.status || a.status === "pending";
 export const isStaffed = (a: Application) =>
-  !!a.rating || ["accepted", "confirmed", "on_the_way", "arrived", "completed"].includes(a.status ?? "");
+  !!a.rating ||
+  ["accepted", "confirmed", "on_the_way", "arrived", "completed"].includes(
+    a.status ?? "",
+  );
 
 export const STATUS_LABEL: Record<string, EmployerKey> = {
   pending: "badge_awaiting",
@@ -85,7 +100,10 @@ const STATUS_ENGLISH: Record<string, string> = {
   withdrawn: "Withdrawn",
   cancelled: "Cancelled",
 };
-export const statusEnglish = (a: Application) => (a.rating ? "Rated" : (STATUS_ENGLISH[a.status ?? "pending"] ?? "Under Review"));
+export const statusEnglish = (a: Application) =>
+  a.rating
+    ? "Rated"
+    : (STATUS_ENGLISH[a.status ?? "pending"] ?? "Under Review");
 
 export const STAGE_TONE: Record<Stage, string> = {
   new: "bg-blue-50 text-blue-700",
@@ -97,8 +115,10 @@ export const STAGE_TONE: Record<Stage, string> = {
   declined: "bg-rose-50 text-rose-700",
 };
 
-export const nameOf = (a: Application) => a.applicantName || a.worker?.name || "Worker";
-export const phoneOf = (a: Application) => a.applicantContact || a.worker?.phone || a.worker?.contact || "";
+export const nameOf = (a: Application) =>
+  a.applicantName || a.worker?.name || "Worker";
+export const phoneOf = (a: Application) =>
+  a.applicantContact || a.worker?.phone || a.worker?.contact || "";
 export const initialsOf = (n: string) =>
   n
     .split(/\s+/)
@@ -108,7 +128,8 @@ export const initialsOf = (n: string) =>
     .toUpperCase() || "W";
 export const wageOf = (j?: Job) => Number(j?.salary) || 0;
 export const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-export const unitKey = (j?: Job): EmployerKey => (j?.salaryUnit ? (`unit_${j.salaryUnit}` as EmployerKey) : "unit_day");
+export const unitKey = (j?: Job): EmployerKey =>
+  j?.salaryUnit ? (`unit_${j.salaryUnit}` as EmployerKey) : "unit_day";
 export const workerRating = (a: Application) => Number(a.worker?.rating) || 0;
 export const appCode = (a: Application) => a._id.slice(-6).toUpperCase();
 export const skillsOf = (a: Application) =>
@@ -117,7 +138,8 @@ export const skillsOf = (a: Application) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-export const displayPhone = (phone: string) => (/^\+/.test(phone) ? phone : `+91 ${phone}`);
+export const displayPhone = (phone: string) =>
+  /^\+/.test(phone) ? phone : `+91 ${phone}`;
 export const waLink = (phone: string) => {
   const digits = phone.replace(/\D/g, "");
   return `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}`;
@@ -136,10 +158,16 @@ export const appliedLabel = (
 ) => {
   if (!iso) return "";
   const d = new Date(iso);
-  const time = d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const time = d.toLocaleTimeString(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   return d.toDateString() === new Date().toDateString()
     ? tr("appliedToday", { time })
-    : tr("appliedOn", { date: d.toLocaleDateString(locale, { day: "numeric", month: "short" }), time });
+    : tr("appliedOn", {
+        date: d.toLocaleDateString(locale, { day: "numeric", month: "short" }),
+        time,
+      });
 };
 
 export interface ApplicationFilterState {
@@ -149,7 +177,12 @@ export interface ApplicationFilterState {
   sort: SortKey;
 }
 
-export const DEFAULT_FILTERS: ApplicationFilterState = { query: "", jobId: "all", distance: "any", sort: "newest" };
+export const DEFAULT_FILTERS: ApplicationFilterState = {
+  query: "",
+  jobId: "all",
+  distance: "any",
+  sort: "newest",
+};
 
 export function filterApplications(
   apps: Application[],
@@ -159,14 +192,21 @@ export function filterApplications(
   jobTitle: (a: Application) => string,
 ): Application[] {
   const q = filters.query.trim().toLowerCase();
-  const maxKm = filters.distance === "any" ? Infinity : Number(filters.distance);
+  const maxKm =
+    filters.distance === "any" ? Infinity : Number(filters.distance);
   const list = apps.filter((a) => {
     if (tab !== "all" && stageOf(a, viewed) !== tab) return false;
     if (filters.jobId !== "all" && a.job?._id !== filters.jobId) return false;
     const d = distanceOf(a);
     if (d !== null && d > maxKm) return false;
     if (!q) return true;
-    return [nameOf(a), phoneOf(a), jobTitle(a), a.worker?.skills || "", a.worker?.location || ""]
+    return [
+      nameOf(a),
+      phoneOf(a),
+      jobTitle(a),
+      a.worker?.skills || "",
+      a.worker?.location || "",
+    ]
       .join(" ")
       .toLowerCase()
       .includes(q);
@@ -185,7 +225,10 @@ export function filterApplications(
   });
 }
 
-export function exportApplicationsCsv(apps: Application[], stageLabel: (a: Application) => string) {
+export function exportApplicationsCsv(
+  apps: Application[],
+  stageLabel: (a: Application) => string,
+) {
   const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const rows = [
     ["Name", "Phone", "Job", "Status", "Rating", "Review", "Wage", "Applied"],
@@ -200,7 +243,9 @@ export function exportApplicationsCsv(apps: Application[], stageLabel: (a: Appli
       a.createdAt ?? "",
     ]),
   ];
-  const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], { type: "text/csv" });
+  const blob = new Blob([rows.map((r) => r.map(esc).join(",")).join("\n")], {
+    type: "text/csv",
+  });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

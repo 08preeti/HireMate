@@ -1,5 +1,5 @@
 /**
- * Unified speech utility powered by JARVIS Aisha voice (Easy-Peasy.AI).
+ * Unified speech utility powered by JARVIS Alisha voice (en-IN-NeerjaNeural).
  * Consistent across Worker and Employer dashboards, job descriptions, and navigation.
  */
 import { jarvisVoiceService } from "@/services/jarvisVoiceService";

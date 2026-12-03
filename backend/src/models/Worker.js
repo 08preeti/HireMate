@@ -25,7 +25,6 @@ const workerSchema = new mongoose.Schema(
       to: { type: String, default: "" },
     },
 
-    // OTP stored in DB — survives server restarts/spin-downs
     otp: String,
     otpExpires: Date,
     otpAttempts: { type: Number, default: 0 },
@@ -33,12 +32,19 @@ const workerSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-workerSchema.index({ phone: 1 }, { unique: true, partialFilterExpression: { phone: { $type: "string" } } });
+workerSchema.index(
+  { phone: 1 },
+  { unique: true, partialFilterExpression: { phone: { $type: "string" } } },
+);
 
 const Worker = mongoose.model("Worker", workerSchema);
 
 Worker.on("index", (err) => {
-  if (err) console.error("[workers] unique phone index failed (duplicate phone numbers already exist?):", err.message);
+  if (err)
+    console.error(
+      "[workers] unique phone index failed (duplicate phone numbers already exist?):",
+      err.message,
+    );
 });
 
 export default Worker;
