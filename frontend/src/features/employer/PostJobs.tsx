@@ -461,9 +461,9 @@ const SETTLEMENTS = [
 ];
 
 const LABEL =
-  "block text-[11px] font-bold tracking-[0.08em] text-slate-500 uppercase mb-2";
+  "block text-[12px] font-medium text-slate-600 mb-1.5";
 const INPUT =
-  "w-full h-11 rounded-lg border border-slate-200 bg-white px-3.5 text-[14px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100";
+  "w-full h-10 rounded-lg border border-slate-200 bg-white px-3 text-[13.5px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 transition-colors";
 
 function SectionCard({
   n,
@@ -479,17 +479,17 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,.04)] p-5 sm:p-6">
+    <section className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
         <div className="flex items-start gap-3">
-          <span className="w-9 h-9 shrink-0 rounded-lg bg-red-50 text-red-600 font-bold text-[14px] flex items-center justify-center">
+          <span className="w-7 h-7 shrink-0 rounded-lg bg-brand-light text-brand font-semibold text-[13px] flex items-center justify-center mt-0.5">
             {n}
           </span>
           <div>
-            <h2 className="text-[18px] font-bold text-slate-900 leading-tight">
+            <h2 className="m-0 text-[15.5px] font-semibold text-slate-900 leading-snug">
               {title}
             </h2>
-            <p className="text-[13px] text-slate-500 mt-0.5">{subtitle}</p>
+            <p className="m-0 text-[13px] text-slate-500 mt-0.5">{subtitle}</p>
           </div>
         </div>
         {badge}
@@ -514,10 +514,10 @@ function Tile({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-lg border-2 text-left cursor-pointer transition-colors ${
+      className={`rounded-lg border text-left cursor-pointer transition-colors ${
         active
-          ? "border-red-500 bg-red-50"
-          : "border-slate-200 bg-white hover:border-slate-300"
+          ? "border-brand bg-brand-light/60 ring-1 ring-brand/25"
+          : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
       } ${className}`}
     >
       {children}
@@ -541,9 +541,9 @@ function Check({
       className={`flex items-center gap-2.5 cursor-pointer text-[13px] text-slate-700 ${className}`}
     >
       <span
-        className={`w-[18px] h-[18px] shrink-0 rounded flex items-center justify-center border ${checked ? "bg-red-500 border-red-500 text-white" : "bg-white border-slate-300"}`}
+        className={`w-[17px] h-[17px] shrink-0 rounded flex items-center justify-center border transition-colors ${checked ? "bg-brand border-brand text-white" : "bg-white border-slate-300"}`}
       >
-        {checked && <FiCheck size={12} strokeWidth={3} />}
+        {checked && <FiCheck size={11} strokeWidth={3} />}
       </span>
       <input
         type="checkbox"
@@ -1096,43 +1096,43 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
   return (
     <EmployerShell>
-      <div className="flex flex-col bg-[#F4F6FA] font-app text-slate-900">
+      <div className="flex flex-col text-slate-900">
         <div className="bg-white border-b border-slate-200">
-          <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-6">
-            <div className="flex items-center gap-1.5 text-[12px] text-slate-500 mb-3">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5">
+            <div className="flex items-center gap-1.5 text-[12px] text-slate-500 mb-2">
               <Link
                 href="/employer-dashboard"
-                className="no-underline text-slate-500 hover:text-slate-800"
+                className="no-underline text-slate-500 hover:text-slate-900"
               >
                 Dashboard
               </Link>
               <FiChevronRight size={12} />
-              <span className="text-slate-900 font-semibold">
+              <span className="text-slate-800 font-medium">
                 {isEdit ? "Edit Job" : "Post a Job & Request Workers"}
               </span>
             </div>
-            <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 className="text-[28px] sm:text-[32px] font-extrabold tracking-tight leading-tight">
+                <h1 className="m-0 text-[20px] sm:text-[22px] font-semibold tracking-tight text-slate-900 leading-snug">
                   {isEdit ? "Edit Job" : "Post a Job & Request Workers"}
                 </h1>
-                <p className="text-[14px] text-slate-600 mt-1.5 max-w-[620px]">
+                <p className="m-0 text-[13.5px] text-slate-500 mt-1 max-w-[620px]">
                   Find daily-wage helpers, skilled tradesmen and loaders. Pin
                   your site gate so workers can navigate straight to you.
                 </p>
               </div>
-              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 text-[13px] font-semibold">
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 text-[13px] font-medium">
                 <button
                   type="button"
                   onClick={() => setUrgent(false)}
-                  className={`rounded-lg px-3.5 py-2 cursor-pointer ${!urgent ? "bg-white shadow-sm text-slate-900" : "text-slate-500"}`}
+                  className={`rounded-md px-3 py-1.5 cursor-pointer transition-colors ${!urgent ? "bg-white border border-slate-200/80 text-slate-900 font-semibold" : "text-slate-500 hover:text-slate-800"}`}
                 >
                   Standard Posting
                 </button>
                 <button
                   type="button"
                   onClick={() => setUrgent(true)}
-                  className={`rounded-lg px-3.5 py-2 cursor-pointer flex items-center gap-1.5 ${urgent ? "bg-white shadow-sm text-red-600" : "text-slate-500"}`}
+                  className={`rounded-md px-3 py-1.5 cursor-pointer flex items-center gap-1.5 transition-colors ${urgent ? "bg-white border border-amber-200 text-amber-700 font-semibold" : "text-slate-500 hover:text-slate-800"}`}
                 >
                   <FiZap className="text-amber-500" /> Urgent Dispatch
                 </button>
@@ -1143,16 +1143,16 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
         <form
           onSubmit={handleSubmit}
-          className="flex-1 w-full max-w-[1400px] mx-auto px-4 lg:px-8 py-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] items-start"
+          className="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 py-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] items-start"
         >
-          <div className="flex flex-col gap-6 min-w-0">
+          <div className="flex flex-col gap-5 min-w-0">
             {/* 1 · Role & requirements */}
             <SectionCard
               n={1}
               title="Basic Information"
               subtitle="What kind of work is it and who do you need?"
               badge={
-                <span className="text-[12px] font-semibold text-red-600 bg-red-50 rounded px-2.5 py-1">
+                <span className="text-[11.5px] font-medium text-brand bg-brand-light rounded-md px-2 py-0.5">
                   Required
                 </span>
               }
@@ -1173,7 +1173,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                 </div>
 
                 {!q && (
-                  <div className="flex gap-2 overflow-x-auto pb-2 mb-3">
+                  <div className="flex gap-1.5 overflow-x-auto pb-2 mb-3">
                     {[
                       ...JOB_GROUPS.map((g) => ({
                         key: g.key,
@@ -1187,10 +1187,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                         key={g.key}
                         type="button"
                         onClick={() => setGroupKey(g.key)}
-                        className={`whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold cursor-pointer ${
+                        className={`whitespace-nowrap rounded-lg border px-3 py-1.5 text-[12.5px] font-medium cursor-pointer transition-colors ${
                           groupKey === g.key
-                            ? "border-red-500 bg-red-50 text-red-600"
-                            : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                            ? "border-brand bg-brand-light text-brand font-semibold"
+                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                         }`}
                       >
                         {g.label}
@@ -1199,20 +1199,20 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3 max-h-[300px] overflow-y-auto pr-1">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-3 max-h-[300px] overflow-y-auto pr-1">
                   {visibleJobs.map((j) => (
                     <Tile
                       key={j.label}
                       active={trade === j.label}
                       onClick={() => pickJob(j.label)}
-                      className="relative min-h-[72px] flex flex-col items-center justify-center gap-1.5 px-2 py-2 text-center"
+                      className="relative min-h-[68px] flex flex-col items-center justify-center gap-1.5 px-2 py-2 text-center"
                     >
                       <span
-                        className={`text-[18px] ${trade === j.label ? "text-red-600" : "text-slate-500"}`}
+                        className={`text-[17px] ${trade === j.label ? "text-brand" : "text-slate-500"}`}
                       >
                         {j.icon}
                       </span>
-                      <span className="text-[12.5px] font-semibold text-slate-800 leading-tight">
+                      <span className="text-[12.5px] font-medium text-slate-800 leading-tight">
                         {j.label}
                       </span>
                       {j.custom && (
@@ -1238,10 +1238,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                         setAddingJob(true);
                         setNewJob(q ? jobSearch.trim() : "");
                       }}
-                      className="min-h-[72px] rounded-lg border-2 border-dashed border-slate-300 text-slate-600 hover:border-red-400 hover:text-red-600 flex flex-col items-center justify-center gap-1.5 px-2 cursor-pointer"
+                      className="min-h-[68px] rounded-lg border border-dashed border-slate-300 text-slate-600 hover:border-brand hover:text-brand flex flex-col items-center justify-center gap-1.5 px-2 cursor-pointer transition-colors"
                     >
-                      <FiPlus className="text-[18px]" />
-                      <span className="text-[12.5px] font-semibold">
+                      <FiPlus className="text-[17px]" />
+                      <span className="text-[12.5px] font-medium">
                         Add other job
                       </span>
                     </button>
@@ -1275,7 +1275,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     <button
                       type="button"
                       onClick={() => addCustomJob(newJob)}
-                      className="h-11 shrink-0 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[13px] font-semibold px-4 cursor-pointer"
+                      className="h-10 shrink-0 rounded-lg bg-brand hover:bg-brand-dark text-white text-[13px] font-medium px-4 cursor-pointer transition-colors"
                     >
                       Add
                     </button>
@@ -1285,7 +1285,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                         setAddingJob(false);
                         setNewJob("");
                       }}
-                      className="h-11 shrink-0 rounded-lg border border-slate-200 text-slate-600 text-[13px] font-semibold px-3 cursor-pointer"
+                      className="h-10 shrink-0 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-[13px] font-medium px-3 cursor-pointer transition-colors"
                     >
                       Cancel
                     </button>
@@ -1314,7 +1314,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   <FiEdit2 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 </div>
                 <FieldError message={errors.jobTitle} />
-                <p className="mt-2 text-[12px] text-blue-600 flex items-center gap-1.5">
+                <p className="mt-2 text-[12px] text-brand flex items-center gap-1.5">
                   <FiInfo /> Add the specific task for faster acceptances.
                 </p>
               </div>
@@ -1387,7 +1387,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   onChange={(e) => setSummary(e.target.value)}
                   rows={3}
                   placeholder="Describe the work, the site and what workers should expect."
-                  className={`w-full rounded-lg border border-slate-200 p-3.5 text-[14px] placeholder:text-slate-400 outline-none resize-none focus:border-red-400 focus:ring-2 focus:ring-red-100${fe("summary")}`}
+                  className={`w-full rounded-lg border border-slate-200 p-3 text-[13.5px] placeholder:text-slate-400 outline-none resize-none focus:border-brand focus:ring-2 focus:ring-brand/15${fe("summary")}`}
                 />
                 <FieldError message={errors.summary} />
               </div>
@@ -1405,7 +1405,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       Pay amount per worker (₹) *
                     </label>
                     <div
-                      className={`flex h-12 items-center rounded-lg border border-slate-200 px-3.5 focus-within:border-red-400 focus-within:ring-2 focus-within:ring-red-100${fe("salary")}`}
+                      className={`flex h-10 items-center rounded-lg border border-slate-200 px-3 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15${fe("salary")}`}
                     >
                       <span className="text-slate-500 mr-2">₹</span>
                       <input
@@ -1415,7 +1415,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                         onChange={(e) =>
                           setWage(e.target.value.replace(/\D/g, ""))
                         }
-                        className="flex-1 min-w-0 text-[18px] font-bold outline-none bg-transparent"
+                        className="flex-1 min-w-0 text-[16px] font-semibold outline-none bg-transparent"
                         placeholder="850"
                       />
                       <span className="text-[12px] text-slate-400">
@@ -1434,7 +1434,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       onChange={(e) =>
                         setSalaryUnit(e.target.value as typeof salaryUnit)
                       }
-                      className={`${INPUT} h-12 cursor-pointer`}
+                      className={`${INPUT} cursor-pointer`}
                     >
                       {PAY_UNITS.map((u) => (
                         <option key={u.value} value={u.value}>
@@ -1451,7 +1451,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       id="settle"
                       value={settlement}
                       onChange={(e) => setSettlement(e.target.value)}
-                      className={`${INPUT} h-12 cursor-pointer`}
+                      className={`${INPUT} cursor-pointer`}
                     >
                       {SETTLEMENTS.map((s) => (
                         <option key={s.value} value={s.value}>
@@ -1474,7 +1474,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   rows={2}
                   maxLength={500}
                   placeholder="e.g. Paid by 7 PM at the site office. Bring a bank passbook for UPI payments."
-                  className="w-full rounded-lg border border-slate-200 p-3.5 text-[14px] placeholder:text-slate-400 outline-none resize-none focus:border-red-400 focus:ring-2 focus:ring-red-100"
+                  className="w-full rounded-lg border border-slate-200 p-3 text-[13.5px] placeholder:text-slate-400 outline-none resize-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
 
@@ -1623,18 +1623,18 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       }}
                       className="p-3.5"
                     >
-                      <span className="flex items-start justify-between">
-                        <span className="text-[13px] font-bold text-slate-900">
-                          {s.title}
-                        </span>
-                        <span
-                          className={
-                            shift === s.key ? "text-amber-500" : "text-blue-500"
-                          }
-                        >
-                          {s.icon}
-                        </span>
+                    <span className="flex items-start justify-between">
+                      <span className="text-[13px] font-semibold text-slate-900">
+                        {s.title}
                       </span>
+                      <span
+                        className={
+                          shift === s.key ? "text-brand" : "text-slate-400"
+                        }
+                      >
+                        {s.icon}
+                      </span>
+                    </span>
                       <span className="block text-[12.5px] text-slate-700 mt-2">
                         {s.time}
                       </span>
@@ -1659,7 +1659,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       onChange={(e) =>
                         setOtRate(e.target.value.replace(/\D/g, ""))
                       }
-                      className="w-16 h-8 rounded-md border border-slate-200 px-2 text-[13px] outline-none focus:border-red-400"
+                      className="w-16 h-8 rounded-md border border-slate-200 px-2 text-[13px] outline-none focus:border-brand"
                       aria-label="Overtime rate per hour"
                     />
                     / hour
@@ -1692,7 +1692,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   onChange={(e) => setNote(e.target.value)}
                   rows={3}
                   placeholder="e.g. Please bring your own steel measuring tape if possible. Must carry a valid Aadhaar card."
-                  className={`w-full rounded-lg border border-slate-200 p-3.5 text-[14px] placeholder:text-slate-400 outline-none resize-none focus:border-red-400 focus:ring-2 focus:ring-red-100${fe("workInstructions")}`}
+                  className={`w-full rounded-lg border border-slate-200 p-3 text-[13.5px] placeholder:text-slate-400 outline-none resize-none focus:border-brand focus:ring-2 focus:ring-brand/15${fe("workInstructions")}`}
                 />
                 <FieldError message={errors.workInstructions} />
               </div>
@@ -1703,7 +1703,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               title="Location Information"
               subtitle="Workers navigate straight to the gate you mark"
               badge={
-                <span className="hidden sm:flex items-center gap-1.5 text-[12px] font-semibold text-blue-600 bg-blue-50 rounded px-2.5 py-1">
+                <span className="hidden sm:flex items-center gap-1.5 text-[11.5px] font-medium text-brand bg-brand-light rounded-md px-2 py-0.5">
                   <FiCrosshair /> GPS Precision Pin
                 </span>
               }
@@ -1713,7 +1713,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               </span>
               <div className="flex gap-2 mb-3">
                 <div className="relative flex-1 min-w-0">
-                  <FiMapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 text-red-500" />
+                  <FiMapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 text-brand" />
                   <input
                     disabled={locked}
                     className={`${INPUT} pl-10 pr-9 disabled:bg-slate-50 disabled:text-slate-500${fe("location")}`}
@@ -1808,7 +1808,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   type="button"
                   onClick={detectGps}
                   disabled={detecting || locked}
-                  className="h-11 shrink-0 rounded-lg bg-[#0B1228] text-white text-[13px] font-semibold px-4 flex items-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="h-10 shrink-0 rounded-lg border border-brand/25 bg-brand-light hover:bg-brand hover:text-white text-brand text-[13px] font-medium px-3.5 flex items-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   <FiNavigation /> {detecting ? "Detecting…" : "Detect GPS"}
                 </button>
@@ -1891,9 +1891,9 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   </div>
                 )}
 
-                <div className="absolute bottom-3 left-3 right-3 z-[500] flex items-center justify-between gap-3 rounded-lg bg-white/95 shadow px-3 py-2 text-[12px]">
+                <div className="absolute bottom-3 left-3 right-3 z-[500] flex items-center justify-between gap-3 rounded-lg bg-white/95 border border-slate-200/80 shadow-md px-3 py-2 text-[12px]">
                   <span className="flex items-center gap-2 text-slate-700 min-w-0">
-                    <FiMapPin className="text-red-500 shrink-0" />
+                    <FiMapPin className="text-brand shrink-0" />
                     <span className="truncate">
                       {pinPos
                         ? `${pinPos.lat.toFixed(4)}° N, ${pinPos.lng.toFixed(4)}° E (exact entrance)`
@@ -1903,14 +1903,14 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   {pinPos &&
                     !locked &&
                     (pinConfirmed ? (
-                      <span className="shrink-0 flex items-center gap-1 font-bold text-emerald-600">
+                      <span className="shrink-0 flex items-center gap-1 font-medium text-emerald-600">
                         <FiCheck /> Location confirmed
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setPinConfirmed(true)}
-                        className="shrink-0 rounded-md bg-emerald-600 px-2.5 py-1 font-bold text-white cursor-pointer hover:bg-emerald-700"
+                        className="shrink-0 rounded-md bg-emerald-600 px-2.5 py-1 font-medium text-white cursor-pointer hover:bg-emerald-700"
                       >
                         Confirm location
                       </button>
@@ -1918,7 +1918,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   <button
                     type="button"
                     onClick={() => setSatellite((s) => !s)}
-                    className="shrink-0 flex items-center gap-1.5 text-red-600 font-bold cursor-pointer"
+                    className="shrink-0 flex items-center gap-1.5 text-brand font-medium cursor-pointer hover:text-brand-dark"
                   >
                     {satellite ? <FiLayers /> : <FiMaximize2 />}{" "}
                     {satellite ? "Map View" : "Full Satellite View"}
@@ -2002,8 +2002,8 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   <label className={LABEL} htmlFor="phone">
                     On-site gate contact &amp; WhatsApp *
                   </label>
-                  <div className="flex h-11 rounded-lg border border-slate-200 overflow-hidden focus-within:border-red-400 focus-within:ring-2 focus-within:ring-red-100">
-                    <span className="flex items-center gap-1.5 px-3 bg-slate-50 border-r border-slate-200 text-[13px] text-slate-700">
+                  <div className="flex h-10 rounded-lg border border-slate-200 overflow-hidden focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15 transition-colors">
+                    <span className="flex items-center gap-1.5 px-3 bg-slate-50 border-r border-slate-200 text-[13px] text-slate-600">
                       <FiPhone size={13} /> +91
                     </span>
                     <input
@@ -2014,7 +2014,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       onChange={(e) =>
                         setPhone(e.target.value.replace(/\D/g, ""))
                       }
-                      className="flex-1 min-w-0 px-3.5 text-[14px] outline-none"
+                      className="flex-1 min-w-0 px-3 text-[13.5px] text-slate-900 outline-none"
                       placeholder="98230 44192"
                     />
                   </div>
@@ -2023,16 +2023,16 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               </div>
             </SectionCard>
 
-            <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6">
-              <div className="rounded-xl border border-red-100 bg-red-50/70 p-4 flex items-start gap-4">
-                <span className="w-11 h-11 shrink-0 rounded-lg bg-red-500 text-white flex items-center justify-center text-[20px]">
+            <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5">
+              <div className="rounded-lg border border-amber-200/80 bg-amber-50/50 p-4 flex items-center gap-3.5">
+                <span className="w-10 h-10 shrink-0 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-[18px]">
                   <FiZap />
                 </span>
                 <div className="flex-1">
-                  <h3 className="text-[15px] font-bold text-slate-900">
+                  <h3 className="m-0 text-[14.5px] font-semibold text-slate-900">
                     Activate Urgent Hiring Priority
                   </h3>
-                  <p className="text-[12.5px] text-slate-600 mt-1">
+                  <p className="m-0 text-[12.5px] text-slate-600 mt-0.5">
                     Marks the job as urgent and pins it to the top of the worker
                     feed so it gets seen first.
                   </p>
@@ -2042,10 +2042,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   role="switch"
                   aria-checked={urgent}
                   onClick={() => setUrgent((u) => !u)}
-                  className={`relative w-12 h-7 rounded-full shrink-0 cursor-pointer transition-colors ${urgent ? "bg-red-500" : "bg-slate-300"}`}
+                  className={`relative w-11 h-6 rounded-full shrink-0 cursor-pointer transition-colors ${urgent ? "bg-brand" : "bg-slate-300"}`}
                 >
                   <span
-                    className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all ${urgent ? "left-[22px]" : "left-0.5"}`}
+                    className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${urgent ? "left-[22px]" : "left-0.5"}`}
                   />
                 </button>
               </div>
@@ -2053,22 +2053,22 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
           </div>
 
           <aside className="lg:sticky lg:top-24">
-            <div className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-[0_8px_30px_rgba(15,23,42,.08)]">
-              <div className="bg-[#0B1228] text-white p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold tracking-[0.1em] text-slate-300">
+            <div className="rounded-xl overflow-hidden bg-white border border-slate-200">
+              <div className="bg-slate-50/70 border-b border-slate-200 p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
                     ESTIMATED SUMMARY
                   </span>
                   <span
-                    className={`text-[10px] font-bold rounded px-2 py-0.5 ${urgent ? "bg-red-500/20 text-red-300" : "bg-emerald-500/15 text-emerald-300"}`}
+                    className={`text-[11px] font-medium rounded-md px-2 py-0.5 ${urgent ? "bg-amber-50 text-amber-700 border border-amber-200/80" : "bg-emerald-50 text-emerald-700 border border-emerald-200/80"}`}
                   >
                     {urgent ? "URGENT" : "STANDARD"}
                   </span>
                 </div>
-                <h3 className="text-[22px] font-extrabold mt-2">
+                <h3 className="m-0 text-[18px] font-semibold text-slate-900 mt-2">
                   {isEdit ? "Job Budget" : "Daily Gig Budget"}
                 </h3>
-                <p className="text-[12.5px] text-slate-400 mt-1">
+                <p className="m-0 text-[12.5px] text-slate-500 mt-0.5">
                   Live calculation for this booking
                 </p>
               </div>
@@ -2141,11 +2141,11 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   </div>
                 </dl>
 
-                <div className="border-t border-slate-100 mt-5 pt-5 flex items-end justify-between gap-3">
-                  <span className="text-[15px] font-bold text-slate-900">
+                <div className="border-t border-slate-100 mt-4 pt-4 flex items-end justify-between gap-3">
+                  <span className="text-[14px] font-semibold text-slate-900">
                     Total wage budget
                   </span>
-                  <span className="text-[30px] font-extrabold tracking-tight leading-none">
+                  <span className="text-[24px] font-semibold text-slate-900 tracking-tight leading-none tabular-nums">
                     {fmt(total).replace(/\.00$/, "")}
                   </span>
                 </div>
@@ -2165,7 +2165,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-5 w-full h-12 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-[14.5px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="mt-5 w-full h-10 rounded-lg bg-brand hover:bg-brand-dark text-white font-medium text-[13.5px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   <FiSend />{" "}
                   {isEdit
@@ -2184,7 +2184,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       ? `/employer-jobs/${jobId}`
                       : "/employer-dashboard"
                   }
-                  className="mt-3 w-full h-11 rounded-lg border border-slate-200 text-slate-700 font-semibold text-[13.5px] flex items-center justify-center no-underline hover:bg-slate-50"
+                  className="mt-2.5 w-full h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium text-[13px] flex items-center justify-center no-underline transition-colors"
                 >
                   Cancel
                 </Link>
@@ -2194,12 +2194,12 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
         </form>
 
         <footer className="border-t border-slate-200 bg-white">
-          <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-5 flex items-center gap-3 text-[12.5px] text-slate-500">
-            <span className="bg-red-500 text-white font-extrabold text-[10px] rounded px-1.5 py-1">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-4 flex items-center gap-2.5 text-[12.5px] text-slate-500">
+            <span className="bg-brand text-white font-bold text-[10px] rounded px-1.5 py-0.5">
               HM
             </span>
             <span>
-              <b className="text-slate-700">HireMate</b> — On-demand daily wage
+              <b className="text-slate-700 font-semibold">HireMate</b> — On-demand daily wage
               work
             </span>
           </div>

@@ -40,7 +40,7 @@ export default function WorkProgress({ app }: { app: Application }) {
             className="flex flex-col items-center gap-1 text-center"
           >
             <span
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold ${done ? "bg-emerald-500 text-white" : here ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"}`}
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-semibold ${done ? "bg-emerald-600 text-white" : here ? "bg-brand text-white" : "bg-slate-100 text-slate-400"}`}
             >
               {done ? <FiCheck aria-hidden="true" /> : i + 1}
             </span>

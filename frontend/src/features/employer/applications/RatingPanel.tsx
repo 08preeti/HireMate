@@ -149,7 +149,7 @@ export default function RatingPanel({
           <select
             value={rating}
             onChange={(e) => setRating(e.target.value)}
-            className="w-full h-11 appearance-none rounded-lg border border-slate-300 bg-white px-3.5 pr-9 text-[14px] text-slate-800 outline-none focus:border-blue-500"
+            className="w-full h-10 appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-9 text-[13.5px] text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
           >
             {SCORES.map((s) => (
               <option key={s} value={s}>
@@ -157,20 +157,20 @@ export default function RatingPanel({
               </option>
             ))}
           </select>
-          <FiChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <FiChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
         </div>
-        <div className="h-11 rounded-lg border border-slate-200 bg-slate-50 px-3.5 flex items-center justify-between">
+        <div className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 flex items-center justify-between">
           <Stars
             value={Number(rating)}
             onChange={(n) => setRating(String(n))}
           />
-          <span className="text-[14px] font-semibold text-slate-700">
+          <span className="text-[13.5px] font-semibold text-slate-700 tabular-nums">
             {Number(rating).toFixed(1)} / 5
           </span>
         </div>
       </div>
 
-      <label className="block mt-4 text-[14px] font-semibold text-slate-800">
+      <label className="block mt-4 text-[13px] font-medium text-slate-700">
         {tr("managerNotes")}
       </label>
       <textarea
@@ -178,15 +178,15 @@ export default function RatingPanel({
         onChange={(e) => setNotes(e.target.value)}
         rows={3}
         placeholder={tr("notesPlaceholder", { name })}
-        className="mt-2 w-full resize-y rounded-lg border border-slate-300 px-3.5 py-2.5 text-[14px] text-slate-800 outline-none focus:border-blue-500"
+        className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-[13.5px] text-slate-800 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
       />
 
-      <label className="mt-3 flex items-center gap-3 text-[14px] text-slate-700 cursor-pointer">
+      <label className="mt-3 flex items-center gap-2.5 text-[13.5px] text-slate-700 cursor-pointer">
         <input
           type="checkbox"
           checked={preferred}
           onChange={(e) => setPreferred(e.target.checked)}
-          className="w-[18px] h-[18px] accent-slate-900"
+          className="w-4 h-4 accent-brand"
         />
         {tr("preferred", { name })}
       </label>
@@ -194,18 +194,18 @@ export default function RatingPanel({
       {error && (
         <p
           role="alert"
-          className="mt-3 mb-0 text-[13.5px] font-medium text-rose-600"
+          className="mt-3 mb-0 text-[13px] font-medium text-rose-600"
         >
           {error}
         </p>
       )}
 
-      <div className="mt-4 flex flex-col sm:flex-row gap-3">
+      <div className="mt-4 flex flex-col sm:flex-row gap-2.5">
         <button
           type="button"
           onClick={submit}
           disabled={busy}
-          className="flex-1 h-12 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-[14.5px] font-semibold cursor-pointer"
+          className="flex-1 h-10 rounded-lg bg-brand hover:bg-brand-dark disabled:opacity-60 text-white text-[13.5px] font-medium cursor-pointer transition-colors"
         >
           {busy
             ? tr("submitting")
@@ -214,7 +214,7 @@ export default function RatingPanel({
         <button
           type="button"
           onClick={saveDraft}
-          className="h-12 px-6 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[14px] font-semibold cursor-pointer"
+          className="h-10 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-medium cursor-pointer transition-colors"
         >
           {savedMsg || tr("saveDraft")}
         </button>

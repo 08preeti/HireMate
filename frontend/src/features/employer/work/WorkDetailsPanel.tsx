@@ -33,8 +33,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-[12.5px] text-slate-500">{label}</div>
-      <div className="break-words text-[15px] font-semibold text-slate-900">
+      <div className="text-[12px] text-slate-500">{label}</div>
+      <div className="break-words text-[14px] font-medium text-slate-900 mt-0.5">
         {value || "—"}
       </div>
     </div>
@@ -76,15 +76,18 @@ export default function WorkDetailsPanel({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div onClick={onClose} className="absolute inset-0 bg-slate-900/50" />
+      <div
+        onClick={onClose}
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+      />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={tr("aw_details")}
-        className="relative flex h-full w-full flex-col bg-white shadow-2xl sm:w-[520px]"
+        className="relative flex h-full w-full flex-col bg-white border-l border-slate-200 shadow-xl sm:w-[500px]"
       >
-        <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-          <h2 className="m-0 min-w-0 break-words text-[17px] font-bold text-slate-900">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
+          <h2 className="m-0 min-w-0 break-words text-[16px] font-semibold text-slate-900">
             {loc(app.job?.jobTitle) || tr("untitled")}
           </h2>
           <button
@@ -194,13 +197,13 @@ export default function WorkDetailsPanel({
         {(completionPending(app) ||
           (app.status === "completed" && !app.rating) ||
           active) && (
-          <footer className="flex flex-wrap gap-2 border-t border-slate-200 px-5 py-4">
+          <footer className="flex flex-wrap gap-2 border-t border-slate-200 px-5 py-3.5">
             {completionPending(app) && (
               <button
                 type="button"
                 disabled={work.busy}
                 onClick={() => work.askReview(app)}
-                className="h-11 flex-1 cursor-pointer rounded-lg bg-emerald-600 px-4 text-[14px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="h-10 flex-1 cursor-pointer rounded-lg bg-emerald-600 px-4 text-[13.5px] font-medium text-white hover:bg-emerald-700 disabled:opacity-50 transition-colors"
               >
                 {tr("aw_reviewBtn")}
               </button>
@@ -210,7 +213,7 @@ export default function WorkDetailsPanel({
                 type="button"
                 disabled={work.busy}
                 onClick={() => work.askRate(app)}
-                className="h-11 flex-1 cursor-pointer rounded-lg bg-blue-600 px-4 text-[14px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                className="h-10 flex-1 cursor-pointer rounded-lg bg-brand px-4 text-[13.5px] font-medium text-white hover:bg-brand-dark disabled:opacity-50 transition-colors"
               >
                 {tr("aw_rateWorker")}
               </button>
@@ -220,7 +223,7 @@ export default function WorkDetailsPanel({
                 type="button"
                 disabled={work.busy}
                 onClick={() => work.askCancel(app)}
-                className="h-11 cursor-pointer rounded-lg border border-rose-200 bg-white px-4 text-[14px] font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                className="h-10 cursor-pointer rounded-lg border border-rose-200 bg-white px-4 text-[13.5px] font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50 transition-colors"
               >
                 {tr("cancelBtn")}
               </button>

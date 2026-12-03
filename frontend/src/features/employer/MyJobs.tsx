@@ -28,8 +28,8 @@ import { useJobActions } from "./jobs/useJobActions";
 type Tab = "all" | JobStatus;
 
 const BTN =
-  "h-9 px-3.5 rounded-lg text-[13px] font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center no-underline";
-const BTN_LIGHT = `${BTN} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
+  "h-9 px-3.5 rounded-lg text-[13px] font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center no-underline transition-colors";
+const BTN_LIGHT = `${BTN} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
 
 export default function MyJobs() {
   const { tr, loc, locale } = useEmployerT();
@@ -131,13 +131,13 @@ export default function MyJobs() {
   } else if (jobs.length === 0) {
     body = (
       <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center flex flex-col items-center gap-3">
-        <p className="m-0 text-[16px] font-bold text-slate-800">
+        <p className="m-0 text-[15px] font-semibold text-slate-900">
           {tr("noJobs")}
         </p>
-        <p className="m-0 text-[14px] text-slate-500">{tr("noJobsSub")}</p>
+        <p className="m-0 text-[13.5px] text-slate-500">{tr("noJobsSub")}</p>
         <Link
           href="/post-job"
-          className="mt-1 h-10 px-5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[14px] font-semibold no-underline flex items-center gap-2"
+          className="mt-1 h-9 px-4 rounded-lg bg-brand hover:bg-brand-dark text-white text-[13px] font-medium no-underline flex items-center gap-2 transition-colors"
         >
           <FiPlus /> {tr("postFirst")}
         </Link>
@@ -171,7 +171,7 @@ export default function MyJobs() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="m-0 text-[17px] font-bold text-slate-900 break-words">
+                  <h3 className="m-0 text-[16px] font-semibold text-slate-900 break-words">
                     {loc(j.jobTitle) || tr("untitled")}
                   </h3>
                   {category && (
@@ -182,12 +182,12 @@ export default function MyJobs() {
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {j.isUrgent && status === "active" && (
-                    <span className="rounded-md bg-rose-50 text-rose-600 text-[12px] font-medium px-2 py-0.5">
+                    <span className="rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 text-[11.5px] font-medium px-2 py-0.5">
                       {tr("tag_urgent")}
                     </span>
                   )}
                   <span
-                    className={`rounded-md text-[12px] font-semibold px-2 py-0.5 ${STATUS_TONE[status]}`}
+                    className={`rounded-md text-[11.5px] font-medium px-2 py-0.5 ${STATUS_TONE[status]}`}
                   >
                     {tr(STATUS_LABEL[status])}
                   </span>
@@ -231,9 +231,9 @@ export default function MyJobs() {
                   {facts.map((f) => (
                     <div
                       key={f.label}
-                      className="rounded-lg bg-slate-50 px-3 py-2"
+                      className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2"
                     >
-                      <dd className="m-0 text-[18px] font-extrabold text-slate-900 leading-none">
+                      <dd className="m-0 text-[16px] font-semibold text-slate-900 leading-none tabular-nums">
                         {f.value}
                       </dd>
                       <dt className="mt-1 text-[11.5px] text-slate-500 leading-tight">
@@ -252,7 +252,7 @@ export default function MyJobs() {
               <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap gap-2">
                 <Link
                   href={`/employer-jobs/${j._id}`}
-                  className={`${BTN} bg-blue-600 hover:bg-blue-700 text-white`}
+                  className={`${BTN} bg-brand hover:bg-brand-dark text-white`}
                 >
                   {tr("jm_view")}
                 </Link>
@@ -332,19 +332,19 @@ export default function MyJobs() {
 
   return (
     <EmployerShell>
-      <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5 font-plain">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="m-0 text-[26px] sm:text-[28px] font-extrabold text-[#0F1F4B]">
+            <h1 className="m-0 text-[20px] sm:text-[22px] font-semibold text-slate-900 tracking-tight">
               {tr("mj_title")}
             </h1>
-            <p className="m-0 mt-1.5 text-[14.5px] text-slate-500 max-w-[620px]">
+            <p className="m-0 mt-1 text-[13.5px] text-slate-500 max-w-[620px]">
               {tr("mj_sub")}
             </p>
           </div>
           <Link
             href="/post-job"
-            className="h-11 px-5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[14px] font-semibold no-underline flex items-center gap-2"
+            className="h-9 px-4 rounded-lg bg-brand hover:bg-brand-dark text-white text-[13px] font-medium no-underline flex items-center gap-2 transition-colors"
           >
             <FiPlus /> {tr("nav_postJob")}
           </Link>
@@ -353,7 +353,7 @@ export default function MyJobs() {
         {notice && (
           <div
             role={notice.type === "error" ? "alert" : "status"}
-            className={`flex items-start gap-2.5 rounded-lg border px-4 py-3 text-[14px] ${notice.type === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}
+            className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13.5px] ${notice.type === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}
           >
             {notice.type === "error" ? (
               <FiAlertCircle className="mt-0.5 shrink-0" />
@@ -373,8 +373,8 @@ export default function MyJobs() {
         )}
 
         {!loading && !failed && jobs.length > 0 && (
-          <div className="flex flex-col gap-3">
-            <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0" role="tablist">
               {tabs.map((t) => (
                 <button
                   key={t.key}
@@ -382,20 +382,20 @@ export default function MyJobs() {
                   role="tab"
                   aria-selected={tab === t.key}
                   onClick={() => setTab(t.key)}
-                  className={`h-10 px-4 whitespace-nowrap rounded-lg text-[13.5px] font-semibold cursor-pointer ${tab === t.key ? "bg-blue-600 text-white" : "bg-white border border-slate-300 text-slate-600 hover:bg-slate-50"}`}
+                  className={`h-9 px-3.5 whitespace-nowrap rounded-lg text-[13px] font-medium cursor-pointer transition-colors ${tab === t.key ? "bg-brand text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"}`}
                 >
                   {tr(t.label, { n: counts[t.key] })}
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-2.5 h-11 rounded-lg border border-slate-300 bg-white px-3.5 focus-within:border-blue-500 w-full max-w-[420px]">
+            <label className="flex items-center gap-2 h-9 rounded-lg border border-slate-200 bg-white px-3 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15 w-full sm:w-[280px]">
               <FiSearch className="text-slate-400 shrink-0" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={tr("mj_search")}
                 aria-label={tr("mj_search")}
-                className="flex-1 min-w-0 bg-transparent text-[14px] outline-none"
+                className="flex-1 min-w-0 bg-transparent text-[13.5px] text-slate-800 placeholder:text-slate-400 outline-none"
               />
             </label>
           </div>

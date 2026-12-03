@@ -23,10 +23,10 @@ export const STATUS_TAB_LABEL: Record<JobStatus, EmployerKey> = {
 };
 
 export const STATUS_TONE: Record<JobStatus, string> = {
-  active: "bg-emerald-50 text-emerald-700",
-  filled: "bg-blue-50 text-blue-700",
-  closed: "bg-slate-100 text-slate-600",
-  completed: "bg-violet-50 text-violet-700",
+  active: "bg-emerald-50 text-emerald-700 border border-emerald-200/70",
+  filled: "bg-brand-light text-brand border border-brand/20",
+  closed: "bg-slate-100 text-slate-600 border border-slate-200",
+  completed: "bg-slate-100 text-slate-700 border border-slate-200",
 };
 
 export const JOB_TYPE_LABEL: Record<JobType, EmployerKey> = {

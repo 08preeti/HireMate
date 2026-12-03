@@ -25,13 +25,15 @@ import {
 import { useJobActions } from "./jobs/useJobActions";
 
 const BTN =
-  "h-10 px-4 rounded-lg text-[13.5px] font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center no-underline";
-const BTN_LIGHT = `${BTN} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
+  "h-9 px-3.5 rounded-lg text-[13px] font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center no-underline transition-colors";
+const BTN_LIGHT = `${BTN} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-      <h2 className="m-0 mb-3 text-[16px] font-bold text-slate-900">{title}</h2>
+      <h2 className="m-0 mb-3 text-[15px] font-semibold text-slate-900">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -40,9 +42,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Row({ label, value }: { label: string; value?: ReactNode }) {
   if (value === undefined || value === null || value === "") return null;
   return (
-    <div className="grid gap-0.5 sm:grid-cols-[170px_1fr] sm:gap-3 py-1.5 text-[14px]">
+    <div className="grid gap-0.5 sm:grid-cols-[160px_1fr] sm:gap-3 py-2 text-[13.5px] border-b border-slate-100 last:border-b-0">
       <dt className="text-slate-500">{label}</dt>
-      <dd className="m-0 min-w-0 break-words text-slate-900">{value}</dd>
+      <dd className="m-0 min-w-0 break-words text-slate-900 font-medium">
+        {value}
+      </dd>
     </div>
   );
 }
@@ -87,7 +91,7 @@ export default function EmployerJobDetails() {
   const back = (
     <Link
       href="/employer-jobs"
-      className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-blue-600 no-underline hover:text-blue-700"
+      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-brand no-underline hover:text-brand-dark w-fit"
     >
       <FiArrowLeft /> {tr("jd_back")}
     </Link>
@@ -172,16 +176,16 @@ export default function EmployerJobDetails() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="m-0 text-[22px] sm:text-[26px] font-extrabold text-[#0F1F4B] break-words">
+                <h1 className="m-0 text-[20px] sm:text-[22px] font-semibold text-slate-900 tracking-tight break-words">
                   {loc(job.jobTitle) || tr("untitled")}
                 </h1>
                 <span
-                  className={`rounded-md text-[12px] font-semibold px-2 py-0.5 ${STATUS_TONE[status]}`}
+                  className={`rounded-md text-[11.5px] font-medium px-2 py-0.5 ${STATUS_TONE[status]}`}
                 >
                   {tr(STATUS_LABEL[status])}
                 </span>
                 {job.isUrgent && status === "active" && (
-                  <span className="rounded-md bg-rose-50 text-rose-600 text-[12px] font-medium px-2 py-0.5">
+                  <span className="rounded-md bg-amber-50 text-amber-700 border border-amber-200/70 text-[11.5px] font-medium px-2 py-0.5">
                     {tr("tag_urgent")}
                   </span>
                 )}
@@ -261,17 +265,17 @@ export default function EmployerJobDetails() {
           </div>
 
           <div>
-            <h2 className="m-0 mb-2 text-[14px] font-bold text-slate-700">
+            <h2 className="m-0 mb-2 text-[13.5px] font-semibold text-slate-700">
               {tr("jd_vacancies")}
             </h2>
             <VacancyMeter stats={s} />
-            <dl className="m-0 mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <dl className="m-0 mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {vacancyTiles.map((t) => (
                 <div
                   key={t.label}
-                  className="rounded-lg bg-slate-50 px-3 py-2.5"
+                  className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2.5"
                 >
-                  <dd className="m-0 text-[22px] font-extrabold text-slate-900 leading-none">
+                  <dd className="m-0 text-[20px] font-semibold text-slate-900 leading-none tabular-nums">
                     {t.value}
                   </dd>
                   <dt className="mt-1 text-[12px] text-slate-500">
@@ -284,17 +288,17 @@ export default function EmployerJobDetails() {
         </div>
 
         <Section title={tr("jd_applications")}>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             {appTiles.map((t) => (
               <Link
                 key={t.label}
                 href={t.href}
-                className="rounded-lg border border-slate-200 px-3 py-2.5 no-underline hover:border-blue-400 hover:bg-blue-50/40"
+                className="rounded-lg border border-slate-200 px-3 py-2.5 no-underline hover:border-brand/40 hover:bg-brand-light/30 transition-colors"
               >
-                <span className="block text-[20px] font-extrabold text-slate-900 leading-none">
+                <span className="block text-[18px] font-semibold text-slate-900 leading-none tabular-nums">
                   {t.value}
                 </span>
-                <span className="mt-1 block text-[12px] text-slate-500">
+                <span className="mt-1 text-[12px] block text-slate-500">
                   {tr(t.label)}
                 </span>
               </Link>
@@ -302,7 +306,7 @@ export default function EmployerJobDetails() {
           </div>
           <Link
             href={link()}
-            className="mt-3 inline-block text-[13.5px] font-semibold text-blue-600 no-underline hover:text-blue-700"
+            className="mt-3 inline-block text-[13px] font-medium text-brand no-underline hover:text-brand-dark"
           >
             {tr("jm_apps")} ({s.total}) →
           </Link>
@@ -418,7 +422,7 @@ export default function EmployerJobDetails() {
                     </span>
                     <Link
                       href={`/applications?job=${job._id}&tab=${w.status === "completed" ? "completed" : w.status === "confirmed" ? "confirmed" : "active"}`}
-                      className="font-semibold text-blue-600 no-underline hover:text-blue-700"
+                      className="font-medium text-brand no-underline hover:text-brand-dark"
                     >
                       {tr("jm_view")}
                     </Link>
@@ -434,7 +438,7 @@ export default function EmployerJobDetails() {
 
   return (
     <EmployerShell>
-      <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-4 font-plain">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-4">
         {back}
         {notice && (
           <div

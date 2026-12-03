@@ -33,8 +33,8 @@ interface ApplicationDetailsProps {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="px-5 py-5 border-b border-slate-100 last:border-b-0">
-      <h3 className="m-0 mb-3 text-[12.5px] font-bold tracking-wider text-slate-500 uppercase">
+    <section className="px-5 py-4 border-b border-slate-100 last:border-b-0">
+      <h3 className="m-0 mb-3 text-[11.5px] font-semibold tracking-wider text-slate-500 uppercase">
         {title}
       </h3>
       {children}
@@ -45,8 +45,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <div className="text-[12.5px] text-slate-500">{label}</div>
-      <div className="text-[15px] font-semibold text-slate-900 break-words">
+      <div className="text-[12px] text-slate-500">{label}</div>
+      <div className="text-[14px] font-medium text-slate-900 break-words mt-0.5">
         {value || "—"}
       </div>
     </div>
@@ -91,14 +91,17 @@ export default function ApplicationDetails({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div onClick={onClose} className="absolute inset-0 bg-slate-900/50" />
+      <div
+        onClick={onClose}
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+      />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={tr("dt_title")}
         tabIndex={-1}
-        className="relative h-full w-full sm:w-[520px] bg-white shadow-2xl flex flex-col outline-none animate-slide-in"
+        className="relative h-full w-full sm:w-[500px] bg-white border-l border-slate-200 shadow-xl flex flex-col outline-none animate-slide-in"
       >
         <header className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200">
           <div className="min-w-0">

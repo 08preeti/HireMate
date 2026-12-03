@@ -59,7 +59,7 @@ export default function ApplicationStatusTracker({
             aria-current={here ? "step" : undefined}
           >
             <span
-              className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold ${done ? "bg-emerald-500 text-white" : here ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-400"}`}
+              className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-semibold ${done ? "bg-emerald-600 text-white" : here ? "bg-brand text-white" : "bg-slate-100 text-slate-400"}`}
             >
               {done ? <FiCheck /> : i + 1}
             </span>

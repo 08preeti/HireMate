@@ -32,7 +32,7 @@ export default function EmptyApplications({
       {variant === "none" && (
         <Link
           href="/post-job"
-          className="h-10 px-5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[14px] font-semibold no-underline flex items-center gap-2"
+          className="h-9 px-4 rounded-lg bg-brand hover:bg-brand-dark text-white text-[13px] font-medium no-underline flex items-center gap-2 transition-colors"
         >
           <FiPlus /> {tr("nav_postJob")}
         </Link>
@@ -41,7 +41,7 @@ export default function EmptyApplications({
         <button
           type="button"
           onClick={onClearFilters}
-          className="h-10 px-5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[14px] font-semibold cursor-pointer"
+          className="h-9 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-medium cursor-pointer transition-colors"
         >
           {tr("clearFilters")}
         </button>

@@ -121,12 +121,18 @@ export default function EmployerSidebar({ onNavigate }: EmployerSidebarProps) {
   const { pendingCount, stageCounts, unreadNotifications } = useEmployerData();
 
   const badges: Record<BadgeKey, { count: number; tone: string }> = {
-    pending: { count: pendingCount, tone: "bg-red-500" },
+    pending: {
+      count: pendingCount,
+      tone: "bg-red-50 text-red-700 border border-red-200/80",
+    },
     active: {
       count: stageCounts.active + stageCounts.confirmed,
-      tone: "bg-violet-500",
+      tone: "bg-emerald-50 text-emerald-700 border border-emerald-200/80",
     },
-    notifications: { count: unreadNotifications, tone: "bg-red-500" },
+    notifications: {
+      count: unreadNotifications,
+      tone: "bg-red-50 text-red-700 border border-red-200/80",
+    },
   };
 
   return (
@@ -146,13 +152,19 @@ export default function EmployerSidebar({ onNavigate }: EmployerSidebarProps) {
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold no-underline ${active ? "bg-blue-50 text-blue-600" : "text-slate-600 hover:bg-slate-50"}`}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] no-underline transition-colors ${
+                  active
+                    ? "bg-brand-light text-brand font-semibold"
+                    : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                }`}
               >
-                <Icon className="text-[18px] shrink-0" />
+                <Icon
+                  className={`text-[17px] shrink-0 ${active ? "text-brand" : "text-slate-400"}`}
+                />
                 <span className="truncate">{tr(item.label)}</span>
                 {badge && badge.count > 0 && (
                   <span
-                    className={`ml-auto text-[10px] font-bold rounded-full ${badge.tone} text-white px-1.5 py-0.5 min-w-[20px] text-center`}
+                    className={`ml-auto text-[11px] font-semibold rounded-full ${badge.tone} px-1.5 py-0.5 min-w-[20px] text-center leading-none`}
                   >
                     {badge.count > 99 ? "99+" : badge.count}
                   </span>

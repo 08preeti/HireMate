@@ -75,15 +75,15 @@ export default function EmployerTopNav({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#0B1228] text-white border-b border-white/10">
-      <div className="h-16 px-4 lg:px-8 flex items-center gap-3 lg:gap-6">
+    <header className="sticky top-0 z-40 bg-white text-slate-900 border-b border-slate-200">
+      <div className="h-16 px-4 lg:px-6 flex items-center gap-3 lg:gap-4">
         {onMenuClick && (
           <button
             type="button"
             onClick={onMenuClick}
             aria-label={L("Open menu", "मेनू खोलें", "मेनू उघडा")}
             aria-expanded={menuOpen}
-            className="lg:hidden -ml-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[20px] text-white hover:bg-white/10"
+            className="lg:hidden -ml-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[20px] text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
           >
             <FiMenu />
           </button>
@@ -94,10 +94,10 @@ export default function EmployerTopNav({
           href="/employer-dashboard"
           className="flex items-center gap-2.5 no-underline shrink-0"
         >
-          <span className="bg-red-600 text-white font-extrabold text-[13px] rounded-lg w-9 h-9 flex items-center justify-center">
+          <span className="bg-brand text-white font-bold text-[12px] rounded-lg w-8 h-8 flex items-center justify-center tracking-tight">
             HM
           </span>
-          <span className="text-[20px] font-extrabold text-white leading-none tracking-tight">
+          <span className="text-[18px] font-bold text-slate-900 leading-none tracking-tight">
             HireMate
           </span>
         </Link>
@@ -111,18 +111,18 @@ export default function EmployerTopNav({
               setLangMenu((v) => !v);
               setMenu(false);
             }}
-            className="flex items-center gap-1.5 h-9 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 text-[13px] font-semibold text-slate-100 cursor-pointer"
+            className="flex items-center gap-1.5 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 text-[13px] font-medium text-slate-700 cursor-pointer transition-colors"
             aria-haspopup="menu"
             aria-expanded={langMenu}
             aria-label={L("Change language", "भाषा बदलें", "भाषा बदला")}
           >
-            <FiGlobe className="text-[15px]" /> {currentLang.short}{" "}
-            <FiChevronDown className="text-slate-400" />
+            <FiGlobe className="text-[14px] text-slate-500" /> {currentLang.short}{" "}
+            <FiChevronDown className="text-slate-400 text-[14px]" />
           </button>
           {langMenu && (
             <div
               role="menu"
-              className="absolute right-0 top-[calc(100%+10px)] w-40 rounded-xl bg-white text-slate-800 border border-slate-200 shadow-[0_12px_32px_rgba(15,23,42,.25)] p-1.5"
+              className="absolute right-0 top-[calc(100%+8px)] w-40 rounded-xl bg-white text-slate-800 border border-slate-200 shadow-lg p-1.5"
             >
               {LANGUAGES.map((l) => (
                 <button
@@ -133,10 +133,10 @@ export default function EmployerTopNav({
                     setLanguage(l.code);
                     setLangMenu(false);
                   }}
-                  className={`w-full flex items-center justify-between rounded-lg px-3 py-2 text-[13.5px] font-semibold cursor-pointer ${language === l.code ? "bg-blue-50 text-blue-600" : "text-slate-700 hover:bg-slate-50"}`}
+                  className={`w-full flex items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium cursor-pointer transition-colors ${language === l.code ? "bg-brand-light text-brand font-semibold" : "text-slate-700 hover:bg-slate-50"}`}
                 >
                   {l.label}
-                  {language === l.code && <FiCheck />}
+                  {language === l.code && <FiCheck className="text-[14px]" />}
                 </button>
               ))}
             </div>
@@ -145,44 +145,47 @@ export default function EmployerTopNav({
 
         <NotificationBell
           role="employer"
+          tone="light"
           onUnreadChange={setUnreadNotifications}
         />
 
         {/* Account */}
         <div
           ref={menuRef}
-          className="relative shrink-0 sm:border-l sm:border-white/10 sm:pl-4"
+          className="relative shrink-0 sm:border-l sm:border-slate-200 sm:pl-3.5"
         >
           <button
             onClick={() => {
               setMenu((v) => !v);
               setLangMenu(false);
             }}
-            className="flex items-center gap-2.5 cursor-pointer"
+            className="flex items-center gap-2.5 rounded-lg py-1 px-1.5 hover:bg-slate-50 cursor-pointer transition-colors"
             aria-haspopup="menu"
             aria-expanded={menu}
           >
-            <span className="w-9 h-9 rounded-full bg-blue-600 text-white text-[12px] font-bold flex items-center justify-center">
+            <span className="w-8 h-8 rounded-full bg-brand-light text-brand border border-brand/20 text-[12px] font-semibold flex items-center justify-center">
               {initials}
             </span>
             <span className="hidden md:block text-left leading-tight">
-              <span className="block text-[13px] font-bold max-w-[150px] truncate">
+              <span className="block text-[13px] font-semibold text-slate-900 max-w-[150px] truncate">
                 {company}
               </span>
-              <span className="block text-[11px] text-slate-400 max-w-[150px] truncate">
+              <span className="block text-[11px] text-slate-500 max-w-[150px] truncate">
                 {employer?.email ||
                   L("Employer account", "नियोक्ता खाता", "नियोक्ता खाते")}
               </span>
             </span>
-            <FiChevronDown className="hidden md:block text-slate-400" />
+            <FiChevronDown className="hidden md:block text-slate-400 text-[14px]" />
           </button>
           {menu && (
             <div
               role="menu"
-              className="absolute right-0 top-[calc(100%+10px)] w-52 rounded-xl bg-white text-slate-800 border border-slate-200 shadow-[0_12px_32px_rgba(15,23,42,.25)] p-1.5"
+              className="absolute right-0 top-[calc(100%+8px)] w-56 rounded-xl bg-white text-slate-800 border border-slate-200 shadow-lg p-1.5"
             >
               <div className="px-3 py-2 border-b border-slate-100 mb-1">
-                <div className="text-[13px] font-bold truncate">{company}</div>
+                <div className="text-[13px] font-semibold text-slate-900 truncate">
+                  {company}
+                </div>
                 <div className="text-[11.5px] text-slate-500 truncate">
                   {employer?.email ||
                     L("Employer account", "नियोक्ता खाता", "नियोक्ता खाते")}
@@ -191,9 +194,9 @@ export default function EmployerTopNav({
               <button
                 onClick={handleLogout}
                 role="menuitem"
-                className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-red-600 hover:bg-red-50 cursor-pointer transition-colors"
               >
-                <FiLogOut /> {L("Logout", "लॉगआउट", "लॉगआउट")}
+                <FiLogOut className="text-[14px]" /> {L("Logout", "लॉगआउट", "लॉगआउट")}
               </button>
             </div>
           )}

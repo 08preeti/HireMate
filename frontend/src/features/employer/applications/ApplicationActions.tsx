@@ -43,7 +43,7 @@ export default function ApplicationActions({
           type="button"
           onClick={() => onDecide("accepted")}
           disabled={busy}
-          className="flex-1 h-10 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[13.5px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+          className="flex-1 h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[13px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
           <FiCheck /> {tr("acceptBtn")}
         </button>
@@ -51,7 +51,7 @@ export default function ApplicationActions({
           type="button"
           onClick={() => onDecide("declined")}
           disabled={busy}
-          className="flex-1 h-10 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-700 text-[13.5px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+          className="flex-1 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-[13px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
           <FiX /> {tr("declineBtn")}
         </button>
@@ -60,7 +60,7 @@ export default function ApplicationActions({
   }
 
   const errorLine = error ? (
-    <p role="alert" className="m-0 text-[13.5px] font-medium text-rose-600">
+    <p role="alert" className="m-0 text-[13px] font-medium text-rose-600">
       {error}
     </p>
   ) : null;
@@ -69,20 +69,20 @@ export default function ApplicationActions({
     return (
       <div className="flex flex-col gap-3">
         <div>
-          <h4 className="m-0 text-[16px] font-bold text-slate-900">
+          <h4 className="m-0 text-[15px] font-semibold text-slate-900">
             {tr("decideTitle")}
           </h4>
-          <p className="m-0 mt-0.5 text-[13.5px] text-slate-500">
+          <p className="m-0 mt-0.5 text-[13px] text-slate-500">
             {tr("decideSub")}
           </p>
         </div>
         {errorLine}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-2.5">
           <button
             type="button"
             onClick={() => onDecide("accepted")}
             disabled={busy}
-            className="flex-1 h-12 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[14.5px] font-semibold cursor-pointer"
+            className="flex-1 h-10 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[13.5px] font-medium cursor-pointer transition-colors"
           >
             {tr("acceptBtn")}
           </button>
@@ -90,7 +90,7 @@ export default function ApplicationActions({
             type="button"
             onClick={() => onDecide("declined")}
             disabled={busy}
-            className="flex-1 h-12 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-700 text-[14.5px] font-semibold cursor-pointer"
+            className="flex-1 h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-[13.5px] font-medium cursor-pointer transition-colors"
           >
             {tr("declineBtn")}
           </button>
@@ -158,14 +158,14 @@ export default function ApplicationActions({
                 setReason("");
               }}
               disabled={busy}
-              className="h-10 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-[13.5px] font-semibold cursor-pointer"
+              className="h-9 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-[13px] font-medium cursor-pointer transition-colors"
             >
               {tr("cancelYes")}
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="h-10 px-4 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[13.5px] font-semibold cursor-pointer"
+              className="h-9 px-3.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[13px] font-medium cursor-pointer transition-colors"
             >
               {tr("cancelKeep")}
             </button>
@@ -176,7 +176,7 @@ export default function ApplicationActions({
           type="button"
           onClick={() => setConfirming(true)}
           disabled={busy}
-          className="self-start h-10 px-4 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-60 text-[13.5px] font-semibold cursor-pointer"
+          className="self-start h-9 px-3.5 rounded-lg border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 disabled:opacity-60 text-[13px] font-medium cursor-pointer transition-colors"
         >
           {tr("cancelBtn")}
         </button>
@@ -188,7 +188,7 @@ export default function ApplicationActions({
     <div className="flex flex-col gap-5">
       {errorLine}
       {stage === "offers" ? (
-        <p className="m-0 text-[14px] text-slate-600">{tr("note_offer")}</p>
+        <p className="m-0 text-[13.5px] text-slate-600">{tr("note_offer")}</p>
       ) : application.status === "completed" || application.rating ? (
         <RatingPanel
           key={application._id}
@@ -198,9 +198,9 @@ export default function ApplicationActions({
       ) : (
         <Link
           href="/employer-active-work"
-          className="text-[14px] font-semibold text-blue-600 no-underline hover:text-blue-700"
+          className="text-[13.5px] font-medium text-brand no-underline hover:text-brand-dark"
         >
-          {tr("aw_trackLink")}
+          {tr("aw_trackLink")} →
         </Link>
       )}
       {cancelBlock}

@@ -18,7 +18,7 @@ interface ApplicantProfileProps {
 }
 
 const chip =
-  "rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-[13.5px] px-3 py-1.5";
+  "rounded-md border border-slate-200 bg-slate-50 text-slate-600 text-[12.5px] px-2.5 py-1";
 
 export default function ApplicantProfile({
   application: a,
@@ -36,20 +36,20 @@ export default function ApplicantProfile({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-3.5">
         <WorkerAvatar name={nameOf(a)} size="lg" />
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="m-0 text-[22px] font-extrabold leading-tight text-slate-900">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="m-0 text-[18px] font-semibold leading-tight text-slate-900">
               {nameOf(a)}
             </h3>
             {worker?.backgroundVerified && (
-              <span className="rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 text-[12.5px] font-medium px-2 py-0.5">
+              <span className="rounded-md border border-emerald-200 bg-emerald-50 text-emerald-700 text-[11.5px] font-medium px-2 py-0.5">
                 {tr("verified")}
               </span>
             )}
           </div>
-          <p className="m-0 mt-1 text-[14px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="m-0 mt-1 text-[13px] text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="inline-flex items-center gap-1">
               <FiStar className="text-amber-400" />
               {rating ? rating.toFixed(1) : tr("isNew")}
@@ -66,12 +66,12 @@ export default function ApplicantProfile({
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-[12.5px] text-slate-500">
+          <div className="text-[12px] text-slate-500">
             {tr("workerContact")}
           </div>
-          <div className="text-[18px] font-bold text-slate-900">
+          <div className="text-[16px] font-semibold text-slate-900 mt-0.5">
             {phone
               ? displayPhone(phone)
               : contactHidden
@@ -83,7 +83,7 @@ export default function ApplicantProfile({
           <div className="flex gap-2">
             <a
               href={`tel:${phone}`}
-              className="h-10 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[14px] font-medium text-slate-800 no-underline flex items-center gap-2"
+              className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[13px] font-medium text-slate-700 no-underline flex items-center gap-1.5 transition-colors"
             >
               <FiPhone /> {tr("callNow")}
             </a>
@@ -91,7 +91,7 @@ export default function ApplicantProfile({
               href={waLink(phone)}
               target="_blank"
               rel="noreferrer"
-              className="h-10 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[14px] font-medium no-underline flex items-center"
+              className="h-9 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-medium no-underline flex items-center transition-colors"
             >
               {tr("whatsapp")}
             </a>
