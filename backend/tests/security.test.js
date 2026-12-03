@@ -220,6 +220,24 @@ test("security headers are set on every response", () => {
   assert.equal(res.headers["X-Frame-Options"], "DENY");
 });
 
+test("tts stream sets cross-origin CORP header for cross-site frontends", async () => {
+  const { streamAudio } = await import("../src/controllers/assistantController.js");
+  const headers = {};
+  let code = 200;
+  let body;
+  const res = {
+    setHeader: (k, v) => (headers[k] = v),
+    status: (c) => ((code = c), res),
+    json: (b) => ((body = b), res),
+    send: (b) => ((body = b), res),
+  };
+  await streamAudio({ query: {} }, res, () => {});
+  assert.equal(code, 400);
+  assert.equal(headers["Cross-Origin-Resource-Policy"], "cross-origin");
+  assert.equal(headers["Access-Control-Allow-Origin"], "*");
+  assert.ok(body?.message);
+});
+
 import { fileURLToPath } from "url";
 const projectDir = fileURLToPath(new URL("..", import.meta.url));
 
