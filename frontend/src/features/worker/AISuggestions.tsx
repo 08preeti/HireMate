@@ -350,6 +350,7 @@ function dailyEquivalent(salary: AiSuggestion["salary"]): number | null {
       ? salary
       : parseInt(String(salary).replace(/[^\d]/g, ""), 10);
   if (!n || Number.isNaN(n)) return null;
+  return n >= 5000 ? n / 26 : n; // 5000+ is treated as a monthly figure
 }
 
 function formatPay(salary: AiSuggestion["salary"]): string {

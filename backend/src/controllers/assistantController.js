@@ -247,10 +247,11 @@ export async function textToSpeech(req, res, next) {
 export async function streamAudio(req, res, next) {
   try {
     const { id, url } = req.query;
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
 
     if (id) {
       const buffer = getAudioBuffer(id);
-      res.setHeader("Access-Control-Allow-Origin", "*");
       if (buffer) {
         res.setHeader("Content-Type", "audio/mpeg");
         res.setHeader("Content-Length", buffer.length);
@@ -264,7 +265,6 @@ export async function streamAudio(req, res, next) {
 
     if (url) {
       const remoteRes = await fetchAudioStream(url);
-      res.setHeader("Access-Control-Allow-Origin", "*");
       if (!remoteRes.ok) {
         return res.status(remoteRes.status).send("Failed to stream audio");
       }
