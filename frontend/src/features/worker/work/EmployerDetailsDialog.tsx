@@ -33,7 +33,7 @@ export default function EmployerDetailsDialog({
         aria-modal="true"
         aria-labelledby="employer-dialog-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[420px] rounded-t-2xl bg-white p-6 shadow-[0_20px_50px_rgba(11,27,61,0.3)] sm:rounded-2xl"
+        className="w-full max-w-[420px] rounded-t-2xl bg-white p-6 shadow-[0_8px_30px_rgba(11,27,61,0.12)] sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">

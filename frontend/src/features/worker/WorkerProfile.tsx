@@ -351,7 +351,7 @@ export default function WorkerProfile() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={photo} alt={L("Your profile photo", "आपकी प्रोफ़ाइल फोटो", "तुमचा प्रोफाइल फोटो")} className="h-24 w-24 rounded-full border-2 border-[#e6ecf5] object-cover" />
           ) : (
-            <span className="flex h-24 w-24 items-center justify-center rounded-full bg-[#fbbf24] text-[34px] font-bold text-[#3b2a00]">{initial}</span>
+            <span className="flex h-24 w-24 items-center justify-center rounded-full bg-[#eaf2ff] text-[30px] font-semibold text-[#1a4fc4]">{initial}</span>
           )}
           <div>
             <input ref={photoRef} type="file" accept="image/*" className="hidden" onChange={onPhoto} />
@@ -503,7 +503,7 @@ export default function WorkerProfile() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={photo} alt="" className="h-16 w-16 rounded-full object-cover" />
               ) : (
-                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#fbbf24] text-[24px] font-bold text-[#3b2a00]">{initial}</span>
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#eaf2ff] text-[22px] font-semibold text-[#1a4fc4]">{initial}</span>
               )}
               <div>
                 <div className="text-[18px] font-bold text-[#0b1b3d]">{worker.name}</div>

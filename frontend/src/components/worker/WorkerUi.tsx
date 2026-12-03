@@ -6,7 +6,7 @@ import { FiAlertCircle, FiInbox } from "react-icons/fi";
 import { useL } from "@/hooks/useL";
 
 export const CARD =
-  "rounded-2xl border border-[#e6ecf5] bg-white shadow-[0_2px_10px_rgba(20,50,110,0.05)]";
+  "rounded-xl border border-[#e6ecf5] bg-white";
 
 export function PageHeader({
   title,
@@ -20,11 +20,11 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="m-0 text-[26px] font-bold tracking-tight text-[#0b1b3d] sm:text-[30px]">
+        <h1 className="m-0 text-[22px] font-semibold tracking-tight text-[#0b1b3d] sm:text-[26px]">
           {title}
         </h1>
         {subtitle && (
-          <p className="mb-0 mt-2 text-[15px] text-[#5b6a88]">{subtitle}</p>
+          <p className="mb-0 mt-1.5 text-[14px] text-[#5b6a88]">{subtitle}</p>
         )}
       </div>
       {action}
@@ -79,7 +79,7 @@ export function ErrorPanel({
         <button
           type="button"
           onClick={onRetry}
-          className="cursor-pointer rounded-lg bg-[#1f6bff] px-5 py-2.5 text-[14px] font-semibold text-white hover:bg-[#1859d6]"
+          className="cursor-pointer rounded-lg bg-[#1f6bff] px-5 py-2.5 text-[14px] font-medium text-white hover:bg-[#1859d6]"
         >
           {L("Try again", "फिर कोशिश करें", "पुन्हा प्रयत्न करा")}
         </button>
@@ -100,7 +100,7 @@ export function EmptyPanel({
   actionLabel?: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#cfd8e8] bg-white p-10 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[#d6deec] bg-white p-10 text-center">
       <FiInbox size={30} className="text-[#8a96ae]" aria-hidden="true" />
       <p className="m-0 text-[15.5px] font-semibold text-[#0b1b3d]">
         {message}
@@ -132,7 +132,7 @@ export function SectionCard({
   return (
     <section className={`${CARD} p-5 sm:p-6`}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="m-0 text-[18px] font-bold text-[#0b1b3d]">{title}</h2>
+        <h2 className="m-0 text-[16px] font-semibold text-[#0b1b3d]">{title}</h2>
         {href && linkLabel && (
           <Link
             href={href}
