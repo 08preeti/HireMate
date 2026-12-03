@@ -205,7 +205,7 @@ function ApplicationsContent() {
     );
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5 font-plain">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
       <ApplicationsHeader
         total={applications.length}
         activeNow={activeNow}
@@ -262,7 +262,7 @@ export default function ApplicationsPage() {
     <EmployerShell>
       <Suspense
         fallback={
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6">
             <LoadingApplications />
           </div>
         }

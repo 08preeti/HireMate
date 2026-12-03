@@ -245,7 +245,7 @@ export default function WorkerSpotlight({
           ref={panelRef}
           role="dialog"
           aria-modal="true"
-          className="pointer-events-auto w-full max-w-[400px] rounded-2xl bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,.35)] transition-[transform,opacity] duration-300 ease-out"
+          className="pointer-events-auto w-full max-w-[400px] rounded-xl border border-slate-200 bg-white p-6 shadow-xl transition-[transform,opacity] duration-300 ease-out"
           style={{
             transformOrigin: `${origin.x}px ${origin.y}px`,
             transform: shown ? "scale(1)" : "scale(.55)",

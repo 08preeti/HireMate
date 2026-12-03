@@ -16,25 +16,25 @@ const CARDS: {
   {
     key: "stat_new",
     icon: <FiUserPlus />,
-    tone: "bg-blue-50 text-blue-600",
+    tone: "bg-brand-light text-brand",
     value: (c) => c.new,
   },
   {
     key: "stat_offers",
     icon: <FiSend />,
-    tone: "bg-sky-50 text-sky-600",
+    tone: "bg-sky-50 text-sky-700",
     value: (c) => c.offers,
   },
   {
     key: "stat_working",
     icon: <FiUsers />,
-    tone: "bg-emerald-50 text-emerald-600",
+    tone: "bg-emerald-50 text-emerald-700",
     value: (c) => c.confirmed + c.active,
   },
   {
     key: "stat_completed",
     icon: <FiCheckCircle />,
-    tone: "bg-amber-50 text-amber-600",
+    tone: "bg-amber-50 text-amber-700",
     value: (c) => c.completed,
   },
 ];
@@ -49,15 +49,15 @@ export default function ApplicationStats({ counts }: ApplicationStatsProps) {
           className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 flex items-center gap-3"
         >
           <span
-            className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center text-[18px] ${card.tone}`}
+            className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center text-[16px] ${card.tone}`}
           >
             {card.icon}
           </span>
           <div className="min-w-0">
-            <div className="text-[22px] font-extrabold leading-none text-slate-900">
+            <div className="text-[20px] font-semibold leading-none text-slate-900 tabular-nums">
               {card.value(counts)}
             </div>
-            <div className="mt-1 text-[12.5px] text-slate-500 truncate">
+            <div className="mt-1 text-[12px] text-slate-500 truncate">
               {tr(card.key)}
             </div>
           </div>

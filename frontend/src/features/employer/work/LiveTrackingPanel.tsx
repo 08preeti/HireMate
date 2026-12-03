@@ -186,7 +186,7 @@ export default function LiveTrackingPanel({ apps, initialId, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-stretch justify-center bg-slate-900/50 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-stretch justify-center bg-slate-900/40 backdrop-blur-[1px] sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -194,17 +194,17 @@ export default function LiveTrackingPanel({ apps, initialId, onClose }: Props) {
         aria-modal="true"
         aria-label={tr("lt_title")}
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-[1100px] flex-col overflow-hidden bg-white shadow-2xl sm:h-[90vh] sm:rounded-2xl"
+        className="flex h-full w-full max-w-[1100px] flex-col overflow-hidden bg-white border border-slate-200 shadow-xl sm:h-[90vh] sm:rounded-xl"
       >
         <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5">
-          <h2 className="m-0 text-[18px] font-extrabold text-[#0F1F4B]">
+          <h2 className="m-0 text-[16px] font-semibold text-slate-900">
             {tr("lt_title")}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={tr("lt_close")}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors"
           >
             <FiX />
           </button>
@@ -215,7 +215,7 @@ export default function LiveTrackingPanel({ apps, initialId, onClose }: Props) {
             aria-label={tr("lt_workers")}
             className="flex shrink-0 gap-2 overflow-x-auto border-b border-slate-200 p-3 md:w-[250px] md:flex-col md:overflow-y-auto md:border-b-0 md:border-r"
           >
-            <div className="hidden px-1 text-[12px] font-bold uppercase tracking-wider text-slate-500 md:block">
+            <div className="hidden px-1 text-[11.5px] font-semibold uppercase tracking-wider text-slate-500 md:block">
               {tr("lt_workers")}
             </div>
             {apps.map((a) => (
@@ -224,7 +224,7 @@ export default function LiveTrackingPanel({ apps, initialId, onClose }: Props) {
                 type="button"
                 aria-current={a._id === selectedId}
                 onClick={() => setSelectedId(a._id)}
-                className={`flex min-w-[170px] cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left md:min-w-0 ${a._id === selectedId ? "border-blue-500 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
+                className={`flex min-w-[170px] cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors md:min-w-0 ${a._id === selectedId ? "border-brand bg-brand-light/70" : "border-slate-200 bg-white hover:bg-slate-50"}`}
               >
                 <span
                   className={`h-2.5 w-2.5 shrink-0 rounded-full ${a.locationConsent ? "bg-emerald-500" : "bg-slate-300"}`}
