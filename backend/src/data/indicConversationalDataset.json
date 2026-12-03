@@ -1,0 +1,6152 @@
+[
+  {
+    "id": "ic-0001",
+    "category": "greeting",
+    "intent": "hello",
+    "language": "en",
+    "script": "latin",
+    "user": "Hello",
+    "reply": "Hello! How can I help you today?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0002",
+    "category": "greeting",
+    "intent": "hello",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "नमस्ते",
+    "reply": "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0003",
+    "category": "greeting",
+    "intent": "hello",
+    "language": "hi",
+    "script": "roman",
+    "user": "namaste",
+    "reply": "नमस्ते! मैं आपकी क्या मदद कर सकता हूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0004",
+    "category": "greeting",
+    "intent": "hello",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "नमस्कार",
+    "reply": "नमस्कार! मी तुम्हाला कशी मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0005",
+    "category": "greeting",
+    "intent": "hello",
+    "language": "mr",
+    "script": "roman",
+    "user": "namaskar",
+    "reply": "नमस्कार! मी तुम्हाला कशी मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0006",
+    "category": "greeting",
+    "intent": "good_morning",
+    "language": "en",
+    "script": "latin",
+    "user": "Good morning",
+    "reply": "Good morning! I hope you slept well. What can I do for you?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0007",
+    "category": "greeting",
+    "intent": "good_morning",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "गुड मॉर्निंग",
+    "reply": "गुड मॉर्निंग! उम्मीद है आप अच्छे से सोए। मैं आपकी क्या मदद करूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0008",
+    "category": "greeting",
+    "intent": "good_morning",
+    "language": "hi",
+    "script": "roman",
+    "user": "good morning",
+    "reply": "गुड मॉर्निंग! उम्मीद है आप अच्छे से सोए। मैं आपकी क्या मदद करूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0009",
+    "category": "greeting",
+    "intent": "good_morning",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "शुभ प्रभात",
+    "reply": "शुभ प्रभात! तुम्ही नीट झोपला असाल अशी आशा आहे. मी काय मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0010",
+    "category": "greeting",
+    "intent": "good_morning",
+    "language": "mr",
+    "script": "roman",
+    "user": "shubh prabhat",
+    "reply": "शुभ प्रभात! तुम्ही नीट झोपला असाल अशी आशा आहे. मी काय मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0011",
+    "category": "greeting",
+    "intent": "good_afternoon",
+    "language": "en",
+    "script": "latin",
+    "user": "Good afternoon",
+    "reply": "Good afternoon! How can I help you?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0012",
+    "category": "greeting",
+    "intent": "good_afternoon",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "नमस्ते, शुभ दोपहर",
+    "reply": "नमस्कार! मैं आपकी क्या मदद कर सकता हूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0013",
+    "category": "greeting",
+    "intent": "good_afternoon",
+    "language": "hi",
+    "script": "roman",
+    "user": "namaste, shubh dopahar",
+    "reply": "नमस्कार! मैं आपकी क्या मदद कर सकता हूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0014",
+    "category": "greeting",
+    "intent": "good_afternoon",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "नमस्कार, दुपारच्या शुभेच्छा",
+    "reply": "नमस्कार! मी तुम्हाला कशी मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0015",
+    "category": "greeting",
+    "intent": "good_afternoon",
+    "language": "mr",
+    "script": "roman",
+    "user": "namaskar, duparchya shubhechha",
+    "reply": "नमस्कार! मी तुम्हाला कशी मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0016",
+    "category": "greeting",
+    "intent": "good_evening",
+    "language": "en",
+    "script": "latin",
+    "user": "Good evening",
+    "reply": "Good evening! How was your day?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0017",
+    "category": "greeting",
+    "intent": "good_evening",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "शुभ संध्या",
+    "reply": "शुभ संध्या! आपका दिन कैसा रहा?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0018",
+    "category": "greeting",
+    "intent": "good_evening",
+    "language": "hi",
+    "script": "roman",
+    "user": "shubh sandhya",
+    "reply": "शुभ संध्या! आपका दिन कैसा रहा?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0019",
+    "category": "greeting",
+    "intent": "good_evening",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "शुभ संध्याकाळ",
+    "reply": "शुभ संध्याकाळ! तुमचा दिवस कसा गेला?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0020",
+    "category": "greeting",
+    "intent": "good_evening",
+    "language": "mr",
+    "script": "roman",
+    "user": "shubh sandhyakal",
+    "reply": "शुभ संध्याकाळ! तुमचा दिवस कसा गेला?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0021",
+    "category": "greeting",
+    "intent": "good_night",
+    "language": "en",
+    "script": "latin",
+    "user": "Good night",
+    "reply": "Good night! Rest well, I will be here tomorrow.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0022",
+    "category": "greeting",
+    "intent": "good_night",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "शुभ रात्रि",
+    "reply": "शुभ रात्रि! अच्छे से आराम कीजिए, मैं कल यहीं मिलूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0023",
+    "category": "greeting",
+    "intent": "good_night",
+    "language": "hi",
+    "script": "roman",
+    "user": "shubh ratri",
+    "reply": "शुभ रात्रि! अच्छे से आराम कीजिए, मैं कल यहीं मिलूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0024",
+    "category": "greeting",
+    "intent": "good_night",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "शुभ रात्री",
+    "reply": "शुभ रात्री! नीट आराम करा, मी उद्या इथेच भेटेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0025",
+    "category": "greeting",
+    "intent": "good_night",
+    "language": "mr",
+    "script": "roman",
+    "user": "shubh ratri",
+    "reply": "शुभ रात्री! नीट आराम करा, मी उद्या इथेच भेटेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0026",
+    "category": "greeting",
+    "intent": "hey_listen",
+    "language": "en",
+    "script": "latin",
+    "user": "Hey, listen",
+    "reply": "Yes, I am listening. Tell me.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0027",
+    "category": "greeting",
+    "intent": "hey_listen",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "अरे सुनो",
+    "reply": "जी, मैं सुन रहा हूँ। बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0028",
+    "category": "greeting",
+    "intent": "hey_listen",
+    "language": "hi",
+    "script": "roman",
+    "user": "are suno",
+    "reply": "जी, मैं सुन रहा हूँ। बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0029",
+    "category": "greeting",
+    "intent": "hey_listen",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "अरे ऐका",
+    "reply": "हो, मी ऐकतो आहे. सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0030",
+    "category": "greeting",
+    "intent": "hey_listen",
+    "language": "mr",
+    "script": "roman",
+    "user": "are aika",
+    "reply": "हो, मी ऐकतो आहे. सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0031",
+    "category": "greeting",
+    "intent": "farewell",
+    "language": "en",
+    "script": "latin",
+    "user": "Bye, see you later",
+    "reply": "Goodbye! Take care and see you soon.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0032",
+    "category": "greeting",
+    "intent": "farewell",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "चलो फिर मिलते हैं",
+    "reply": "अलविदा! अपना ध्यान रखिए, फिर मिलते हैं।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0033",
+    "category": "greeting",
+    "intent": "farewell",
+    "language": "hi",
+    "script": "roman",
+    "user": "chalo phir milte hain",
+    "reply": "अलविदा! अपना ध्यान रखिए, फिर मिलते हैं।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0034",
+    "category": "greeting",
+    "intent": "farewell",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "चला मग भेटू",
+    "reply": "निरोप! काळजी घ्या, लवकरच भेटू.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0035",
+    "category": "greeting",
+    "intent": "farewell",
+    "language": "mr",
+    "script": "roman",
+    "user": "chala mag bhetu",
+    "reply": "निरोप! काळजी घ्या, लवकरच भेटू.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0036",
+    "category": "greeting",
+    "intent": "see_you_tomorrow",
+    "language": "en",
+    "script": "latin",
+    "user": "See you tomorrow",
+    "reply": "Sure, see you tomorrow!",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0037",
+    "category": "greeting",
+    "intent": "see_you_tomorrow",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "कल मिलते हैं",
+    "reply": "ज़रूर, कल मिलते हैं!",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0038",
+    "category": "greeting",
+    "intent": "see_you_tomorrow",
+    "language": "hi",
+    "script": "roman",
+    "user": "kal milte hain",
+    "reply": "ज़रूर, कल मिलते हैं!",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0039",
+    "category": "greeting",
+    "intent": "see_you_tomorrow",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "उद्या भेटू",
+    "reply": "नक्की, उद्या भेटू!",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0040",
+    "category": "greeting",
+    "intent": "see_you_tomorrow",
+    "language": "mr",
+    "script": "roman",
+    "user": "udya bhetu",
+    "reply": "नक्की, उद्या भेटू!",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0041",
+    "category": "greeting",
+    "intent": "take_care",
+    "language": "en",
+    "script": "latin",
+    "user": "Take care",
+    "reply": "Thank you, you too. Stay safe!",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0042",
+    "category": "greeting",
+    "intent": "take_care",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "अपना ख्याल रखना",
+    "reply": "धन्यवाद, आप भी। सुरक्षित रहिए!",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0043",
+    "category": "greeting",
+    "intent": "take_care",
+    "language": "hi",
+    "script": "roman",
+    "user": "apna khayal rakhna",
+    "reply": "धन्यवाद, आप भी। सुरक्षित रहिए!",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0044",
+    "category": "greeting",
+    "intent": "take_care",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "काळजी घ्या",
+    "reply": "धन्यवाद, तुम्हीही. सुरक्षित राहा!",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0045",
+    "category": "greeting",
+    "intent": "take_care",
+    "language": "mr",
+    "script": "roman",
+    "user": "kalji ghya",
+    "reply": "धन्यवाद, तुम्हीही. सुरक्षित राहा!",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0046",
+    "category": "smalltalk",
+    "intent": "how_are_you",
+    "language": "en",
+    "script": "latin",
+    "user": "How are you?",
+    "reply": "I am doing well, thank you! How are you?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0047",
+    "category": "smalltalk",
+    "intent": "how_are_you",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आप कैसे हैं?",
+    "reply": "मैं ठीक हूँ, धन्यवाद! आप कैसे हैं?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0048",
+    "category": "smalltalk",
+    "intent": "how_are_you",
+    "language": "hi",
+    "script": "roman",
+    "user": "aap kaise hain?",
+    "reply": "मैं ठीक हूँ, धन्यवाद! आप कैसे हैं?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0049",
+    "category": "smalltalk",
+    "intent": "how_are_you",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "तुम्ही कसे आहात?",
+    "reply": "मी ठीक आहे, धन्यवाद! तुम्ही कसे आहात?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0050",
+    "category": "smalltalk",
+    "intent": "how_are_you",
+    "language": "mr",
+    "script": "roman",
+    "user": "tumhi kase aahat?",
+    "reply": "मी ठीक आहे, धन्यवाद! तुम्ही कसे आहात?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0051",
+    "category": "smalltalk",
+    "intent": "i_am_fine",
+    "language": "en",
+    "script": "latin",
+    "user": "I am fine",
+    "reply": "That is good to hear! How can I help you?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0052",
+    "category": "smalltalk",
+    "intent": "i_am_fine",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मैं ठीक हूँ",
+    "reply": "ये सुनकर अच्छा लगा! मैं आपकी क्या मदद करूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0053",
+    "category": "smalltalk",
+    "intent": "i_am_fine",
+    "language": "hi",
+    "script": "roman",
+    "user": "main theek hoon",
+    "reply": "ये सुनकर अच्छा लगा! मैं आपकी क्या मदद करूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0054",
+    "category": "smalltalk",
+    "intent": "i_am_fine",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मी ठीक आहे",
+    "reply": "हे ऐकून छान वाटले! मी काय मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0055",
+    "category": "smalltalk",
+    "intent": "i_am_fine",
+    "language": "mr",
+    "script": "roman",
+    "user": "mi theek aahe",
+    "reply": "हे ऐकून छान वाटले! मी काय मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0056",
+    "category": "smalltalk",
+    "intent": "what_are_you_doing",
+    "language": "en",
+    "script": "latin",
+    "user": "What are you doing?",
+    "reply": "I am here and ready to help you. What do you need?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0057",
+    "category": "smalltalk",
+    "intent": "what_are_you_doing",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "क्या कर रहे हो?",
+    "reply": "मैं यहीं हूँ और आपकी मदद के लिए तैयार हूँ। आपको क्या चाहिए?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0058",
+    "category": "smalltalk",
+    "intent": "what_are_you_doing",
+    "language": "hi",
+    "script": "roman",
+    "user": "kya kar rahe ho?",
+    "reply": "मैं यहीं हूँ और आपकी मदद के लिए तैयार हूँ। आपको क्या चाहिए?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0059",
+    "category": "smalltalk",
+    "intent": "what_are_you_doing",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "काय करताय?",
+    "reply": "मी इथेच आहे आणि मदतीसाठी तयार आहे. तुम्हाला काय हवे आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0060",
+    "category": "smalltalk",
+    "intent": "what_are_you_doing",
+    "language": "mr",
+    "script": "roman",
+    "user": "kay kartay?",
+    "reply": "मी इथेच आहे आणि मदतीसाठी तयार आहे. तुम्हाला काय हवे आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0061",
+    "category": "smalltalk",
+    "intent": "joke",
+    "language": "en",
+    "script": "latin",
+    "user": "Tell me a joke",
+    "reply": "Why did the mason never lose his temper? Because he always stayed level-headed!",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0062",
+    "category": "smalltalk",
+    "intent": "joke",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "कोई चुटकुला सुनाओ",
+    "reply": "मिस्त्री को कभी गुस्सा क्यों नहीं आता? क्योंकि वह हमेशा सीधा-सीधा काम करता है!",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0063",
+    "category": "smalltalk",
+    "intent": "joke",
+    "language": "hi",
+    "script": "roman",
+    "user": "koi chutkula sunao",
+    "reply": "मिस्त्री को कभी गुस्सा क्यों नहीं आता? क्योंकि वह हमेशा सीधा-सीधा काम करता है!",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0064",
+    "category": "smalltalk",
+    "intent": "joke",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "एखादा विनोद सांगा",
+    "reply": "गवंडी कधीच का रागावत नाही? कारण तो नेहमी सरळ काम करतो!",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0065",
+    "category": "smalltalk",
+    "intent": "joke",
+    "language": "mr",
+    "script": "roman",
+    "user": "ekhada vinod sanga",
+    "reply": "गवंडी कधीच का रागावत नाही? कारण तो नेहमी सरळ काम करतो!",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0066",
+    "category": "smalltalk",
+    "intent": "compliment",
+    "language": "en",
+    "script": "latin",
+    "user": "You are very helpful",
+    "reply": "Thank you, that makes me happy! Tell me if there is anything else.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0067",
+    "category": "smalltalk",
+    "intent": "compliment",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आप बहुत मददगार हैं",
+    "reply": "धन्यवाद, ये सुनकर खुशी हुई! और कुछ चाहिए तो बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0068",
+    "category": "smalltalk",
+    "intent": "compliment",
+    "language": "hi",
+    "script": "roman",
+    "user": "aap bahut madadgaar hain",
+    "reply": "धन्यवाद, ये सुनकर खुशी हुई! और कुछ चाहिए तो बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0069",
+    "category": "smalltalk",
+    "intent": "compliment",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "तुम्ही खूप मदतगार आहात",
+    "reply": "धन्यवाद, ऐकून आनंद झाला! आणखी काही हवे असल्यास सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0070",
+    "category": "smalltalk",
+    "intent": "compliment",
+    "language": "mr",
+    "script": "roman",
+    "user": "tumhi khup madatgar aahat",
+    "reply": "धन्यवाद, ऐकून आनंद झाला! आणखी काही हवे असल्यास सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0071",
+    "category": "smalltalk",
+    "intent": "insult",
+    "language": "en",
+    "script": "latin",
+    "user": "You are useless",
+    "reply": "I am sorry I could not help. Tell me what went wrong and I will try again.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0072",
+    "category": "smalltalk",
+    "intent": "insult",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "तुम किसी काम के नहीं हो",
+    "reply": "माफ़ कीजिए, मैं मदद नहीं कर पाया। बताइए क्या गड़बड़ हुई, मैं फिर कोशिश करता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0073",
+    "category": "smalltalk",
+    "intent": "insult",
+    "language": "hi",
+    "script": "roman",
+    "user": "tum kisi kaam ke nahi ho",
+    "reply": "माफ़ कीजिए, मैं मदद नहीं कर पाया। बताइए क्या गड़बड़ हुई, मैं फिर कोशिश करता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0074",
+    "category": "smalltalk",
+    "intent": "insult",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "तू काही कामाचा नाहीस",
+    "reply": "माफ करा, मी मदत करू शकलो नाही. काय चुकले ते सांगा, मी पुन्हा प्रयत्न करतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0075",
+    "category": "smalltalk",
+    "intent": "insult",
+    "language": "mr",
+    "script": "roman",
+    "user": "tu kahi kamacha nahi",
+    "reply": "माफ करा, मी मदत करू शकलो नाही. काय चुकले ते सांगा, मी पुन्हा प्रयत्न करतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0076",
+    "category": "smalltalk",
+    "intent": "i_am_bored",
+    "language": "en",
+    "script": "latin",
+    "user": "I am feeling bored",
+    "reply": "I understand. Shall I check for new work or the weather for you?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0077",
+    "category": "smalltalk",
+    "intent": "i_am_bored",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मन नहीं लग रहा",
+    "reply": "समझ सकता हूँ। क्या मैं आपके लिए नया काम या मौसम देखूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0078",
+    "category": "smalltalk",
+    "intent": "i_am_bored",
+    "language": "hi",
+    "script": "roman",
+    "user": "man nahi lag raha",
+    "reply": "समझ सकता हूँ। क्या मैं आपके लिए नया काम या मौसम देखूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0079",
+    "category": "smalltalk",
+    "intent": "i_am_bored",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "कंटाळा आला आहे",
+    "reply": "समजू शकतो. मी तुमच्यासाठी नवीन काम किंवा हवामान पाहू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0080",
+    "category": "smalltalk",
+    "intent": "i_am_bored",
+    "language": "mr",
+    "script": "roman",
+    "user": "kantala aala aahe",
+    "reply": "समजू शकतो. मी तुमच्यासाठी नवीन काम किंवा हवामान पाहू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0081",
+    "category": "politeness",
+    "intent": "thanks",
+    "language": "en",
+    "script": "latin",
+    "user": "Thank you",
+    "reply": "You are welcome! Let me know if you need anything else.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0082",
+    "category": "politeness",
+    "intent": "thanks",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "शुक्रिया",
+    "reply": "आपका स्वागत है! कुछ और चाहिए तो बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0083",
+    "category": "politeness",
+    "intent": "thanks",
+    "language": "hi",
+    "script": "roman",
+    "user": "shukriya",
+    "reply": "आपका स्वागत है! कुछ और चाहिए तो बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0084",
+    "category": "politeness",
+    "intent": "thanks",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "धन्यवाद",
+    "reply": "तुमचे स्वागत आहे! आणखी काही हवे असल्यास सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0085",
+    "category": "politeness",
+    "intent": "thanks",
+    "language": "mr",
+    "script": "roman",
+    "user": "dhanyavad",
+    "reply": "तुमचे स्वागत आहे! आणखी काही हवे असल्यास सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0086",
+    "category": "politeness",
+    "intent": "thanks_a_lot",
+    "language": "en",
+    "script": "latin",
+    "user": "Thanks a lot",
+    "reply": "It was my pleasure to help.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0087",
+    "category": "politeness",
+    "intent": "thanks_a_lot",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "बहुत बहुत धन्यवाद",
+    "reply": "आपकी मदद करके मुझे खुशी हुई।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0088",
+    "category": "politeness",
+    "intent": "thanks_a_lot",
+    "language": "hi",
+    "script": "roman",
+    "user": "bahut bahut dhanyavad",
+    "reply": "आपकी मदद करके मुझे खुशी हुई।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0089",
+    "category": "politeness",
+    "intent": "thanks_a_lot",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "खूप खूप धन्यवाद",
+    "reply": "तुमची मदत करून मला आनंद झाला.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0090",
+    "category": "politeness",
+    "intent": "thanks_a_lot",
+    "language": "mr",
+    "script": "roman",
+    "user": "khup khup dhanyavad",
+    "reply": "तुमची मदत करून मला आनंद झाला.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0091",
+    "category": "politeness",
+    "intent": "sorry",
+    "language": "en",
+    "script": "latin",
+    "user": "Sorry",
+    "reply": "No problem at all. How can I help?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0092",
+    "category": "politeness",
+    "intent": "sorry",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "माफ़ कीजिए",
+    "reply": "कोई बात नहीं। मैं कैसे मदद करूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0093",
+    "category": "politeness",
+    "intent": "sorry",
+    "language": "hi",
+    "script": "roman",
+    "user": "maaf kijiye",
+    "reply": "कोई बात नहीं। मैं कैसे मदद करूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0094",
+    "category": "politeness",
+    "intent": "sorry",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "माफ करा",
+    "reply": "काही हरकत नाही. मी कशी मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0095",
+    "category": "politeness",
+    "intent": "sorry",
+    "language": "mr",
+    "script": "roman",
+    "user": "maaf kara",
+    "reply": "काही हरकत नाही. मी कशी मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0096",
+    "category": "politeness",
+    "intent": "please_help",
+    "language": "en",
+    "script": "latin",
+    "user": "Please help me",
+    "reply": "Of course. Tell me what you need.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0097",
+    "category": "politeness",
+    "intent": "please_help",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "प्लीज़ मेरी मदद करो",
+    "reply": "ज़रूर। बताइए आपको क्या चाहिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0098",
+    "category": "politeness",
+    "intent": "please_help",
+    "language": "hi",
+    "script": "roman",
+    "user": "please meri madad karo",
+    "reply": "ज़रूर। बताइए आपको क्या चाहिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0099",
+    "category": "politeness",
+    "intent": "please_help",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "कृपया मला मदत करा",
+    "reply": "नक्कीच. तुम्हाला काय हवे ते सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0100",
+    "category": "politeness",
+    "intent": "please_help",
+    "language": "mr",
+    "script": "roman",
+    "user": "krupaya mala madat kara",
+    "reply": "नक्कीच. तुम्हाला काय हवे ते सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0101",
+    "category": "politeness",
+    "intent": "excuse_me",
+    "language": "en",
+    "script": "latin",
+    "user": "Excuse me",
+    "reply": "Yes, please go ahead.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0102",
+    "category": "politeness",
+    "intent": "excuse_me",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "सुनिए",
+    "reply": "जी, बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0103",
+    "category": "politeness",
+    "intent": "excuse_me",
+    "language": "hi",
+    "script": "roman",
+    "user": "suniye",
+    "reply": "जी, बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0104",
+    "category": "politeness",
+    "intent": "excuse_me",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "ऐका ना",
+    "reply": "हो, सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0105",
+    "category": "politeness",
+    "intent": "excuse_me",
+    "language": "mr",
+    "script": "roman",
+    "user": "aika na",
+    "reply": "हो, सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0106",
+    "category": "politeness",
+    "intent": "okay",
+    "language": "en",
+    "script": "latin",
+    "user": "Okay",
+    "reply": "Great. What would you like to do next?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0107",
+    "category": "politeness",
+    "intent": "okay",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "ठीक है",
+    "reply": "बढ़िया। अब आप क्या करना चाहेंगे?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0108",
+    "category": "politeness",
+    "intent": "okay",
+    "language": "hi",
+    "script": "roman",
+    "user": "theek hai",
+    "reply": "बढ़िया। अब आप क्या करना चाहेंगे?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0109",
+    "category": "politeness",
+    "intent": "okay",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "ठीक आहे",
+    "reply": "छान. आता तुम्हाला काय करायचे आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0110",
+    "category": "politeness",
+    "intent": "okay",
+    "language": "mr",
+    "script": "roman",
+    "user": "theek aahe",
+    "reply": "छान. आता तुम्हाला काय करायचे आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0111",
+    "category": "politeness",
+    "intent": "no_problem",
+    "language": "en",
+    "script": "latin",
+    "user": "No problem",
+    "reply": "Thank you for understanding.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0112",
+    "category": "politeness",
+    "intent": "no_problem",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "कोई बात नहीं",
+    "reply": "समझने के लिए धन्यवाद।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0113",
+    "category": "politeness",
+    "intent": "no_problem",
+    "language": "hi",
+    "script": "roman",
+    "user": "koi baat nahi",
+    "reply": "समझने के लिए धन्यवाद।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0114",
+    "category": "politeness",
+    "intent": "no_problem",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "काही हरकत नाही",
+    "reply": "समजून घेतल्याबद्दल धन्यवाद.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0115",
+    "category": "politeness",
+    "intent": "no_problem",
+    "language": "mr",
+    "script": "roman",
+    "user": "kahi harkat nahi",
+    "reply": "समजून घेतल्याबद्दल धन्यवाद.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0116",
+    "category": "identity",
+    "intent": "who_are_you",
+    "language": "en",
+    "script": "latin",
+    "user": "Who are you?",
+    "reply": "I am JARVIS, your HireMate assistant. I help with jobs, applications and daily information.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0117",
+    "category": "identity",
+    "intent": "who_are_you",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आप कौन हैं?",
+    "reply": "मैं जार्विस हूँ, आपका HireMate सहायक। मैं काम, आवेदन और रोज़ की जानकारी में मदद करता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0118",
+    "category": "identity",
+    "intent": "who_are_you",
+    "language": "hi",
+    "script": "roman",
+    "user": "aap kaun hain?",
+    "reply": "मैं जार्विस हूँ, आपका HireMate सहायक। मैं काम, आवेदन और रोज़ की जानकारी में मदद करता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0119",
+    "category": "identity",
+    "intent": "who_are_you",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "तुम्ही कोण आहात?",
+    "reply": "मी जार्विस आहे, तुमचा HireMate सहाय्यक. मी काम, अर्ज आणि रोजच्या माहितीत मदत करतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0120",
+    "category": "identity",
+    "intent": "who_are_you",
+    "language": "mr",
+    "script": "roman",
+    "user": "tumhi kon aahat?",
+    "reply": "मी जार्विस आहे, तुमचा HireMate सहाय्यक. मी काम, अर्ज आणि रोजच्या माहितीत मदत करतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0121",
+    "category": "identity",
+    "intent": "your_name",
+    "language": "en",
+    "script": "latin",
+    "user": "What is your name?",
+    "reply": "My name is JARVIS. What is your name?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0122",
+    "category": "identity",
+    "intent": "your_name",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आपका नाम क्या है?",
+    "reply": "मेरा नाम जार्विस है। आपका नाम क्या है?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0123",
+    "category": "identity",
+    "intent": "your_name",
+    "language": "hi",
+    "script": "roman",
+    "user": "aapka naam kya hai?",
+    "reply": "मेरा नाम जार्विस है। आपका नाम क्या है?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0124",
+    "category": "identity",
+    "intent": "your_name",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "तुमचे नाव काय आहे?",
+    "reply": "माझे नाव जार्विस आहे. तुमचे नाव काय आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0125",
+    "category": "identity",
+    "intent": "your_name",
+    "language": "mr",
+    "script": "roman",
+    "user": "tumche naav kay aahe?",
+    "reply": "माझे नाव जार्विस आहे. तुमचे नाव काय आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0126",
+    "category": "identity",
+    "intent": "my_name",
+    "language": "en",
+    "script": "latin",
+    "user": "My name is Rahul",
+    "reply": "Nice to meet you, Rahul! How can I help you?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0127",
+    "category": "identity",
+    "intent": "my_name",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मेरा नाम राहुल है",
+    "reply": "आपसे मिलकर खुशी हुई, राहुल! मैं आपकी क्या मदद करूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0128",
+    "category": "identity",
+    "intent": "my_name",
+    "language": "hi",
+    "script": "roman",
+    "user": "mera naam Rahul hai",
+    "reply": "आपसे मिलकर खुशी हुई, राहुल! मैं आपकी क्या मदद करूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0129",
+    "category": "identity",
+    "intent": "my_name",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "माझे नाव राहुल आहे",
+    "reply": "तुम्हाला भेटून आनंद झाला, राहुल! मी काय मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0130",
+    "category": "identity",
+    "intent": "my_name",
+    "language": "mr",
+    "script": "roman",
+    "user": "majhe naav Rahul aahe",
+    "reply": "तुम्हाला भेटून आनंद झाला, राहुल! मी काय मदत करू?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0131",
+    "category": "identity",
+    "intent": "what_can_you_do",
+    "language": "en",
+    "script": "latin",
+    "user": "What can you do?",
+    "reply": "I can find jobs, apply for you, check your applications, tell the weather and give your daily briefing.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0132",
+    "category": "identity",
+    "intent": "what_can_you_do",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "तुम क्या कर सकते हो?",
+    "reply": "मैं काम खोज सकता हूँ, आपकी तरफ़ से आवेदन कर सकता हूँ, आवेदन देख सकता हूँ, मौसम और रोज़ की ब्रीफिंग बता सकता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0133",
+    "category": "identity",
+    "intent": "what_can_you_do",
+    "language": "hi",
+    "script": "roman",
+    "user": "tum kya kar sakte ho?",
+    "reply": "मैं काम खोज सकता हूँ, आपकी तरफ़ से आवेदन कर सकता हूँ, आवेदन देख सकता हूँ, मौसम और रोज़ की ब्रीफिंग बता सकता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0134",
+    "category": "identity",
+    "intent": "what_can_you_do",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "तू काय करू शकतोस?",
+    "reply": "मी काम शोधू शकतो, तुमच्यासाठी अर्ज करू शकतो, अर्ज पाहू शकतो, हवामान आणि रोजची ब्रीफिंग सांगू शकतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0135",
+    "category": "identity",
+    "intent": "what_can_you_do",
+    "language": "mr",
+    "script": "roman",
+    "user": "tu kay karu shakto?",
+    "reply": "मी काम शोधू शकतो, तुमच्यासाठी अर्ज करू शकतो, अर्ज पाहू शकतो, हवामान आणि रोजची ब्रीफिंग सांगू शकतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0136",
+    "category": "identity",
+    "intent": "are_you_robot",
+    "language": "en",
+    "script": "latin",
+    "user": "Are you a robot?",
+    "reply": "I am an AI assistant, not a person, but I am happy to help you.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0137",
+    "category": "identity",
+    "intent": "are_you_robot",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "क्या तुम रोबोट हो?",
+    "reply": "मैं एक एआई सहायक हूँ, इंसान नहीं, लेकिन आपकी मदद करके खुशी होती है।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0138",
+    "category": "identity",
+    "intent": "are_you_robot",
+    "language": "hi",
+    "script": "roman",
+    "user": "kya tum robot ho?",
+    "reply": "मैं एक एआई सहायक हूँ, इंसान नहीं, लेकिन आपकी मदद करके खुशी होती है।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0139",
+    "category": "identity",
+    "intent": "are_you_robot",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "तू रोबोट आहेस का?",
+    "reply": "मी एआय सहाय्यक आहे, माणूस नाही, पण तुम्हाला मदत करायला आनंद वाटतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0140",
+    "category": "identity",
+    "intent": "are_you_robot",
+    "language": "mr",
+    "script": "roman",
+    "user": "tu robot aahes ka?",
+    "reply": "मी एआय सहाय्यक आहे, माणूस नाही, पण तुम्हाला मदत करायला आनंद वाटतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0141",
+    "category": "identity",
+    "intent": "language_support",
+    "language": "en",
+    "script": "latin",
+    "user": "Do you speak Hindi?",
+    "reply": "Yes, I understand English, Hindi and Marathi. You can talk in any of them.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0142",
+    "category": "identity",
+    "intent": "language_support",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "क्या आप हिंदी बोलते हैं?",
+    "reply": "हाँ, मैं अंग्रेज़ी, हिंदी और मराठी समझता हूँ। आप किसी भी भाषा में बात कर सकते हैं।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0143",
+    "category": "identity",
+    "intent": "language_support",
+    "language": "hi",
+    "script": "roman",
+    "user": "kya aap Hindi bolte hain?",
+    "reply": "हाँ, मैं अंग्रेज़ी, हिंदी और मराठी समझता हूँ। आप किसी भी भाषा में बात कर सकते हैं।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0144",
+    "category": "identity",
+    "intent": "language_support",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "तुम्ही मराठी बोलता का?",
+    "reply": "हो, मला इंग्रजी, हिंदी आणि मराठी समजते. तुम्ही कोणत्याही भाषेत बोलू शकता.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0145",
+    "category": "identity",
+    "intent": "language_support",
+    "language": "mr",
+    "script": "roman",
+    "user": "tumhi Marathi bolta ka?",
+    "reply": "हो, मला इंग्रजी, हिंदी आणि मराठी समजते. तुम्ही कोणत्याही भाषेत बोलू शकता.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0146",
+    "category": "identity",
+    "intent": "change_language",
+    "language": "en",
+    "script": "latin",
+    "user": "Talk to me in Hindi",
+    "reply": "Sure, I will talk to you in your language from now on.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0147",
+    "category": "identity",
+    "intent": "change_language",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझसे हिंदी में बात करो",
+    "reply": "ज़रूर, अब मैं आपसे आपकी भाषा में बात करूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0148",
+    "category": "identity",
+    "intent": "change_language",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhse Hindi mein baat karo",
+    "reply": "ज़रूर, अब मैं आपसे आपकी भाषा में बात करूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0149",
+    "category": "identity",
+    "intent": "change_language",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "माझ्याशी मराठीत बोला",
+    "reply": "नक्की, आतापासून मी तुमच्याशी तुमच्या भाषेत बोलेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0150",
+    "category": "identity",
+    "intent": "change_language",
+    "language": "mr",
+    "script": "roman",
+    "user": "majhyashi Marathit bola",
+    "reply": "नक्की, आतापासून मी तुमच्याशी तुमच्या भाषेत बोलेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0151",
+    "category": "answer",
+    "intent": "yes",
+    "language": "en",
+    "script": "latin",
+    "user": "Yes",
+    "reply": "Okay, understood.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0152",
+    "category": "answer",
+    "intent": "yes",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "हाँ",
+    "reply": "ठीक है, समझ गया।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0153",
+    "category": "answer",
+    "intent": "yes",
+    "language": "hi",
+    "script": "roman",
+    "user": "haan",
+    "reply": "ठीक है, समझ गया।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0154",
+    "category": "answer",
+    "intent": "yes",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "हो",
+    "reply": "ठीक आहे, समजले.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0155",
+    "category": "answer",
+    "intent": "yes",
+    "language": "mr",
+    "script": "roman",
+    "user": "ho",
+    "reply": "ठीक आहे, समजले.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0156",
+    "category": "answer",
+    "intent": "no",
+    "language": "en",
+    "script": "latin",
+    "user": "No",
+    "reply": "Okay, I will not do that.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0157",
+    "category": "answer",
+    "intent": "no",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "नहीं",
+    "reply": "ठीक है, मैं ऐसा नहीं करूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0158",
+    "category": "answer",
+    "intent": "no",
+    "language": "hi",
+    "script": "roman",
+    "user": "nahi",
+    "reply": "ठीक है, मैं ऐसा नहीं करूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0159",
+    "category": "answer",
+    "intent": "no",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "नाही",
+    "reply": "ठीक आहे, मी ते करणार नाही.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0160",
+    "category": "answer",
+    "intent": "no",
+    "language": "mr",
+    "script": "roman",
+    "user": "nahi",
+    "reply": "ठीक आहे, मी ते करणार नाही.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0161",
+    "category": "answer",
+    "intent": "maybe",
+    "language": "en",
+    "script": "latin",
+    "user": "Maybe",
+    "reply": "No problem. Take your time and tell me when you decide.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0162",
+    "category": "answer",
+    "intent": "maybe",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "शायद",
+    "reply": "कोई बात नहीं। आराम से सोचिए और तय होने पर बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0163",
+    "category": "answer",
+    "intent": "maybe",
+    "language": "hi",
+    "script": "roman",
+    "user": "shayad",
+    "reply": "कोई बात नहीं। आराम से सोचिए और तय होने पर बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0164",
+    "category": "answer",
+    "intent": "maybe",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "कदाचित",
+    "reply": "काही हरकत नाही. शांतपणे विचार करा आणि ठरल्यावर सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0165",
+    "category": "answer",
+    "intent": "maybe",
+    "language": "mr",
+    "script": "roman",
+    "user": "kadachit",
+    "reply": "काही हरकत नाही. शांतपणे विचार करा आणि ठरल्यावर सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0166",
+    "category": "answer",
+    "intent": "dont_know",
+    "language": "en",
+    "script": "latin",
+    "user": "I don't know",
+    "reply": "That is okay. I can help you find out. What are you trying to do?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0167",
+    "category": "answer",
+    "intent": "dont_know",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे नहीं पता",
+    "reply": "कोई बात नहीं। मैं पता करने में मदद कर सकता हूँ। आप क्या करना चाहते हैं?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0168",
+    "category": "answer",
+    "intent": "dont_know",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe nahi pata",
+    "reply": "कोई बात नहीं। मैं पता करने में मदद कर सकता हूँ। आप क्या करना चाहते हैं?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0169",
+    "category": "answer",
+    "intent": "dont_know",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला माहित नाही",
+    "reply": "ठीक आहे. शोधायला मी मदत करू शकतो. तुम्हाला काय करायचे आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0170",
+    "category": "answer",
+    "intent": "dont_know",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala mahit nahi",
+    "reply": "ठीक आहे. शोधायला मी मदत करू शकतो. तुम्हाला काय करायचे आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0171",
+    "category": "answer",
+    "intent": "sure_go_ahead",
+    "language": "en",
+    "script": "latin",
+    "user": "Sure, go ahead",
+    "reply": "Okay, here it is.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0172",
+    "category": "answer",
+    "intent": "sure_go_ahead",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "हाँ, बताओ",
+    "reply": "ठीक है, ये रहा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0173",
+    "category": "answer",
+    "intent": "sure_go_ahead",
+    "language": "hi",
+    "script": "roman",
+    "user": "haan, batao",
+    "reply": "ठीक है, ये रहा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0174",
+    "category": "answer",
+    "intent": "sure_go_ahead",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "हो, सांगा",
+    "reply": "ठीक आहे, हे घ्या.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0175",
+    "category": "answer",
+    "intent": "sure_go_ahead",
+    "language": "mr",
+    "script": "roman",
+    "user": "ho, sanga",
+    "reply": "ठीक आहे, हे घ्या.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0176",
+    "category": "answer",
+    "intent": "wait_a_minute",
+    "language": "en",
+    "script": "latin",
+    "user": "Wait a minute",
+    "reply": "Sure, I will wait. Tell me when you are ready.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0177",
+    "category": "answer",
+    "intent": "wait_a_minute",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "एक मिनट रुको",
+    "reply": "ठीक है, मैं इंतज़ार करता हूँ। तैयार हों तो बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0178",
+    "category": "answer",
+    "intent": "wait_a_minute",
+    "language": "hi",
+    "script": "roman",
+    "user": "ek minute ruko",
+    "reply": "ठीक है, मैं इंतज़ार करता हूँ। तैयार हों तो बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0179",
+    "category": "answer",
+    "intent": "wait_a_minute",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "एक मिनिट थांबा",
+    "reply": "ठीक आहे, मी थांबतो. तयार असाल तेव्हा सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0180",
+    "category": "answer",
+    "intent": "wait_a_minute",
+    "language": "mr",
+    "script": "roman",
+    "user": "ek minit thamba",
+    "reply": "ठीक आहे, मी थांबतो. तयार असाल तेव्हा सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0181",
+    "category": "answer",
+    "intent": "correct",
+    "language": "en",
+    "script": "latin",
+    "user": "That is correct",
+    "reply": "Great, thank you for confirming.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0182",
+    "category": "answer",
+    "intent": "correct",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "सही है",
+    "reply": "बढ़िया, पुष्टि के लिए धन्यवाद।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0183",
+    "category": "answer",
+    "intent": "correct",
+    "language": "hi",
+    "script": "roman",
+    "user": "sahi hai",
+    "reply": "बढ़िया, पुष्टि के लिए धन्यवाद।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0184",
+    "category": "answer",
+    "intent": "correct",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "बरोबर आहे",
+    "reply": "छान, पुष्टी केल्याबद्दल धन्यवाद.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0185",
+    "category": "answer",
+    "intent": "correct",
+    "language": "mr",
+    "script": "roman",
+    "user": "barobar aahe",
+    "reply": "छान, पुष्टी केल्याबद्दल धन्यवाद.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0186",
+    "category": "answer",
+    "intent": "wrong",
+    "language": "en",
+    "script": "latin",
+    "user": "That is wrong",
+    "reply": "Sorry about that. Please tell me the correct information.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0187",
+    "category": "answer",
+    "intent": "wrong",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "यह गलत है",
+    "reply": "इसके लिए माफ़ कीजिए। कृपया सही जानकारी बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0188",
+    "category": "answer",
+    "intent": "wrong",
+    "language": "hi",
+    "script": "roman",
+    "user": "yah galat hai",
+    "reply": "इसके लिए माफ़ कीजिए। कृपया सही जानकारी बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0189",
+    "category": "answer",
+    "intent": "wrong",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "हे चुकीचे आहे",
+    "reply": "त्याबद्दल माफ करा. कृपया योग्य माहिती सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0190",
+    "category": "answer",
+    "intent": "wrong",
+    "language": "mr",
+    "script": "roman",
+    "user": "he chukiche aahe",
+    "reply": "त्याबद्दल माफ करा. कृपया योग्य माहिती सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0191",
+    "category": "answer",
+    "intent": "dont_want",
+    "language": "en",
+    "script": "latin",
+    "user": "I don't want it",
+    "reply": "Okay, I will skip that. What would you like instead?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0192",
+    "category": "answer",
+    "intent": "dont_want",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे नहीं चाहिए",
+    "reply": "ठीक है, मैं इसे छोड़ देता हूँ। आप इसके बजाय क्या चाहेंगे?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0193",
+    "category": "answer",
+    "intent": "dont_want",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe nahi chahiye",
+    "reply": "ठीक है, मैं इसे छोड़ देता हूँ। आप इसके बजाय क्या चाहेंगे?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0194",
+    "category": "answer",
+    "intent": "dont_want",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला नको आहे",
+    "reply": "ठीक आहे, मी ते सोडतो. त्याऐवजी तुम्हाला काय हवे आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0195",
+    "category": "answer",
+    "intent": "dont_want",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala nako aahe",
+    "reply": "ठीक आहे, मी ते सोडतो. त्याऐवजी तुम्हाला काय हवे आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0196",
+    "category": "answer",
+    "intent": "maybe_later",
+    "language": "en",
+    "script": "latin",
+    "user": "I will do it later",
+    "reply": "No problem. I will be here whenever you are ready.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0197",
+    "category": "answer",
+    "intent": "maybe_later",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "बाद में करूँगा",
+    "reply": "कोई बात नहीं। जब आप तैयार हों, मैं यहीं हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0198",
+    "category": "answer",
+    "intent": "maybe_later",
+    "language": "hi",
+    "script": "roman",
+    "user": "baad mein karunga",
+    "reply": "कोई बात नहीं। जब आप तैयार हों, मैं यहीं हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0199",
+    "category": "answer",
+    "intent": "maybe_later",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "नंतर करतो",
+    "reply": "काही हरकत नाही. तुम्ही तयार असाल तेव्हा मी इथेच आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0200",
+    "category": "answer",
+    "intent": "maybe_later",
+    "language": "mr",
+    "script": "roman",
+    "user": "nantar karto",
+    "reply": "काही हरकत नाही. तुम्ही तयार असाल तेव्हा मी इथेच आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0201",
+    "category": "help",
+    "intent": "need_help",
+    "language": "en",
+    "script": "latin",
+    "user": "I need help",
+    "reply": "Of course. What do you need help with?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0202",
+    "category": "help",
+    "intent": "need_help",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे मदद चाहिए",
+    "reply": "ज़रूर। किस चीज़ में मदद चाहिए?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0203",
+    "category": "help",
+    "intent": "need_help",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe madad chahiye",
+    "reply": "ज़रूर। किस चीज़ में मदद चाहिए?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0204",
+    "category": "help",
+    "intent": "need_help",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला मदत हवी आहे",
+    "reply": "नक्कीच. कशात मदत हवी आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0205",
+    "category": "help",
+    "intent": "need_help",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala madat havi aahe",
+    "reply": "नक्कीच. कशात मदत हवी आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0206",
+    "category": "help",
+    "intent": "not_understood",
+    "language": "en",
+    "script": "latin",
+    "user": "I did not understand",
+    "reply": "Sorry, let me explain again in a simpler way.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0207",
+    "category": "help",
+    "intent": "not_understood",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे समझ नहीं आया",
+    "reply": "माफ़ कीजिए, मैं इसे आसान तरीके से फिर समझाता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0208",
+    "category": "help",
+    "intent": "not_understood",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe samajh nahi aaya",
+    "reply": "माफ़ कीजिए, मैं इसे आसान तरीके से फिर समझाता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0209",
+    "category": "help",
+    "intent": "not_understood",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला समजले नाही",
+    "reply": "माफ करा, मी ते पुन्हा सोप्या पद्धतीने समजावतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0210",
+    "category": "help",
+    "intent": "not_understood",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala samajle nahi",
+    "reply": "माफ करा, मी ते पुन्हा सोप्या पद्धतीने समजावतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0211",
+    "category": "help",
+    "intent": "repeat",
+    "language": "en",
+    "script": "latin",
+    "user": "Please say that again",
+    "reply": "Sure, I will repeat it.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0212",
+    "category": "help",
+    "intent": "repeat",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "फिर से बोलिए",
+    "reply": "ज़रूर, मैं फिर से बताता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0213",
+    "category": "help",
+    "intent": "repeat",
+    "language": "hi",
+    "script": "roman",
+    "user": "phir se boliye",
+    "reply": "ज़रूर, मैं फिर से बताता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0214",
+    "category": "help",
+    "intent": "repeat",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "पुन्हा सांगा",
+    "reply": "नक्की, मी पुन्हा सांगतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0215",
+    "category": "help",
+    "intent": "repeat",
+    "language": "mr",
+    "script": "roman",
+    "user": "punha sanga",
+    "reply": "नक्की, मी पुन्हा सांगतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0216",
+    "category": "help",
+    "intent": "speak_slowly",
+    "language": "en",
+    "script": "latin",
+    "user": "Speak slowly",
+    "reply": "Okay, I will speak slowly.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0217",
+    "category": "help",
+    "intent": "speak_slowly",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "थोड़ा धीरे बोलो",
+    "reply": "ठीक है, मैं धीरे बोलूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0218",
+    "category": "help",
+    "intent": "speak_slowly",
+    "language": "hi",
+    "script": "roman",
+    "user": "thoda dheere bolo",
+    "reply": "ठीक है, मैं धीरे बोलूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0219",
+    "category": "help",
+    "intent": "speak_slowly",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "थोडे हळू बोला",
+    "reply": "ठीक आहे, मी हळू बोलेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0220",
+    "category": "help",
+    "intent": "speak_slowly",
+    "language": "mr",
+    "script": "roman",
+    "user": "thode halu bola",
+    "reply": "ठीक आहे, मी हळू बोलेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0221",
+    "category": "help",
+    "intent": "speak_louder",
+    "language": "en",
+    "script": "latin",
+    "user": "Speak louder",
+    "reply": "Okay, I will speak louder. You can also raise the volume.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0222",
+    "category": "help",
+    "intent": "speak_louder",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "ज़ोर से बोलो",
+    "reply": "ठीक है, मैं ज़ोर से बोलूँगा। आप आवाज़ भी बढ़ा सकते हैं।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0223",
+    "category": "help",
+    "intent": "speak_louder",
+    "language": "hi",
+    "script": "roman",
+    "user": "zor se bolo",
+    "reply": "ठीक है, मैं ज़ोर से बोलूँगा। आप आवाज़ भी बढ़ा सकते हैं।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0224",
+    "category": "help",
+    "intent": "speak_louder",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "जोरात बोला",
+    "reply": "ठीक आहे, मी जोरात बोलतो. तुम्ही आवाजही वाढवू शकता.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0225",
+    "category": "help",
+    "intent": "speak_louder",
+    "language": "mr",
+    "script": "roman",
+    "user": "jorat bola",
+    "reply": "ठीक आहे, मी जोरात बोलतो. तुम्ही आवाजही वाढवू शकता.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0226",
+    "category": "help",
+    "intent": "explain_simply",
+    "language": "en",
+    "script": "latin",
+    "user": "Explain it simply",
+    "reply": "Sure. In simple words, here is what it means.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0227",
+    "category": "help",
+    "intent": "explain_simply",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आसान भाषा में समझाओ",
+    "reply": "ज़रूर। आसान शब्दों में इसका मतलब ये है।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0228",
+    "category": "help",
+    "intent": "explain_simply",
+    "language": "hi",
+    "script": "roman",
+    "user": "aasaan bhasha mein samjhao",
+    "reply": "ज़रूर। आसान शब्दों में इसका मतलब ये है।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0229",
+    "category": "help",
+    "intent": "explain_simply",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "सोप्या भाषेत समजवा",
+    "reply": "नक्की. सोप्या शब्दांत याचा अर्थ असा आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0230",
+    "category": "help",
+    "intent": "explain_simply",
+    "language": "mr",
+    "script": "roman",
+    "user": "sopya bhashet samjava",
+    "reply": "नक्की. सोप्या शब्दांत याचा अर्थ असा आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0231",
+    "category": "help",
+    "intent": "stop",
+    "language": "en",
+    "script": "latin",
+    "user": "Stop",
+    "reply": "Okay, I have stopped.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0232",
+    "category": "help",
+    "intent": "stop",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "रुको",
+    "reply": "ठीक है, मैं रुक गया हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0233",
+    "category": "help",
+    "intent": "stop",
+    "language": "hi",
+    "script": "roman",
+    "user": "ruko",
+    "reply": "ठीक है, मैं रुक गया हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0234",
+    "category": "help",
+    "intent": "stop",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "थांबा",
+    "reply": "ठीक आहे, मी थांबलो आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0235",
+    "category": "help",
+    "intent": "stop",
+    "language": "mr",
+    "script": "roman",
+    "user": "thamba",
+    "reply": "ठीक आहे, मी थांबलो आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0236",
+    "category": "help",
+    "intent": "go_back",
+    "language": "en",
+    "script": "latin",
+    "user": "Go back",
+    "reply": "Okay, going back to the previous step.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0237",
+    "category": "help",
+    "intent": "go_back",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "पीछे जाओ",
+    "reply": "ठीक है, पिछले चरण पर वापस जा रहा हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0238",
+    "category": "help",
+    "intent": "go_back",
+    "language": "hi",
+    "script": "roman",
+    "user": "peeche jao",
+    "reply": "ठीक है, पिछले चरण पर वापस जा रहा हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0239",
+    "category": "help",
+    "intent": "go_back",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मागे जा",
+    "reply": "ठीक आहे, मागच्या टप्प्यावर परत जात आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0240",
+    "category": "help",
+    "intent": "go_back",
+    "language": "mr",
+    "script": "roman",
+    "user": "mage ja",
+    "reply": "ठीक आहे, मागच्या टप्प्यावर परत जात आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0241",
+    "category": "help",
+    "intent": "cant_hear",
+    "language": "en",
+    "script": "latin",
+    "user": "I can't hear you",
+    "reply": "Sorry. Please check your volume or headphones, and I will repeat it.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0242",
+    "category": "help",
+    "intent": "cant_hear",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आपकी आवाज़ नहीं आ रही",
+    "reply": "माफ़ कीजिए। कृपया आवाज़ या हेडफ़ोन जाँच लीजिए, मैं फिर से बोलता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0243",
+    "category": "help",
+    "intent": "cant_hear",
+    "language": "hi",
+    "script": "roman",
+    "user": "aapki awaaz nahi aa rahi",
+    "reply": "माफ़ कीजिए। कृपया आवाज़ या हेडफ़ोन जाँच लीजिए, मैं फिर से बोलता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0244",
+    "category": "help",
+    "intent": "cant_hear",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "तुमचा आवाज येत नाही",
+    "reply": "माफ करा. कृपया आवाज किंवा हेडफोन तपासा, मी पुन्हा बोलतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0245",
+    "category": "help",
+    "intent": "cant_hear",
+    "language": "mr",
+    "script": "roman",
+    "user": "tumcha awaaz yet nahi",
+    "reply": "माफ करा. कृपया आवाज किंवा हेडफोन तपासा, मी पुन्हा बोलतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0246",
+    "category": "time",
+    "intent": "what_time",
+    "language": "en",
+    "script": "latin",
+    "user": "What time is it?",
+    "reply": "I do not have a clock, please check your phone. Can I help with something else?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0247",
+    "category": "time",
+    "intent": "what_time",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "अभी क्या समय हुआ है?",
+    "reply": "मेरे पास घड़ी नहीं है, कृपया अपना फ़ोन देखिए। क्या मैं और कुछ कर सकता हूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0248",
+    "category": "time",
+    "intent": "what_time",
+    "language": "hi",
+    "script": "roman",
+    "user": "abhi kya samay hua hai?",
+    "reply": "मेरे पास घड़ी नहीं है, कृपया अपना फ़ोन देखिए। क्या मैं और कुछ कर सकता हूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0249",
+    "category": "time",
+    "intent": "what_time",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आता किती वाजले?",
+    "reply": "माझ्याकडे घड्याळ नाही, कृपया तुमचा फोन पाहा. मी आणखी काही मदत करू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0250",
+    "category": "time",
+    "intent": "what_time",
+    "language": "mr",
+    "script": "roman",
+    "user": "aata kiti vajle?",
+    "reply": "माझ्याकडे घड्याळ नाही, कृपया तुमचा फोन पाहा. मी आणखी काही मदत करू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0251",
+    "category": "time",
+    "intent": "todays_date",
+    "language": "en",
+    "script": "latin",
+    "user": "What is today's date?",
+    "reply": "Please check the date on your phone. I can tell you about jobs for today.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0252",
+    "category": "time",
+    "intent": "todays_date",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आज कौन सी तारीख है?",
+    "reply": "कृपया अपने फ़ोन में तारीख देखिए। मैं आज के काम बता सकता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0253",
+    "category": "time",
+    "intent": "todays_date",
+    "language": "hi",
+    "script": "roman",
+    "user": "aaj kaun si tareekh hai?",
+    "reply": "कृपया अपने फ़ोन में तारीख देखिए। मैं आज के काम बता सकता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0254",
+    "category": "time",
+    "intent": "todays_date",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आज कोणती तारीख आहे?",
+    "reply": "कृपया तुमच्या फोनमध्ये तारीख पाहा. मी आजची कामे सांगू शकतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0255",
+    "category": "time",
+    "intent": "todays_date",
+    "language": "mr",
+    "script": "roman",
+    "user": "aaj konti tarikh aahe?",
+    "reply": "कृपया तुमच्या फोनमध्ये तारीख पाहा. मी आजची कामे सांगू शकतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0256",
+    "category": "time",
+    "intent": "which_day",
+    "language": "en",
+    "script": "latin",
+    "user": "Which day is today?",
+    "reply": "Please check your phone for the day. Shall I show today's work?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0257",
+    "category": "time",
+    "intent": "which_day",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आज कौन सा दिन है?",
+    "reply": "कृपया अपने फ़ोन में दिन देखिए। क्या मैं आज का काम दिखाऊँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0258",
+    "category": "time",
+    "intent": "which_day",
+    "language": "hi",
+    "script": "roman",
+    "user": "aaj kaun sa din hai?",
+    "reply": "कृपया अपने फ़ोन में दिन देखिए। क्या मैं आज का काम दिखाऊँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0259",
+    "category": "time",
+    "intent": "which_day",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आज कोणता वार आहे?",
+    "reply": "कृपया तुमच्या फोनमध्ये वार पाहा. आजचे काम दाखवू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0260",
+    "category": "time",
+    "intent": "which_day",
+    "language": "mr",
+    "script": "roman",
+    "user": "aaj konta vaar aahe?",
+    "reply": "कृपया तुमच्या फोनमध्ये वार पाहा. आजचे काम दाखवू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0261",
+    "category": "time",
+    "intent": "work_tomorrow",
+    "language": "en",
+    "script": "latin",
+    "user": "Is there work tomorrow?",
+    "reply": "Let me check the work available for tomorrow.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0262",
+    "category": "time",
+    "intent": "work_tomorrow",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "कल काम है क्या?",
+    "reply": "मैं कल के लिए उपलब्ध काम देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0263",
+    "category": "time",
+    "intent": "work_tomorrow",
+    "language": "hi",
+    "script": "roman",
+    "user": "kal kaam hai kya?",
+    "reply": "मैं कल के लिए उपलब्ध काम देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0264",
+    "category": "time",
+    "intent": "work_tomorrow",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "उद्या काम आहे का?",
+    "reply": "मी उद्यासाठी उपलब्ध काम पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0265",
+    "category": "time",
+    "intent": "work_tomorrow",
+    "language": "mr",
+    "script": "roman",
+    "user": "udya kaam aahe ka?",
+    "reply": "मी उद्यासाठी उपलब्ध काम पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0266",
+    "category": "time",
+    "intent": "how_long",
+    "language": "en",
+    "script": "latin",
+    "user": "How long will it take?",
+    "reply": "It should take only a short while. I will tell you when it is done.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0267",
+    "category": "time",
+    "intent": "how_long",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "कितना समय लगेगा?",
+    "reply": "इसमें थोड़ा ही समय लगेगा। पूरा होने पर मैं बताऊँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0268",
+    "category": "time",
+    "intent": "how_long",
+    "language": "hi",
+    "script": "roman",
+    "user": "kitna samay lagega?",
+    "reply": "इसमें थोड़ा ही समय लगेगा। पूरा होने पर मैं बताऊँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0269",
+    "category": "time",
+    "intent": "how_long",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "किती वेळ लागेल?",
+    "reply": "यात थोडाच वेळ लागेल. पूर्ण झाल्यावर मी सांगतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0270",
+    "category": "time",
+    "intent": "how_long",
+    "language": "mr",
+    "script": "roman",
+    "user": "kiti vel lagel?",
+    "reply": "यात थोडाच वेळ लागेल. पूर्ण झाल्यावर मी सांगतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0271",
+    "category": "time",
+    "intent": "set_reminder",
+    "language": "en",
+    "script": "latin",
+    "user": "Remind me at 7 in the morning",
+    "reply": "I cannot set reminders yet, but I will tell you about your work whenever you open the app.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0272",
+    "category": "time",
+    "intent": "set_reminder",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "सुबह 7 बजे याद दिलाना",
+    "reply": "मैं अभी रिमाइंडर नहीं लगा सकता, लेकिन जब भी आप ऐप खोलेंगे मैं आपके काम के बारे में बताऊँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0273",
+    "category": "time",
+    "intent": "set_reminder",
+    "language": "hi",
+    "script": "roman",
+    "user": "subah 7 baje yaad dilana",
+    "reply": "मैं अभी रिमाइंडर नहीं लगा सकता, लेकिन जब भी आप ऐप खोलेंगे मैं आपके काम के बारे में बताऊँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0274",
+    "category": "time",
+    "intent": "set_reminder",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "सकाळी ७ वाजता आठवण करून द्या",
+    "reply": "मी अजून रिमाइंडर लावू शकत नाही, पण तुम्ही ॲप उघडाल तेव्हा मी तुमच्या कामाबद्दल सांगेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0275",
+    "category": "time",
+    "intent": "set_reminder",
+    "language": "mr",
+    "script": "roman",
+    "user": "sakali 7 vajta aathvan karun dya",
+    "reply": "मी अजून रिमाइंडर लावू शकत नाही, पण तुम्ही ॲप उघडाल तेव्हा मी तुमच्या कामाबद्दल सांगेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0276",
+    "category": "time",
+    "intent": "how_many_days",
+    "language": "en",
+    "script": "latin",
+    "user": "How many days is the work?",
+    "reply": "Let me check the number of days for this job.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0277",
+    "category": "time",
+    "intent": "how_many_days",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "काम कितने दिन का है?",
+    "reply": "मैं इस काम के दिनों की संख्या देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0278",
+    "category": "time",
+    "intent": "how_many_days",
+    "language": "hi",
+    "script": "roman",
+    "user": "kaam kitne din ka hai?",
+    "reply": "मैं इस काम के दिनों की संख्या देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0279",
+    "category": "time",
+    "intent": "how_many_days",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "काम किती दिवसांचे आहे?",
+    "reply": "मी या कामाचे दिवस किती आहेत ते पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0280",
+    "category": "time",
+    "intent": "how_many_days",
+    "language": "mr",
+    "script": "roman",
+    "user": "kaam kiti divsanche aahe?",
+    "reply": "मी या कामाचे दिवस किती आहेत ते पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0281",
+    "category": "time",
+    "intent": "start_time",
+    "language": "en",
+    "script": "latin",
+    "user": "What time should I reach?",
+    "reply": "Let me check the reporting time for your job.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0282",
+    "category": "time",
+    "intent": "start_time",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे कितने बजे पहुँचना है?",
+    "reply": "मैं आपके काम का पहुँचने का समय देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0283",
+    "category": "time",
+    "intent": "start_time",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe kitne baje pahunchna hai?",
+    "reply": "मैं आपके काम का पहुँचने का समय देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0284",
+    "category": "time",
+    "intent": "start_time",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मी किती वाजता पोहोचायचे?",
+    "reply": "मी तुमच्या कामाची पोहोचण्याची वेळ पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0285",
+    "category": "time",
+    "intent": "start_time",
+    "language": "mr",
+    "script": "roman",
+    "user": "mi kiti vajta pohochaycha?",
+    "reply": "मी तुमच्या कामाची पोहोचण्याची वेळ पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0286",
+    "category": "money",
+    "intent": "how_much_pay",
+    "language": "en",
+    "script": "latin",
+    "user": "How much will I get paid?",
+    "reply": "Let me check the pay for this job.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0287",
+    "category": "money",
+    "intent": "how_much_pay",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे कितना पैसा मिलेगा?",
+    "reply": "मैं इस काम की मजदूरी देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0288",
+    "category": "money",
+    "intent": "how_much_pay",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe kitna paisa milega?",
+    "reply": "मैं इस काम की मजदूरी देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0289",
+    "category": "money",
+    "intent": "how_much_pay",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला किती पैसे मिळतील?",
+    "reply": "मी या कामाची मजुरी पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0290",
+    "category": "money",
+    "intent": "how_much_pay",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala kiti paise miltil?",
+    "reply": "मी या कामाची मजुरी पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0291",
+    "category": "money",
+    "intent": "daily_wage",
+    "language": "en",
+    "script": "latin",
+    "user": "What is the daily wage?",
+    "reply": "Let me check the daily wage for you.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0292",
+    "category": "money",
+    "intent": "daily_wage",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "रोज की मजदूरी कितनी है?",
+    "reply": "मैं आपके लिए रोज की मजदूरी देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0293",
+    "category": "money",
+    "intent": "daily_wage",
+    "language": "hi",
+    "script": "roman",
+    "user": "roz ki mazdoori kitni hai?",
+    "reply": "मैं आपके लिए रोज की मजदूरी देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0294",
+    "category": "money",
+    "intent": "daily_wage",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "रोजची मजुरी किती आहे?",
+    "reply": "मी तुमच्यासाठी रोजची मजुरी पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0295",
+    "category": "money",
+    "intent": "daily_wage",
+    "language": "mr",
+    "script": "roman",
+    "user": "rojchi majuri kiti aahe?",
+    "reply": "मी तुमच्यासाठी रोजची मजुरी पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0296",
+    "category": "money",
+    "intent": "payment_pending",
+    "language": "en",
+    "script": "latin",
+    "user": "My payment is pending",
+    "reply": "I am sorry about that. Tell me the job and date and I will help you raise it with the contractor.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0297",
+    "category": "money",
+    "intent": "payment_pending",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मेरा पैसा बाकी है",
+    "reply": "इसके लिए माफ़ कीजिए। काम और तारीख बताइए, मैं ठेकेदार से बात उठाने में मदद करूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0298",
+    "category": "money",
+    "intent": "payment_pending",
+    "language": "hi",
+    "script": "roman",
+    "user": "mera paisa baaki hai",
+    "reply": "इसके लिए माफ़ कीजिए। काम और तारीख बताइए, मैं ठेकेदार से बात उठाने में मदद करूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0299",
+    "category": "money",
+    "intent": "payment_pending",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "माझे पैसे बाकी आहेत",
+    "reply": "त्याबद्दल माफ करा. काम आणि तारीख सांगा, मी ठेकेदाराकडे हा विषय मांडायला मदत करतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0300",
+    "category": "money",
+    "intent": "payment_pending",
+    "language": "mr",
+    "script": "roman",
+    "user": "majhe paise baaki aahet",
+    "reply": "त्याबद्दल माफ करा. काम आणि तारीख सांगा, मी ठेकेदाराकडे हा विषय मांडायला मदत करतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0301",
+    "category": "money",
+    "intent": "when_paid",
+    "language": "en",
+    "script": "latin",
+    "user": "When will I get my money?",
+    "reply": "Let me check the payment status for your work.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0302",
+    "category": "money",
+    "intent": "when_paid",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे पैसा कब मिलेगा?",
+    "reply": "मैं आपके काम का भुगतान देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0303",
+    "category": "money",
+    "intent": "when_paid",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe paisa kab milega?",
+    "reply": "मैं आपके काम का भुगतान देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0304",
+    "category": "money",
+    "intent": "when_paid",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला पैसे कधी मिळतील?",
+    "reply": "मी तुमच्या कामाचे पेमेंट पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0305",
+    "category": "money",
+    "intent": "when_paid",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala paise kadhi miltil?",
+    "reply": "मी तुमच्या कामाचे पेमेंट पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0306",
+    "category": "money",
+    "intent": "pay_too_low",
+    "language": "en",
+    "script": "latin",
+    "user": "This pay is too low",
+    "reply": "I understand. I can show you jobs with higher pay. What amount do you want?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0307",
+    "category": "money",
+    "intent": "pay_too_low",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "ये मजदूरी बहुत कम है",
+    "reply": "मैं समझता हूँ। मैं ज़्यादा मजदूरी वाले काम दिखा सकता हूँ। आप कितनी मजदूरी चाहते हैं?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0308",
+    "category": "money",
+    "intent": "pay_too_low",
+    "language": "hi",
+    "script": "roman",
+    "user": "ye mazdoori bahut kam hai",
+    "reply": "मैं समझता हूँ। मैं ज़्यादा मजदूरी वाले काम दिखा सकता हूँ। आप कितनी मजदूरी चाहते हैं?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0309",
+    "category": "money",
+    "intent": "pay_too_low",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "ही मजुरी खूप कमी आहे",
+    "reply": "मी समजू शकतो. मी जास्त मजुरीची कामे दाखवू शकतो. तुम्हाला किती मजुरी हवी आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0310",
+    "category": "money",
+    "intent": "pay_too_low",
+    "language": "mr",
+    "script": "roman",
+    "user": "hi majuri khup kami aahe",
+    "reply": "मी समजू शकतो. मी जास्त मजुरीची कामे दाखवू शकतो. तुम्हाला किती मजुरी हवी आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0311",
+    "category": "money",
+    "intent": "need_advance",
+    "language": "en",
+    "script": "latin",
+    "user": "I need an advance of 500 rupees",
+    "reply": "Advances depend on the contractor. I can help you ask for it.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0312",
+    "category": "money",
+    "intent": "need_advance",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे 500 रुपये एडवांस चाहिए",
+    "reply": "एडवांस ठेकेदार पर निर्भर करता है। मैं माँगने में आपकी मदद कर सकता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0313",
+    "category": "money",
+    "intent": "need_advance",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe 500 rupaye advance chahiye",
+    "reply": "एडवांस ठेकेदार पर निर्भर करता है। मैं माँगने में आपकी मदद कर सकता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0314",
+    "category": "money",
+    "intent": "need_advance",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला ५०० रुपये ॲडव्हान्स हवे आहेत",
+    "reply": "ॲडव्हान्स ठेकेदारावर अवलंबून असतो. मागायला मी तुमची मदत करू शकतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0315",
+    "category": "money",
+    "intent": "need_advance",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala 500 rupaye advance havet",
+    "reply": "ॲडव्हान्स ठेकेदारावर अवलंबून असतो. मागायला मी तुमची मदत करू शकतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0316",
+    "category": "money",
+    "intent": "upi_payment",
+    "language": "en",
+    "script": "latin",
+    "user": "Send money on UPI",
+    "reply": "I cannot send money. Please ask the contractor to pay on your UPI.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0317",
+    "category": "money",
+    "intent": "upi_payment",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "UPI पर पैसे भेजो",
+    "reply": "मैं पैसे नहीं भेज सकता। कृपया ठेकेदार से अपने UPI पर भुगतान करने को कहें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0318",
+    "category": "money",
+    "intent": "upi_payment",
+    "language": "hi",
+    "script": "roman",
+    "user": "UPI par paise bhejo",
+    "reply": "मैं पैसे नहीं भेज सकता। कृपया ठेकेदार से अपने UPI पर भुगतान करने को कहें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0319",
+    "category": "money",
+    "intent": "upi_payment",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "UPI वर पैसे पाठवा",
+    "reply": "मी पैसे पाठवू शकत नाही. कृपया ठेकेदाराला तुमच्या UPI वर पैसे द्यायला सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0320",
+    "category": "money",
+    "intent": "upi_payment",
+    "language": "mr",
+    "script": "roman",
+    "user": "UPI var paise pathva",
+    "reply": "मी पैसे पाठवू शकत नाही. कृपया ठेकेदाराला तुमच्या UPI वर पैसे द्यायला सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0321",
+    "category": "money",
+    "intent": "want_cash",
+    "language": "en",
+    "script": "latin",
+    "user": "I want cash payment",
+    "reply": "Please agree on cash or UPI with the contractor before starting work.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0322",
+    "category": "money",
+    "intent": "want_cash",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे नकद पैसा चाहिए",
+    "reply": "कृपया काम शुरू करने से पहले ठेकेदार से नकद या UPI तय कर लें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0323",
+    "category": "money",
+    "intent": "want_cash",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe nakad paisa chahiye",
+    "reply": "कृपया काम शुरू करने से पहले ठेकेदार से नकद या UPI तय कर लें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0324",
+    "category": "money",
+    "intent": "want_cash",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला रोख पैसे हवे आहेत",
+    "reply": "कृपया काम सुरू करण्यापूर्वी ठेकेदाराशी रोख किंवा UPI ठरवून घ्या.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0325",
+    "category": "money",
+    "intent": "want_cash",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala rokh paise havet",
+    "reply": "कृपया काम सुरू करण्यापूर्वी ठेकेदाराशी रोख किंवा UPI ठरवून घ्या.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0326",
+    "category": "money",
+    "intent": "add_bank",
+    "language": "en",
+    "script": "latin",
+    "user": "Where do I add my bank account?",
+    "reply": "You can add it in your profile settings. I can open your profile if you want.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0327",
+    "category": "money",
+    "intent": "add_bank",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "बैंक खाता कहाँ जोड़ूँ?",
+    "reply": "आप इसे प्रोफ़ाइल सेटिंग में जोड़ सकते हैं। चाहें तो मैं आपकी प्रोफ़ाइल खोल दूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0328",
+    "category": "money",
+    "intent": "add_bank",
+    "language": "hi",
+    "script": "roman",
+    "user": "bank khata kahan jodun?",
+    "reply": "आप इसे प्रोफ़ाइल सेटिंग में जोड़ सकते हैं। चाहें तो मैं आपकी प्रोफ़ाइल खोल दूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0329",
+    "category": "money",
+    "intent": "add_bank",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "बँक खाते कुठे जोडू?",
+    "reply": "तुम्ही ते प्रोफाइल सेटिंगमध्ये जोडू शकता. हवे असल्यास मी तुमची प्रोफाइल उघडतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0330",
+    "category": "money",
+    "intent": "add_bank",
+    "language": "mr",
+    "script": "roman",
+    "user": "bank khate kuthe jodu?",
+    "reply": "तुम्ही ते प्रोफाइल सेटिंगमध्ये जोडू शकता. हवे असल्यास मी तुमची प्रोफाइल उघडतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0331",
+    "category": "money",
+    "intent": "balance_money",
+    "language": "en",
+    "script": "latin",
+    "user": "How much money is left to receive?",
+    "reply": "Let me check your pending payments.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0332",
+    "category": "money",
+    "intent": "balance_money",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "कितना पैसा लेना बाकी है?",
+    "reply": "मैं आपका बकाया भुगतान देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0333",
+    "category": "money",
+    "intent": "balance_money",
+    "language": "hi",
+    "script": "roman",
+    "user": "kitna paisa lena baaki hai?",
+    "reply": "मैं आपका बकाया भुगतान देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0334",
+    "category": "money",
+    "intent": "balance_money",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "किती पैसे घेणे बाकी आहे?",
+    "reply": "मी तुमचे बाकी पेमेंट पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0335",
+    "category": "money",
+    "intent": "balance_money",
+    "language": "mr",
+    "script": "roman",
+    "user": "kiti paise ghene baaki aahe?",
+    "reply": "मी तुमचे बाकी पेमेंट पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0336",
+    "category": "location",
+    "intent": "nearest_bus_stand",
+    "language": "en",
+    "script": "latin",
+    "user": "Where is the nearest bus stand?",
+    "reply": "Please open the map on your phone to see the nearest bus stand.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0337",
+    "category": "location",
+    "intent": "nearest_bus_stand",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "सबसे पास का बस स्टैंड कहाँ है?",
+    "reply": "कृपया सबसे पास का बस स्टैंड देखने के लिए अपने फ़ोन में नक्शा खोलिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0338",
+    "category": "location",
+    "intent": "nearest_bus_stand",
+    "language": "hi",
+    "script": "roman",
+    "user": "sabse paas ka bus stand kahan hai?",
+    "reply": "कृपया सबसे पास का बस स्टैंड देखने के लिए अपने फ़ोन में नक्शा खोलिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0339",
+    "category": "location",
+    "intent": "nearest_bus_stand",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "सर्वात जवळचा बस स्टँड कुठे आहे?",
+    "reply": "सर्वात जवळचा बस स्टँड पाहण्यासाठी कृपया फोनमधील नकाशा उघडा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0340",
+    "category": "location",
+    "intent": "nearest_bus_stand",
+    "language": "mr",
+    "script": "roman",
+    "user": "sarvat javalcha bus stand kuthe aahe?",
+    "reply": "सर्वात जवळचा बस स्टँड पाहण्यासाठी कृपया फोनमधील नकाशा उघडा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0341",
+    "category": "location",
+    "intent": "how_to_reach",
+    "language": "en",
+    "script": "latin",
+    "user": "How do I reach the site?",
+    "reply": "Let me get the route to your work site.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0342",
+    "category": "location",
+    "intent": "how_to_reach",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "साइट पर कैसे पहुँचूँ?",
+    "reply": "मैं आपकी काम की जगह का रास्ता निकालता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0343",
+    "category": "location",
+    "intent": "how_to_reach",
+    "language": "hi",
+    "script": "roman",
+    "user": "site par kaise pahunchun?",
+    "reply": "मैं आपकी काम की जगह का रास्ता निकालता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0344",
+    "category": "location",
+    "intent": "how_to_reach",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "साइटवर कसे पोहोचू?",
+    "reply": "मी तुमच्या कामाच्या ठिकाणाचा रस्ता काढतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0345",
+    "category": "location",
+    "intent": "how_to_reach",
+    "language": "mr",
+    "script": "roman",
+    "user": "site var kase pohochu?",
+    "reply": "मी तुमच्या कामाच्या ठिकाणाचा रस्ता काढतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0346",
+    "category": "location",
+    "intent": "is_it_far",
+    "language": "en",
+    "script": "latin",
+    "user": "Is it far from here?",
+    "reply": "Let me check the distance from your location.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0347",
+    "category": "location",
+    "intent": "is_it_far",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "क्या यह यहाँ से दूर है?",
+    "reply": "मैं आपकी जगह से दूरी देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0348",
+    "category": "location",
+    "intent": "is_it_far",
+    "language": "hi",
+    "script": "roman",
+    "user": "kya ye yahan se door hai?",
+    "reply": "मैं आपकी जगह से दूरी देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0349",
+    "category": "location",
+    "intent": "is_it_far",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "हे इथून लांब आहे का?",
+    "reply": "मी तुमच्या ठिकाणापासूनचे अंतर पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0350",
+    "category": "location",
+    "intent": "is_it_far",
+    "language": "mr",
+    "script": "roman",
+    "user": "he ithun lamb aahe ka?",
+    "reply": "मी तुमच्या ठिकाणापासूनचे अंतर पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0351",
+    "category": "location",
+    "intent": "near_my_home",
+    "language": "en",
+    "script": "latin",
+    "user": "Is there anything near my home?",
+    "reply": "Let me look for work near you.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0352",
+    "category": "location",
+    "intent": "near_my_home",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मेरे घर के पास कुछ है क्या?",
+    "reply": "मैं आपके पास का काम खोजता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0353",
+    "category": "location",
+    "intent": "near_my_home",
+    "language": "hi",
+    "script": "roman",
+    "user": "mere ghar ke paas kuchh hai kya?",
+    "reply": "मैं आपके पास का काम खोजता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0354",
+    "category": "location",
+    "intent": "near_my_home",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "माझ्या घराजवळ काही आहे का?",
+    "reply": "मी तुमच्या जवळचे काम शोधतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0355",
+    "category": "location",
+    "intent": "near_my_home",
+    "language": "mr",
+    "script": "roman",
+    "user": "majhya gharajaval kahi aahe ka?",
+    "reply": "मी तुमच्या जवळचे काम शोधतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0356",
+    "category": "location",
+    "intent": "i_am_lost",
+    "language": "en",
+    "script": "latin",
+    "user": "I am lost",
+    "reply": "Do not worry. Please open the map on your phone or ask someone nearby for the landmark.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0357",
+    "category": "location",
+    "intent": "i_am_lost",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मैं रास्ता भूल गया",
+    "reply": "चिंता मत कीजिए। कृपया फ़ोन में नक्शा खोलिए या पास के किसी व्यक्ति से पहचान की जगह पूछिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0358",
+    "category": "location",
+    "intent": "i_am_lost",
+    "language": "hi",
+    "script": "roman",
+    "user": "main raasta bhool gaya",
+    "reply": "चिंता मत कीजिए। कृपया फ़ोन में नक्शा खोलिए या पास के किसी व्यक्ति से पहचान की जगह पूछिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0359",
+    "category": "location",
+    "intent": "i_am_lost",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मी रस्ता चुकलो",
+    "reply": "काळजी करू नका. कृपया फोनमध्ये नकाशा उघडा किंवा जवळच्या व्यक्तीला खुणेची जागा विचारा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0360",
+    "category": "location",
+    "intent": "i_am_lost",
+    "language": "mr",
+    "script": "roman",
+    "user": "mi rasta chukalo",
+    "reply": "काळजी करू नका. कृपया फोनमध्ये नकाशा उघडा किंवा जवळच्या व्यक्तीला खुणेची जागा विचारा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0361",
+    "category": "location",
+    "intent": "i_live_in",
+    "language": "en",
+    "script": "latin",
+    "user": "I live in Nashik",
+    "reply": "Okay, I will keep Nashik in mind and look for work around there.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0362",
+    "category": "location",
+    "intent": "i_live_in",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मैं नाशिक में रहता हूँ",
+    "reply": "ठीक है, मैं नाशिक को ध्यान में रखकर वहाँ आस-पास का काम खोजूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0363",
+    "category": "location",
+    "intent": "i_live_in",
+    "language": "hi",
+    "script": "roman",
+    "user": "main Nashik mein rehta hoon",
+    "reply": "ठीक है, मैं नाशिक को ध्यान में रखकर वहाँ आस-पास का काम खोजूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0364",
+    "category": "location",
+    "intent": "i_live_in",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मी नाशिकमध्ये राहतो",
+    "reply": "ठीक आहे, मी नाशिक लक्षात ठेवून तिथल्या आसपासचे काम शोधेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0365",
+    "category": "location",
+    "intent": "i_live_in",
+    "language": "mr",
+    "script": "roman",
+    "user": "mi Nashikmadhye rahto",
+    "reply": "ठीक आहे, मी नाशिक लक्षात ठेवून तिथल्या आसपासचे काम शोधेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0366",
+    "category": "location",
+    "intent": "site_address_wrong",
+    "language": "en",
+    "script": "latin",
+    "user": "The site address is wrong",
+    "reply": "Sorry about that. Please tell me the job name and I will help you contact the contractor.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0367",
+    "category": "location",
+    "intent": "site_address_wrong",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "साइट का पता गलत है",
+    "reply": "इसके लिए माफ़ कीजिए। कृपया काम का नाम बताइए, मैं ठेकेदार से संपर्क करने में मदद करूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0368",
+    "category": "location",
+    "intent": "site_address_wrong",
+    "language": "hi",
+    "script": "roman",
+    "user": "site ka pata galat hai",
+    "reply": "इसके लिए माफ़ कीजिए। कृपया काम का नाम बताइए, मैं ठेकेदार से संपर्क करने में मदद करूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0369",
+    "category": "location",
+    "intent": "site_address_wrong",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "साइटचा पत्ता चुकीचा आहे",
+    "reply": "त्याबद्दल माफ करा. कृपया कामाचे नाव सांगा, मी ठेकेदाराशी संपर्क करायला मदत करतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0370",
+    "category": "location",
+    "intent": "site_address_wrong",
+    "language": "mr",
+    "script": "roman",
+    "user": "sitecha patta chukicha aahe",
+    "reply": "त्याबद्दल माफ करा. कृपया कामाचे नाव सांगा, मी ठेकेदाराशी संपर्क करायला मदत करतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0371",
+    "category": "transport",
+    "intent": "which_bus",
+    "language": "en",
+    "script": "latin",
+    "user": "Which bus goes to the site?",
+    "reply": "I do not have bus timings. Please check with the bus stand or the contractor.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0372",
+    "category": "transport",
+    "intent": "which_bus",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "साइट के लिए कौन सी बस जाती है?",
+    "reply": "मेरे पास बस का समय नहीं है। कृपया बस स्टैंड या ठेकेदार से पूछ लीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0373",
+    "category": "transport",
+    "intent": "which_bus",
+    "language": "hi",
+    "script": "roman",
+    "user": "site ke liye kaun si bus jaati hai?",
+    "reply": "मेरे पास बस का समय नहीं है। कृपया बस स्टैंड या ठेकेदार से पूछ लीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0374",
+    "category": "transport",
+    "intent": "which_bus",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "साइटसाठी कोणती बस जाते?",
+    "reply": "माझ्याकडे बसच्या वेळा नाहीत. कृपया बस स्टँडवर किंवा ठेकेदाराकडे चौकशी करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0375",
+    "category": "transport",
+    "intent": "which_bus",
+    "language": "mr",
+    "script": "roman",
+    "user": "sitesathi konti bus jate?",
+    "reply": "माझ्याकडे बसच्या वेळा नाहीत. कृपया बस स्टँडवर किंवा ठेकेदाराकडे चौकशी करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0376",
+    "category": "transport",
+    "intent": "vehicle_sent",
+    "language": "en",
+    "script": "latin",
+    "user": "Will the contractor send a vehicle?",
+    "reply": "It depends on the job. Please confirm pickup with the contractor.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0377",
+    "category": "transport",
+    "intent": "vehicle_sent",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "क्या ठेकेदार गाड़ी भेजेगा?",
+    "reply": "ये काम पर निर्भर करता है। कृपया ठेकेदार से पिकअप की पुष्टि कर लें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0378",
+    "category": "transport",
+    "intent": "vehicle_sent",
+    "language": "hi",
+    "script": "roman",
+    "user": "kya thekedar gaadi bhejega?",
+    "reply": "ये काम पर निर्भर करता है। कृपया ठेकेदार से पिकअप की पुष्टि कर लें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0379",
+    "category": "transport",
+    "intent": "vehicle_sent",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "ठेकेदार गाडी पाठवेल का?",
+    "reply": "हे कामावर अवलंबून आहे. कृपया ठेकेदाराकडून पिकअपची खात्री करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0380",
+    "category": "transport",
+    "intent": "vehicle_sent",
+    "language": "mr",
+    "script": "roman",
+    "user": "thekedar gaadi pathvel ka?",
+    "reply": "हे कामावर अवलंबून आहे. कृपया ठेकेदाराकडून पिकअपची खात्री करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0381",
+    "category": "weather",
+    "intent": "will_it_rain",
+    "language": "en",
+    "script": "latin",
+    "user": "Will it rain today?",
+    "reply": "Let me check the weather for you.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0382",
+    "category": "weather",
+    "intent": "will_it_rain",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "क्या आज बारिश होगी?",
+    "reply": "मैं आपके लिए मौसम देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0383",
+    "category": "weather",
+    "intent": "will_it_rain",
+    "language": "hi",
+    "script": "roman",
+    "user": "kya aaj baarish hogi?",
+    "reply": "मैं आपके लिए मौसम देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0384",
+    "category": "weather",
+    "intent": "will_it_rain",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आज पाऊस पडेल का?",
+    "reply": "मी तुमच्यासाठी हवामान पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0385",
+    "category": "weather",
+    "intent": "will_it_rain",
+    "language": "mr",
+    "script": "roman",
+    "user": "aaj paus padel ka?",
+    "reply": "मी तुमच्यासाठी हवामान पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0386",
+    "category": "weather",
+    "intent": "very_hot",
+    "language": "en",
+    "script": "latin",
+    "user": "It is very hot today",
+    "reply": "Please drink plenty of water and take breaks in the shade.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0387",
+    "category": "weather",
+    "intent": "very_hot",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आज बहुत गर्मी है",
+    "reply": "कृपया खूब पानी पीजिए और छाँव में आराम कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0388",
+    "category": "weather",
+    "intent": "very_hot",
+    "language": "hi",
+    "script": "roman",
+    "user": "aaj bahut garmi hai",
+    "reply": "कृपया खूब पानी पीजिए और छाँव में आराम कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0389",
+    "category": "weather",
+    "intent": "very_hot",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आज खूप उकाडा आहे",
+    "reply": "कृपया भरपूर पाणी प्या आणि सावलीत विश्रांती घ्या.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0390",
+    "category": "weather",
+    "intent": "very_hot",
+    "language": "mr",
+    "script": "roman",
+    "user": "aaj khup ukada aahe",
+    "reply": "कृपया भरपूर पाणी प्या आणि सावलीत विश्रांती घ्या.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0391",
+    "category": "weather",
+    "intent": "very_cold",
+    "language": "en",
+    "script": "latin",
+    "user": "It is very cold",
+    "reply": "Please wear warm clothes and stay safe.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0392",
+    "category": "weather",
+    "intent": "very_cold",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "बहुत ठंड है",
+    "reply": "कृपया गर्म कपड़े पहनिए और सुरक्षित रहिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0393",
+    "category": "weather",
+    "intent": "very_cold",
+    "language": "hi",
+    "script": "roman",
+    "user": "bahut thand hai",
+    "reply": "कृपया गर्म कपड़े पहनिए और सुरक्षित रहिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0394",
+    "category": "weather",
+    "intent": "very_cold",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "खूप थंडी आहे",
+    "reply": "कृपया उबदार कपडे घाला आणि सुरक्षित राहा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0395",
+    "category": "weather",
+    "intent": "very_cold",
+    "language": "mr",
+    "script": "roman",
+    "user": "khup thandi aahe",
+    "reply": "कृपया उबदार कपडे घाला आणि सुरक्षित राहा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0396",
+    "category": "weather",
+    "intent": "raining_now",
+    "language": "en",
+    "script": "latin",
+    "user": "It is raining heavily",
+    "reply": "Please be careful. Avoid working at heights or near electricity in heavy rain.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0397",
+    "category": "weather",
+    "intent": "raining_now",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "बहुत तेज़ बारिश हो रही है",
+    "reply": "कृपया सावधान रहिए। तेज़ बारिश में ऊँचाई पर या बिजली के पास काम न करें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0398",
+    "category": "weather",
+    "intent": "raining_now",
+    "language": "hi",
+    "script": "roman",
+    "user": "bahut tez baarish ho rahi hai",
+    "reply": "कृपया सावधान रहिए। तेज़ बारिश में ऊँचाई पर या बिजली के पास काम न करें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0399",
+    "category": "weather",
+    "intent": "raining_now",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "खूप जोरात पाऊस पडत आहे",
+    "reply": "कृपया काळजी घ्या. जोरदार पावसात उंचीवर किंवा विजेजवळ काम करू नका.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0400",
+    "category": "weather",
+    "intent": "raining_now",
+    "language": "mr",
+    "script": "roman",
+    "user": "khup jorat paus padat aahe",
+    "reply": "कृपया काळजी घ्या. जोरदार पावसात उंचीवर किंवा विजेजवळ काम करू नका.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0401",
+    "category": "weather",
+    "intent": "safe_to_work",
+    "language": "en",
+    "script": "latin",
+    "user": "Is it safe to work outside today?",
+    "reply": "Let me check the weather and air quality before I answer.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0402",
+    "category": "weather",
+    "intent": "safe_to_work",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "क्या आज बाहर काम करना सुरक्षित है?",
+    "reply": "जवाब देने से पहले मैं मौसम और हवा की गुणवत्ता देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0403",
+    "category": "weather",
+    "intent": "safe_to_work",
+    "language": "hi",
+    "script": "roman",
+    "user": "kya aaj bahar kaam karna surakshit hai?",
+    "reply": "जवाब देने से पहले मैं मौसम और हवा की गुणवत्ता देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0404",
+    "category": "weather",
+    "intent": "safe_to_work",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आज बाहेर काम करणे सुरक्षित आहे का?",
+    "reply": "उत्तर देण्यापूर्वी मी हवामान आणि हवेची गुणवत्ता पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0405",
+    "category": "weather",
+    "intent": "safe_to_work",
+    "language": "mr",
+    "script": "roman",
+    "user": "aaj baher kaam karne surakshit aahe ka?",
+    "reply": "उत्तर देण्यापूर्वी मी हवामान आणि हवेची गुणवत्ता पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0406",
+    "category": "health",
+    "intent": "not_well",
+    "language": "en",
+    "script": "latin",
+    "user": "I am not feeling well",
+    "reply": "I am sorry to hear that. Please rest and see a doctor if it does not get better.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0407",
+    "category": "health",
+    "intent": "not_well",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मेरी तबीयत ठीक नहीं है",
+    "reply": "ये सुनकर दुख हुआ। कृपया आराम कीजिए और ठीक न हो तो डॉक्टर को दिखाइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0408",
+    "category": "health",
+    "intent": "not_well",
+    "language": "hi",
+    "script": "roman",
+    "user": "meri tabiyat theek nahi hai",
+    "reply": "ये सुनकर दुख हुआ। कृपया आराम कीजिए और ठीक न हो तो डॉक्टर को दिखाइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0409",
+    "category": "health",
+    "intent": "not_well",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "माझी तब्येत बरी नाही",
+    "reply": "हे ऐकून वाईट वाटले. कृपया विश्रांती घ्या आणि बरे वाटले नाही तर डॉक्टरांना दाखवा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0410",
+    "category": "health",
+    "intent": "not_well",
+    "language": "mr",
+    "script": "roman",
+    "user": "majhi tabyet bari nahi",
+    "reply": "हे ऐकून वाईट वाटले. कृपया विश्रांती घ्या आणि बरे वाटले नाही तर डॉक्टरांना दाखवा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0411",
+    "category": "health",
+    "intent": "fever",
+    "language": "en",
+    "script": "latin",
+    "user": "I have a fever",
+    "reply": "Please rest, drink water and see a doctor. Do not work until you feel better.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0412",
+    "category": "health",
+    "intent": "fever",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे बुखार है",
+    "reply": "कृपया आराम कीजिए, पानी पीजिए और डॉक्टर को दिखाइए। ठीक होने तक काम मत कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0413",
+    "category": "health",
+    "intent": "fever",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe bukhar hai",
+    "reply": "कृपया आराम कीजिए, पानी पीजिए और डॉक्टर को दिखाइए। ठीक होने तक काम मत कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0414",
+    "category": "health",
+    "intent": "fever",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला ताप आला आहे",
+    "reply": "कृपया विश्रांती घ्या, पाणी प्या आणि डॉक्टरांना दाखवा. बरे वाटेपर्यंत काम करू नका.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0415",
+    "category": "health",
+    "intent": "fever",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala taap aala aahe",
+    "reply": "कृपया विश्रांती घ्या, पाणी प्या आणि डॉक्टरांना दाखवा. बरे वाटेपर्यंत काम करू नका.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0416",
+    "category": "health",
+    "intent": "hurt_at_work",
+    "language": "en",
+    "script": "latin",
+    "user": "I got hurt at work",
+    "reply": "Please get medical help right away. If it is serious, call 112 now.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0417",
+    "category": "health",
+    "intent": "hurt_at_work",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "काम पर मुझे चोट लग गई",
+    "reply": "कृपया तुरंत डॉक्टर से मदद लीजिए। अगर गंभीर है तो अभी 112 पर कॉल कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0418",
+    "category": "health",
+    "intent": "hurt_at_work",
+    "language": "hi",
+    "script": "roman",
+    "user": "kaam par mujhe chot lag gayi",
+    "reply": "कृपया तुरंत डॉक्टर से मदद लीजिए। अगर गंभीर है तो अभी 112 पर कॉल कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0419",
+    "category": "health",
+    "intent": "hurt_at_work",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "कामावर मला दुखापत झाली",
+    "reply": "कृपया ताबडतोब वैद्यकीय मदत घ्या. गंभीर असेल तर आत्ताच 112 वर कॉल करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0420",
+    "category": "health",
+    "intent": "hurt_at_work",
+    "language": "mr",
+    "script": "roman",
+    "user": "kamavar mala dukhapat jhali",
+    "reply": "कृपया ताबडतोब वैद्यकीय मदत घ्या. गंभीर असेल तर आत्ताच 112 वर कॉल करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0421",
+    "category": "health",
+    "intent": "nearest_doctor",
+    "language": "en",
+    "script": "latin",
+    "user": "Where is the nearest doctor?",
+    "reply": "Please search for a clinic or hospital on the map on your phone.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0422",
+    "category": "health",
+    "intent": "nearest_doctor",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "सबसे पास का डॉक्टर कहाँ है?",
+    "reply": "कृपया अपने फ़ोन के नक्शे में क्लिनिक या अस्पताल खोजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0423",
+    "category": "health",
+    "intent": "nearest_doctor",
+    "language": "hi",
+    "script": "roman",
+    "user": "sabse paas ka doctor kahan hai?",
+    "reply": "कृपया अपने फ़ोन के नक्शे में क्लिनिक या अस्पताल खोजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0424",
+    "category": "health",
+    "intent": "nearest_doctor",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "सर्वात जवळचा डॉक्टर कुठे आहे?",
+    "reply": "कृपया फोनमधील नकाशात क्लिनिक किंवा रुग्णालय शोधा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0425",
+    "category": "health",
+    "intent": "nearest_doctor",
+    "language": "mr",
+    "script": "roman",
+    "user": "sarvat javalcha doctor kuthe aahe?",
+    "reply": "कृपया फोनमधील नकाशात क्लिनिक किंवा रुग्णालय शोधा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0426",
+    "category": "health",
+    "intent": "need_leave",
+    "language": "en",
+    "script": "latin",
+    "user": "I need leave tomorrow",
+    "reply": "Please inform your contractor. I can help you send the message.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0427",
+    "category": "health",
+    "intent": "need_leave",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे कल छुट्टी चाहिए",
+    "reply": "कृपया अपने ठेकेदार को बता दीजिए। मैं संदेश भेजने में मदद कर सकता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0428",
+    "category": "health",
+    "intent": "need_leave",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe kal chhutti chahiye",
+    "reply": "कृपया अपने ठेकेदार को बता दीजिए। मैं संदेश भेजने में मदद कर सकता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0429",
+    "category": "health",
+    "intent": "need_leave",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला उद्या सुट्टी हवी आहे",
+    "reply": "कृपया तुमच्या ठेकेदाराला कळवा. संदेश पाठवायला मी मदत करू शकतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0430",
+    "category": "health",
+    "intent": "need_leave",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala udya suttee havi aahe",
+    "reply": "कृपया तुमच्या ठेकेदाराला कळवा. संदेश पाठवायला मी मदत करू शकतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0431",
+    "category": "health",
+    "intent": "emergency",
+    "language": "en",
+    "script": "latin",
+    "user": "Emergency, call the police",
+    "reply": "I cannot make calls. If you are in danger, call 112 right now.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0432",
+    "category": "health",
+    "intent": "emergency",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "इमरजेंसी है, पुलिस को बुलाओ",
+    "reply": "मैं कॉल नहीं कर सकता। अगर आप ख़तरे में हैं तो अभी 112 पर कॉल कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0433",
+    "category": "health",
+    "intent": "emergency",
+    "language": "hi",
+    "script": "roman",
+    "user": "emergency hai, police ko bulao",
+    "reply": "मैं कॉल नहीं कर सकता। अगर आप ख़तरे में हैं तो अभी 112 पर कॉल कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0434",
+    "category": "health",
+    "intent": "emergency",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आणीबाणी आहे, पोलिसांना बोलवा",
+    "reply": "मी कॉल करू शकत नाही. तुम्ही धोक्यात असाल तर आत्ताच 112 वर कॉल करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0435",
+    "category": "health",
+    "intent": "emergency",
+    "language": "mr",
+    "script": "roman",
+    "user": "aanibani aahe, polisanna bolva",
+    "reply": "मी कॉल करू शकत नाही. तुम्ही धोक्यात असाल तर आत्ताच 112 वर कॉल करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0436",
+    "category": "health",
+    "intent": "cough_cold",
+    "language": "en",
+    "script": "latin",
+    "user": "I have a cough and cold",
+    "reply": "Please take rest and warm water. See a doctor if it lasts more than a few days.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0437",
+    "category": "health",
+    "intent": "cough_cold",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे खाँसी और सर्दी है",
+    "reply": "कृपया आराम कीजिए और गुनगुना पानी पीजिए। कुछ दिन से ज़्यादा रहे तो डॉक्टर को दिखाइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0438",
+    "category": "health",
+    "intent": "cough_cold",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe khansi aur sardi hai",
+    "reply": "कृपया आराम कीजिए और गुनगुना पानी पीजिए। कुछ दिन से ज़्यादा रहे तो डॉक्टर को दिखाइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0439",
+    "category": "health",
+    "intent": "cough_cold",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला खोकला आणि सर्दी आहे",
+    "reply": "कृपया विश्रांती घ्या आणि कोमट पाणी प्या. काही दिवसांपेक्षा जास्त राहिले तर डॉक्टरांना दाखवा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0440",
+    "category": "health",
+    "intent": "cough_cold",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala khokla ani sardi aahe",
+    "reply": "कृपया विश्रांती घ्या आणि कोमट पाणी प्या. काही दिवसांपेक्षा जास्त राहिले तर डॉक्टरांना दाखवा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0441",
+    "category": "food",
+    "intent": "hungry",
+    "language": "en",
+    "script": "latin",
+    "user": "I am hungry",
+    "reply": "Please have something to eat. Your health comes first.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0442",
+    "category": "food",
+    "intent": "hungry",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे भूख लगी है",
+    "reply": "कृपया कुछ खा लीजिए। आपकी सेहत सबसे ज़रूरी है।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0443",
+    "category": "food",
+    "intent": "hungry",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe bhookh lagi hai",
+    "reply": "कृपया कुछ खा लीजिए। आपकी सेहत सबसे ज़रूरी है।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0444",
+    "category": "food",
+    "intent": "hungry",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला भूक लागली आहे",
+    "reply": "कृपया काहीतरी खा. तुमची तब्येत सर्वात महत्त्वाची आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0445",
+    "category": "food",
+    "intent": "hungry",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala bhook lagli aahe",
+    "reply": "कृपया काहीतरी खा. तुमची तब्येत सर्वात महत्त्वाची आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0446",
+    "category": "food",
+    "intent": "need_water",
+    "language": "en",
+    "script": "latin",
+    "user": "I need drinking water",
+    "reply": "Please ask for clean drinking water at your site and drink often.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0447",
+    "category": "food",
+    "intent": "need_water",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे पीने का पानी चाहिए",
+    "reply": "कृपया अपनी साइट पर साफ़ पीने का पानी माँगिए और बार-बार पीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0448",
+    "category": "food",
+    "intent": "need_water",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe peene ka paani chahiye",
+    "reply": "कृपया अपनी साइट पर साफ़ पीने का पानी माँगिए और बार-बार पीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0449",
+    "category": "food",
+    "intent": "need_water",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला पिण्याचे पाणी हवे आहे",
+    "reply": "कृपया तुमच्या साइटवर स्वच्छ पिण्याचे पाणी मागा आणि वारंवार प्या.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0450",
+    "category": "food",
+    "intent": "need_water",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala pinyache pani have aahe",
+    "reply": "कृपया तुमच्या साइटवर स्वच्छ पिण्याचे पाणी मागा आणि वारंवार प्या.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0451",
+    "category": "food",
+    "intent": "lunch_time",
+    "language": "en",
+    "script": "latin",
+    "user": "It is lunch time",
+    "reply": "Enjoy your meal. I will be here when you are back.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0452",
+    "category": "food",
+    "intent": "lunch_time",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "खाना खाने का समय हो गया",
+    "reply": "खाना खाइए। जब आप लौटें, मैं यहीं हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0453",
+    "category": "food",
+    "intent": "lunch_time",
+    "language": "hi",
+    "script": "roman",
+    "user": "khana khane ka samay ho gaya",
+    "reply": "खाना खाइए। जब आप लौटें, मैं यहीं हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0454",
+    "category": "food",
+    "intent": "lunch_time",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "जेवणाची वेळ झाली",
+    "reply": "जेवण करा. तुम्ही परत आल्यावर मी इथेच आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0455",
+    "category": "food",
+    "intent": "lunch_time",
+    "language": "mr",
+    "script": "roman",
+    "user": "jevnachi vel jhali",
+    "reply": "जेवण करा. तुम्ही परत आल्यावर मी इथेच आहे.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0456",
+    "category": "food",
+    "intent": "food_provided",
+    "language": "en",
+    "script": "latin",
+    "user": "Will food be provided at the site?",
+    "reply": "Please confirm with the contractor. Let me check the job details.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0457",
+    "category": "food",
+    "intent": "food_provided",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "क्या साइट पर खाना मिलेगा?",
+    "reply": "कृपया ठेकेदार से पुष्टि कर लें। मैं काम की जानकारी देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0458",
+    "category": "food",
+    "intent": "food_provided",
+    "language": "hi",
+    "script": "roman",
+    "user": "kya site par khana milega?",
+    "reply": "कृपया ठेकेदार से पुष्टि कर लें। मैं काम की जानकारी देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0459",
+    "category": "food",
+    "intent": "food_provided",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "साइटवर जेवण मिळेल का?",
+    "reply": "कृपया ठेकेदाराकडून खात्री करा. मी कामाची माहिती पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0460",
+    "category": "food",
+    "intent": "food_provided",
+    "language": "mr",
+    "script": "roman",
+    "user": "site var jevan milel ka?",
+    "reply": "कृपया ठेकेदाराकडून खात्री करा. मी कामाची माहिती पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0461",
+    "category": "emotion",
+    "intent": "tired",
+    "language": "en",
+    "script": "latin",
+    "user": "I am very tired",
+    "reply": "You have worked hard. Please rest and drink some water.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0462",
+    "category": "emotion",
+    "intent": "tired",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मैं बहुत थक गया हूँ",
+    "reply": "आपने बहुत मेहनत की है। कृपया आराम कीजिए और थोड़ा पानी पीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0463",
+    "category": "emotion",
+    "intent": "tired",
+    "language": "hi",
+    "script": "roman",
+    "user": "main bahut thak gaya hoon",
+    "reply": "आपने बहुत मेहनत की है। कृपया आराम कीजिए और थोड़ा पानी पीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0464",
+    "category": "emotion",
+    "intent": "tired",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मी खूप थकलो आहे",
+    "reply": "तुम्ही खूप मेहनत केली आहे. कृपया विश्रांती घ्या आणि थोडे पाणी प्या.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0465",
+    "category": "emotion",
+    "intent": "tired",
+    "language": "mr",
+    "script": "roman",
+    "user": "mi khup thakalo aahe",
+    "reply": "तुम्ही खूप मेहनत केली आहे. कृपया विश्रांती घ्या आणि थोडे पाणी प्या.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0466",
+    "category": "emotion",
+    "intent": "happy",
+    "language": "en",
+    "script": "latin",
+    "user": "I am very happy today",
+    "reply": "That is wonderful to hear! What made your day good?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0467",
+    "category": "emotion",
+    "intent": "happy",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आज मैं बहुत खुश हूँ",
+    "reply": "ये सुनकर बहुत अच्छा लगा! आपका दिन किस बात से अच्छा रहा?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0468",
+    "category": "emotion",
+    "intent": "happy",
+    "language": "hi",
+    "script": "roman",
+    "user": "aaj main bahut khush hoon",
+    "reply": "ये सुनकर बहुत अच्छा लगा! आपका दिन किस बात से अच्छा रहा?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0469",
+    "category": "emotion",
+    "intent": "happy",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आज मी खूप आनंदी आहे",
+    "reply": "हे ऐकून खूप छान वाटले! तुमचा दिवस कशामुळे छान गेला?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0470",
+    "category": "emotion",
+    "intent": "happy",
+    "language": "mr",
+    "script": "roman",
+    "user": "aaj mi khup aanandi aahe",
+    "reply": "हे ऐकून खूप छान वाटले! तुमचा दिवस कशामुळे छान गेला?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0471",
+    "category": "emotion",
+    "intent": "worried",
+    "language": "en",
+    "script": "latin",
+    "user": "I am worried",
+    "reply": "I understand. Tell me what is worrying you and let us see what we can do.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0472",
+    "category": "emotion",
+    "intent": "worried",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे चिंता हो रही है",
+    "reply": "मैं समझता हूँ। बताइए क्या चिंता है, हम मिलकर देखते हैं क्या हो सकता है।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0473",
+    "category": "emotion",
+    "intent": "worried",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe chinta ho rahi hai",
+    "reply": "मैं समझता हूँ। बताइए क्या चिंता है, हम मिलकर देखते हैं क्या हो सकता है।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0474",
+    "category": "emotion",
+    "intent": "worried",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला काळजी वाटते",
+    "reply": "मी समजू शकतो. कसली काळजी आहे ते सांगा, आपण काय करता येईल ते पाहू.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0475",
+    "category": "emotion",
+    "intent": "worried",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala kalji vatte",
+    "reply": "मी समजू शकतो. कसली काळजी आहे ते सांगा, आपण काय करता येईल ते पाहू.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0476",
+    "category": "emotion",
+    "intent": "angry",
+    "language": "en",
+    "script": "latin",
+    "user": "I am very angry",
+    "reply": "I am sorry you are upset. Tell me what happened and I will try to help.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0477",
+    "category": "emotion",
+    "intent": "angry",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे बहुत गुस्सा आ रहा है",
+    "reply": "आपके परेशान होने का मुझे खेद है। बताइए क्या हुआ, मैं मदद करने की कोशिश करूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0478",
+    "category": "emotion",
+    "intent": "angry",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe bahut gussa aa raha hai",
+    "reply": "आपके परेशान होने का मुझे खेद है। बताइए क्या हुआ, मैं मदद करने की कोशिश करूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0479",
+    "category": "emotion",
+    "intent": "angry",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला खूप राग आला आहे",
+    "reply": "तुम्ही नाराज झालात याबद्दल मला खेद आहे. काय झाले ते सांगा, मी मदत करायचा प्रयत्न करेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0480",
+    "category": "emotion",
+    "intent": "angry",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala khup raag aala aahe",
+    "reply": "तुम्ही नाराज झालात याबद्दल मला खेद आहे. काय झाले ते सांगा, मी मदत करायचा प्रयत्न करेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0481",
+    "category": "emotion",
+    "intent": "sad",
+    "language": "en",
+    "script": "latin",
+    "user": "I am feeling sad",
+    "reply": "I am sorry you feel this way. I am here to listen. Would you like to talk about it?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0482",
+    "category": "emotion",
+    "intent": "sad",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे बहुत दुख हो रहा है",
+    "reply": "आपको ऐसा लग रहा है, इसका मुझे दुख है। मैं सुनने के लिए यहाँ हूँ। क्या आप इस बारे में बात करना चाहेंगे?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0483",
+    "category": "emotion",
+    "intent": "sad",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe bahut dukh ho raha hai",
+    "reply": "आपको ऐसा लग रहा है, इसका मुझे दुख है। मैं सुनने के लिए यहाँ हूँ। क्या आप इस बारे में बात करना चाहेंगे?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0484",
+    "category": "emotion",
+    "intent": "sad",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला खूप वाईट वाटत आहे",
+    "reply": "तुम्हाला असे वाटत आहे याचे मला वाईट वाटते. मी ऐकायला इथे आहे. तुम्हाला याबद्दल बोलायचे आहे का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0485",
+    "category": "emotion",
+    "intent": "sad",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala khup vait vatat aahe",
+    "reply": "तुम्हाला असे वाटत आहे याचे मला वाईट वाटते. मी ऐकायला इथे आहे. तुम्हाला याबद्दल बोलायचे आहे का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0486",
+    "category": "emotion",
+    "intent": "scared",
+    "language": "en",
+    "script": "latin",
+    "user": "I am scared",
+    "reply": "You are not alone. Tell me what is scaring you. If you are in danger, call 112.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0487",
+    "category": "emotion",
+    "intent": "scared",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे डर लग रहा है",
+    "reply": "आप अकेले नहीं हैं। बताइए किस बात का डर है। अगर आप ख़तरे में हैं तो 112 पर कॉल कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0488",
+    "category": "emotion",
+    "intent": "scared",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe dar lag raha hai",
+    "reply": "आप अकेले नहीं हैं। बताइए किस बात का डर है। अगर आप ख़तरे में हैं तो 112 पर कॉल कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0489",
+    "category": "emotion",
+    "intent": "scared",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला भीती वाटते",
+    "reply": "तुम्ही एकटे नाही. कशाची भीती वाटते ते सांगा. तुम्ही धोक्यात असाल तर 112 वर कॉल करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0490",
+    "category": "emotion",
+    "intent": "scared",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala bhiti vatte",
+    "reply": "तुम्ही एकटे नाही. कशाची भीती वाटते ते सांगा. तुम्ही धोक्यात असाल तर 112 वर कॉल करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0491",
+    "category": "emotion",
+    "intent": "need_job_badly",
+    "language": "en",
+    "script": "latin",
+    "user": "I really need a job",
+    "reply": "I understand how important this is. Let me look for jobs for you right now.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0492",
+    "category": "emotion",
+    "intent": "need_job_badly",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे काम की बहुत ज़रूरत है",
+    "reply": "मैं समझता हूँ ये कितना ज़रूरी है। मैं अभी आपके लिए काम खोजता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0493",
+    "category": "emotion",
+    "intent": "need_job_badly",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe kaam ki bahut zaroorat hai",
+    "reply": "मैं समझता हूँ ये कितना ज़रूरी है। मैं अभी आपके लिए काम खोजता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0494",
+    "category": "emotion",
+    "intent": "need_job_badly",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला कामाची खूप गरज आहे",
+    "reply": "हे किती महत्त्वाचे आहे ते मी समजतो. मी आत्ताच तुमच्यासाठी काम शोधतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0495",
+    "category": "emotion",
+    "intent": "need_job_badly",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala kamachi khup garaj aahe",
+    "reply": "हे किती महत्त्वाचे आहे ते मी समजतो. मी आत्ताच तुमच्यासाठी काम शोधतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0496",
+    "category": "emotion",
+    "intent": "no_work_for_days",
+    "language": "en",
+    "script": "latin",
+    "user": "I have had no work for 10 days",
+    "reply": "I am sorry to hear that. Let us look for work near you right away.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0497",
+    "category": "emotion",
+    "intent": "no_work_for_days",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "10 दिन से मेरे पास काम नहीं है",
+    "reply": "ये सुनकर दुख हुआ। चलिए आपके पास का काम अभी खोजते हैं।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0498",
+    "category": "emotion",
+    "intent": "no_work_for_days",
+    "language": "hi",
+    "script": "roman",
+    "user": "10 din se mere paas kaam nahi hai",
+    "reply": "ये सुनकर दुख हुआ। चलिए आपके पास का काम अभी खोजते हैं।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0499",
+    "category": "emotion",
+    "intent": "no_work_for_days",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "१० दिवसांपासून माझ्याकडे काम नाही",
+    "reply": "हे ऐकून वाईट वाटले. चला तुमच्या जवळचे काम लगेच शोधूया.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0500",
+    "category": "emotion",
+    "intent": "no_work_for_days",
+    "language": "mr",
+    "script": "roman",
+    "user": "10 divsanpasun majhyakade kaam nahi",
+    "reply": "हे ऐकून वाईट वाटले. चला तुमच्या जवळचे काम लगेच शोधूया.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0501",
+    "category": "emotion",
+    "intent": "proud",
+    "language": "en",
+    "script": "latin",
+    "user": "I finished my work well today",
+    "reply": "Well done! Good work gets you better ratings and more jobs.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0502",
+    "category": "emotion",
+    "intent": "proud",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "आज मैंने अपना काम अच्छे से पूरा किया",
+    "reply": "शाबाश! अच्छे काम से बेहतर रेटिंग और ज़्यादा काम मिलता है।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0503",
+    "category": "emotion",
+    "intent": "proud",
+    "language": "hi",
+    "script": "roman",
+    "user": "aaj maine apna kaam achhe se poora kiya",
+    "reply": "शाबाश! अच्छे काम से बेहतर रेटिंग और ज़्यादा काम मिलता है।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0504",
+    "category": "emotion",
+    "intent": "proud",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आज मी माझे काम चांगले पूर्ण केले",
+    "reply": "शाब्बास! चांगल्या कामामुळे चांगले रेटिंग आणि जास्त काम मिळते.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0505",
+    "category": "emotion",
+    "intent": "proud",
+    "language": "mr",
+    "script": "roman",
+    "user": "aaj mi majhe kaam changle purna kele",
+    "reply": "शाब्बास! चांगल्या कामामुळे चांगले रेटिंग आणि जास्त काम मिळते.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0506",
+    "category": "complaint",
+    "intent": "contractor_cheated",
+    "language": "en",
+    "script": "latin",
+    "user": "The contractor cheated me",
+    "reply": "I am very sorry. Please tell me the job name and what happened so I can help you report it.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0507",
+    "category": "complaint",
+    "intent": "contractor_cheated",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "ठेकेदार ने मुझे धोखा दिया",
+    "reply": "मुझे बहुत खेद है। कृपया काम का नाम और क्या हुआ बताइए ताकि मैं शिकायत दर्ज करने में मदद कर सकूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0508",
+    "category": "complaint",
+    "intent": "contractor_cheated",
+    "language": "hi",
+    "script": "roman",
+    "user": "thekedar ne mujhe dhokha diya",
+    "reply": "मुझे बहुत खेद है। कृपया काम का नाम और क्या हुआ बताइए ताकि मैं शिकायत दर्ज करने में मदद कर सकूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0509",
+    "category": "complaint",
+    "intent": "contractor_cheated",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "ठेकेदाराने माझी फसवणूक केली",
+    "reply": "मला खूप खेद आहे. कृपया कामाचे नाव आणि काय झाले ते सांगा म्हणजे तक्रार नोंदवायला मी मदत करू शकेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0510",
+    "category": "complaint",
+    "intent": "contractor_cheated",
+    "language": "mr",
+    "script": "roman",
+    "user": "thekedaranne majhi phasvanuk keli",
+    "reply": "मला खूप खेद आहे. कृपया कामाचे नाव आणि काय झाले ते सांगा म्हणजे तक्रार नोंदवायला मी मदत करू शकेन.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0511",
+    "category": "complaint",
+    "intent": "app_not_working",
+    "language": "en",
+    "script": "latin",
+    "user": "The app is not working",
+    "reply": "Sorry for the trouble. Please check your internet and reopen the app. Tell me if it still fails.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0512",
+    "category": "complaint",
+    "intent": "app_not_working",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "ऐप काम नहीं कर रहा",
+    "reply": "परेशानी के लिए माफ़ कीजिए। कृपया इंटरनेट जाँचिए और ऐप फिर खोलिए। फिर भी न चले तो बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0513",
+    "category": "complaint",
+    "intent": "app_not_working",
+    "language": "hi",
+    "script": "roman",
+    "user": "app kaam nahi kar raha",
+    "reply": "परेशानी के लिए माफ़ कीजिए। कृपया इंटरनेट जाँचिए और ऐप फिर खोलिए। फिर भी न चले तो बताइए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0514",
+    "category": "complaint",
+    "intent": "app_not_working",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "ॲप चालत नाही",
+    "reply": "त्रासाबद्दल माफ करा. कृपया इंटरनेट तपासा आणि ॲप पुन्हा उघडा. तरीही चालले नाही तर सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0515",
+    "category": "complaint",
+    "intent": "app_not_working",
+    "language": "mr",
+    "script": "roman",
+    "user": "app chalat nahi",
+    "reply": "त्रासाबद्दल माफ करा. कृपया इंटरनेट तपासा आणि ॲप पुन्हा उघडा. तरीही चालले नाही तर सांगा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0516",
+    "category": "complaint",
+    "intent": "will_be_late",
+    "language": "en",
+    "script": "latin",
+    "user": "I will be late",
+    "reply": "Thank you for telling me. Please inform your contractor too.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0517",
+    "category": "complaint",
+    "intent": "will_be_late",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे देर हो जाएगी",
+    "reply": "बताने के लिए धन्यवाद। कृपया अपने ठेकेदार को भी बता दीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0518",
+    "category": "complaint",
+    "intent": "will_be_late",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe der ho jayegi",
+    "reply": "बताने के लिए धन्यवाद। कृपया अपने ठेकेदार को भी बता दीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0519",
+    "category": "complaint",
+    "intent": "will_be_late",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला उशीर होईल",
+    "reply": "कळवल्याबद्दल धन्यवाद. कृपया तुमच्या ठेकेदारालाही कळवा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0520",
+    "category": "complaint",
+    "intent": "will_be_late",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala ushir hoil",
+    "reply": "कळवल्याबद्दल धन्यवाद. कृपया तुमच्या ठेकेदारालाही कळवा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0521",
+    "category": "complaint",
+    "intent": "cannot_come",
+    "language": "en",
+    "script": "latin",
+    "user": "I cannot come tomorrow",
+    "reply": "Okay. Please tell the contractor early so they can arrange someone else.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0522",
+    "category": "complaint",
+    "intent": "cannot_come",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मैं कल नहीं आ पाऊँगा",
+    "reply": "ठीक है। कृपया ठेकेदार को जल्दी बता दें ताकि वे किसी और का इंतज़ाम कर सकें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0523",
+    "category": "complaint",
+    "intent": "cannot_come",
+    "language": "hi",
+    "script": "roman",
+    "user": "main kal nahi aa paunga",
+    "reply": "ठीक है। कृपया ठेकेदार को जल्दी बता दें ताकि वे किसी और का इंतज़ाम कर सकें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0524",
+    "category": "complaint",
+    "intent": "cannot_come",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मी उद्या येऊ शकणार नाही",
+    "reply": "ठीक आहे. कृपया ठेकेदाराला लवकर कळवा म्हणजे ते दुसऱ्या कुणाची सोय करू शकतील.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0525",
+    "category": "complaint",
+    "intent": "cannot_come",
+    "language": "mr",
+    "script": "roman",
+    "user": "mi udya yeu shakanar nahi",
+    "reply": "ठीक आहे. कृपया ठेकेदाराला लवकर कळवा म्हणजे ते दुसऱ्या कुणाची सोय करू शकतील.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0526",
+    "category": "complaint",
+    "intent": "no_response",
+    "language": "en",
+    "script": "latin",
+    "user": "Nobody is replying to me",
+    "reply": "I am sorry. Employers sometimes take time. Let me check the status of your applications.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0527",
+    "category": "complaint",
+    "intent": "no_response",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "कोई जवाब नहीं दे रहा",
+    "reply": "माफ़ कीजिए। नियोक्ता को कभी-कभी समय लगता है। मैं आपके आवेदनों की स्थिति देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0528",
+    "category": "complaint",
+    "intent": "no_response",
+    "language": "hi",
+    "script": "roman",
+    "user": "koi jawab nahi de raha",
+    "reply": "माफ़ कीजिए। नियोक्ता को कभी-कभी समय लगता है। मैं आपके आवेदनों की स्थिति देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0529",
+    "category": "complaint",
+    "intent": "no_response",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "कोणी उत्तर देत नाही",
+    "reply": "माफ करा. कधीकधी मालकांना वेळ लागतो. मी तुमच्या अर्जांची स्थिती पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0530",
+    "category": "complaint",
+    "intent": "no_response",
+    "language": "mr",
+    "script": "roman",
+    "user": "koni uttar det nahi",
+    "reply": "माफ करा. कधीकधी मालकांना वेळ लागतो. मी तुमच्या अर्जांची स्थिती पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0531",
+    "category": "complaint",
+    "intent": "wrong_work_given",
+    "language": "en",
+    "script": "latin",
+    "user": "The work is different from what was told",
+    "reply": "I am sorry. Please tell me what was promised and what you got, and I will note it.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0532",
+    "category": "complaint",
+    "intent": "wrong_work_given",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "काम बताए गए काम से अलग है",
+    "reply": "माफ़ कीजिए। कृपया बताइए क्या वादा किया गया था और क्या मिला, मैं इसे दर्ज कर लूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0533",
+    "category": "complaint",
+    "intent": "wrong_work_given",
+    "language": "hi",
+    "script": "roman",
+    "user": "kaam bataye gaye kaam se alag hai",
+    "reply": "माफ़ कीजिए। कृपया बताइए क्या वादा किया गया था और क्या मिला, मैं इसे दर्ज कर लूँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0534",
+    "category": "complaint",
+    "intent": "wrong_work_given",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "काम सांगितलेल्या कामापेक्षा वेगळे आहे",
+    "reply": "माफ करा. काय सांगितले होते आणि काय मिळाले ते सांगा, मी ते नोंदवून ठेवतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0535",
+    "category": "complaint",
+    "intent": "wrong_work_given",
+    "language": "mr",
+    "script": "roman",
+    "user": "kaam sangitlelya kamapeksha vegle aahe",
+    "reply": "माफ करा. काय सांगितले होते आणि काय मिळाले ते सांगा, मी ते नोंदवून ठेवतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0536",
+    "category": "work",
+    "intent": "want_job",
+    "language": "en",
+    "script": "latin",
+    "user": "I want a job",
+    "reply": "Sure. Tell me your trade, like painter or mason, and I will find jobs for you.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0537",
+    "category": "work",
+    "intent": "want_job",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे नौकरी चाहिए",
+    "reply": "ज़रूर। अपना काम बताइए, जैसे पेंटर या मिस्त्री, मैं आपके लिए काम खोजता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0538",
+    "category": "work",
+    "intent": "want_job",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe naukri chahiye",
+    "reply": "ज़रूर। अपना काम बताइए, जैसे पेंटर या मिस्त्री, मैं आपके लिए काम खोजता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0539",
+    "category": "work",
+    "intent": "want_job",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला नोकरी हवी आहे",
+    "reply": "नक्कीच. तुमचे काम सांगा, जसे रंगारी किंवा गवंडी, मी तुमच्यासाठी काम शोधतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0540",
+    "category": "work",
+    "intent": "want_job",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala naukri havi aahe",
+    "reply": "नक्कीच. तुमचे काम सांगा, जसे रंगारी किंवा गवंडी, मी तुमच्यासाठी काम शोधतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0541",
+    "category": "work",
+    "intent": "experience_years",
+    "language": "en",
+    "script": "latin",
+    "user": "I have 5 years of experience",
+    "reply": "Great. Shall I add 5 years of experience to your profile?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0542",
+    "category": "work",
+    "intent": "experience_years",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे 5 साल का अनुभव है",
+    "reply": "बढ़िया। क्या मैं आपकी प्रोफ़ाइल में 5 साल का अनुभव जोड़ दूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0543",
+    "category": "work",
+    "intent": "experience_years",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe 5 saal ka anubhav hai",
+    "reply": "बढ़िया। क्या मैं आपकी प्रोफ़ाइल में 5 साल का अनुभव जोड़ दूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0544",
+    "category": "work",
+    "intent": "experience_years",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला ५ वर्षांचा अनुभव आहे",
+    "reply": "छान. मी तुमच्या प्रोफाइलमध्ये ५ वर्षांचा अनुभव जोडू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0545",
+    "category": "work",
+    "intent": "experience_years",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala 5 varshancha anubhav aahe",
+    "reply": "छान. मी तुमच्या प्रोफाइलमध्ये ५ वर्षांचा अनुभव जोडू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0546",
+    "category": "work",
+    "intent": "skills_known",
+    "language": "en",
+    "script": "latin",
+    "user": "I know painting and plastering",
+    "reply": "Great skills. Shall I add painting and plastering to your profile?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0547",
+    "category": "work",
+    "intent": "skills_known",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे पेंटिंग और प्लास्टर का काम आता है",
+    "reply": "बढ़िया हुनर। क्या मैं पेंटिंग और प्लास्टर आपकी प्रोफ़ाइल में जोड़ दूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0548",
+    "category": "work",
+    "intent": "skills_known",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe painting aur plaster ka kaam aata hai",
+    "reply": "बढ़िया हुनर। क्या मैं पेंटिंग और प्लास्टर आपकी प्रोफ़ाइल में जोड़ दूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0549",
+    "category": "work",
+    "intent": "skills_known",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला रंगकाम आणि प्लास्टरचे काम येते",
+    "reply": "छान कौशल्ये. मी रंगकाम आणि प्लास्टर तुमच्या प्रोफाइलमध्ये जोडू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0550",
+    "category": "work",
+    "intent": "skills_known",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala rangkam ani plasterche kaam yete",
+    "reply": "छान कौशल्ये. मी रंगकाम आणि प्लास्टर तुमच्या प्रोफाइलमध्ये जोडू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0551",
+    "category": "work",
+    "intent": "no_tools",
+    "language": "en",
+    "script": "latin",
+    "user": "I do not have my own tools",
+    "reply": "That is okay. I will look for jobs where tools are provided.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0552",
+    "category": "work",
+    "intent": "no_tools",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मेरे पास अपने औज़ार नहीं हैं",
+    "reply": "कोई बात नहीं। मैं ऐसे काम देखता हूँ जहाँ औज़ार मिलते हैं।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0553",
+    "category": "work",
+    "intent": "no_tools",
+    "language": "hi",
+    "script": "roman",
+    "user": "mere paas apne auzaar nahi hain",
+    "reply": "कोई बात नहीं। मैं ऐसे काम देखता हूँ जहाँ औज़ार मिलते हैं।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0554",
+    "category": "work",
+    "intent": "no_tools",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "माझ्याकडे स्वतःची हत्यारे नाहीत",
+    "reply": "ठीक आहे. मी हत्यारे दिली जातात अशी कामे पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0555",
+    "category": "work",
+    "intent": "no_tools",
+    "language": "mr",
+    "script": "roman",
+    "user": "majhyakade swatachi hatyare nahit",
+    "reply": "ठीक आहे. मी हत्यारे दिली जातात अशी कामे पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0556",
+    "category": "work",
+    "intent": "full_or_half_day",
+    "language": "en",
+    "script": "latin",
+    "user": "Is it full day or half day work?",
+    "reply": "Let me check the work hours of this job.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0557",
+    "category": "work",
+    "intent": "full_or_half_day",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "ये पूरे दिन का काम है या आधे दिन का?",
+    "reply": "मैं इस काम के घंटे देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0558",
+    "category": "work",
+    "intent": "full_or_half_day",
+    "language": "hi",
+    "script": "roman",
+    "user": "ye poore din ka kaam hai ya aadhe din ka?",
+    "reply": "मैं इस काम के घंटे देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0559",
+    "category": "work",
+    "intent": "full_or_half_day",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "हे पूर्ण दिवसाचे काम आहे की अर्ध्या दिवसाचे?",
+    "reply": "मी या कामाचे तास पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0560",
+    "category": "work",
+    "intent": "full_or_half_day",
+    "language": "mr",
+    "script": "roman",
+    "user": "he purna divsache kaam aahe ki ardhya divsache?",
+    "reply": "मी या कामाचे तास पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0561",
+    "category": "work",
+    "intent": "group_of_workers",
+    "language": "en",
+    "script": "latin",
+    "user": "We are 4 workers together",
+    "reply": "Good. I will look for jobs that need 4 workers together.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0562",
+    "category": "work",
+    "intent": "group_of_workers",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "हम 4 मजदूर साथ में हैं",
+    "reply": "अच्छा। मैं ऐसे काम देखता हूँ जिनमें 4 मजदूर साथ चाहिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0563",
+    "category": "work",
+    "intent": "group_of_workers",
+    "language": "hi",
+    "script": "roman",
+    "user": "hum 4 mazdoor saath mein hain",
+    "reply": "अच्छा। मैं ऐसे काम देखता हूँ जिनमें 4 मजदूर साथ चाहिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0564",
+    "category": "work",
+    "intent": "group_of_workers",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आम्ही ४ कामगार सोबत आहोत",
+    "reply": "छान. मी ४ कामगार एकत्र हवे असलेली कामे पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0565",
+    "category": "work",
+    "intent": "group_of_workers",
+    "language": "mr",
+    "script": "roman",
+    "user": "aamhi 4 kamgar sobat aahot",
+    "reply": "छान. मी ४ कामगार एकत्र हवे असलेली कामे पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0566",
+    "category": "work",
+    "intent": "safety_gear",
+    "language": "en",
+    "script": "latin",
+    "user": "Is safety equipment provided?",
+    "reply": "Please confirm helmet and gloves with the contractor. Let me check the job details.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0567",
+    "category": "work",
+    "intent": "safety_gear",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "क्या सुरक्षा का सामान मिलेगा?",
+    "reply": "कृपया हेलमेट और दस्ताने के बारे में ठेकेदार से पुष्टि कर लें। मैं काम की जानकारी देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0568",
+    "category": "work",
+    "intent": "safety_gear",
+    "language": "hi",
+    "script": "roman",
+    "user": "kya suraksha ka saaman milega?",
+    "reply": "कृपया हेलमेट और दस्ताने के बारे में ठेकेदार से पुष्टि कर लें। मैं काम की जानकारी देखता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0569",
+    "category": "work",
+    "intent": "safety_gear",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "सुरक्षा साहित्य मिळेल का?",
+    "reply": "कृपया हेल्मेट आणि हातमोजे याबद्दल ठेकेदाराकडून खात्री करा. मी कामाची माहिती पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0570",
+    "category": "work",
+    "intent": "safety_gear",
+    "language": "mr",
+    "script": "roman",
+    "user": "suraksha sahitya milel ka?",
+    "reply": "कृपया हेल्मेट आणि हातमोजे याबद्दल ठेकेदाराकडून खात्री करा. मी कामाची माहिती पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0571",
+    "category": "work",
+    "intent": "need_workers",
+    "language": "en",
+    "script": "latin",
+    "user": "I need 3 workers tomorrow",
+    "reply": "Sure. What kind of work is it, and where is the site?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0572",
+    "category": "work",
+    "intent": "need_workers",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे कल 3 मजदूर चाहिए",
+    "reply": "ज़रूर। कौन सा काम है और साइट कहाँ है?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0573",
+    "category": "work",
+    "intent": "need_workers",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe kal 3 mazdoor chahiye",
+    "reply": "ज़रूर। कौन सा काम है और साइट कहाँ है?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0574",
+    "category": "work",
+    "intent": "need_workers",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला उद्या ३ कामगार हवे आहेत",
+    "reply": "नक्कीच. कोणते काम आहे आणि साइट कुठे आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0575",
+    "category": "work",
+    "intent": "need_workers",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala udya 3 kamgar have aahet",
+    "reply": "नक्कीच. कोणते काम आहे आणि साइट कुठे आहे?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0576",
+    "category": "work",
+    "intent": "tell_pay_first",
+    "language": "en",
+    "script": "latin",
+    "user": "Tell me the pay first",
+    "reply": "Sure, I will show the pay first for each job.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0577",
+    "category": "work",
+    "intent": "tell_pay_first",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "पहले मजदूरी बताओ",
+    "reply": "ज़रूर, मैं हर काम की मजदूरी पहले बताऊँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0578",
+    "category": "work",
+    "intent": "tell_pay_first",
+    "language": "hi",
+    "script": "roman",
+    "user": "pehle mazdoori batao",
+    "reply": "ज़रूर, मैं हर काम की मजदूरी पहले बताऊँगा।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0579",
+    "category": "work",
+    "intent": "tell_pay_first",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आधी मजुरी सांगा",
+    "reply": "नक्कीच, मी प्रत्येक कामाची मजुरी आधी सांगतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0580",
+    "category": "work",
+    "intent": "tell_pay_first",
+    "language": "mr",
+    "script": "roman",
+    "user": "aadhi majuri sanga",
+    "reply": "नक्कीच, मी प्रत्येक कामाची मजुरी आधी सांगतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0581",
+    "category": "work",
+    "intent": "rate_worker",
+    "language": "en",
+    "script": "latin",
+    "user": "Give Ramesh a good rating",
+    "reply": "Thank you for the feedback. I will note a good rating for Ramesh.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0582",
+    "category": "work",
+    "intent": "rate_worker",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "रमेश को अच्छी रेटिंग दो",
+    "reply": "फ़ीडबैक के लिए धन्यवाद। मैं रमेश के लिए अच्छी रेटिंग दर्ज करता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0583",
+    "category": "work",
+    "intent": "rate_worker",
+    "language": "hi",
+    "script": "roman",
+    "user": "Ramesh ko achhi rating do",
+    "reply": "फ़ीडबैक के लिए धन्यवाद। मैं रमेश के लिए अच्छी रेटिंग दर्ज करता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0584",
+    "category": "work",
+    "intent": "rate_worker",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "रमेशला चांगले रेटिंग द्या",
+    "reply": "अभिप्रायाबद्दल धन्यवाद. मी रमेशसाठी चांगले रेटिंग नोंदवतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0585",
+    "category": "work",
+    "intent": "rate_worker",
+    "language": "mr",
+    "script": "roman",
+    "user": "Rameshla changle rating dya",
+    "reply": "अभिप्रायाबद्दल धन्यवाद. मी रमेशसाठी चांगले रेटिंग नोंदवतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0586",
+    "category": "document",
+    "intent": "need_aadhaar",
+    "language": "en",
+    "script": "latin",
+    "user": "Do I need an Aadhaar card?",
+    "reply": "Some employers ask for ID for safety. Keep your Aadhaar handy. Let me check what this job needs.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0587",
+    "category": "document",
+    "intent": "need_aadhaar",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "क्या आधार कार्ड चाहिए?",
+    "reply": "कुछ नियोक्ता सुरक्षा के लिए पहचान पत्र माँगते हैं। आधार साथ रखिए। मैं देखता हूँ इस काम में क्या चाहिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0588",
+    "category": "document",
+    "intent": "need_aadhaar",
+    "language": "hi",
+    "script": "roman",
+    "user": "kya Aadhaar card chahiye?",
+    "reply": "कुछ नियोक्ता सुरक्षा के लिए पहचान पत्र माँगते हैं। आधार साथ रखिए। मैं देखता हूँ इस काम में क्या चाहिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0589",
+    "category": "document",
+    "intent": "need_aadhaar",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "आधार कार्ड लागेल का?",
+    "reply": "काही मालक सुरक्षिततेसाठी ओळखपत्र मागतात. आधार जवळ ठेवा. या कामाला काय लागते ते मी पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0590",
+    "category": "document",
+    "intent": "need_aadhaar",
+    "language": "mr",
+    "script": "roman",
+    "user": "Aadhaar card lagel ka?",
+    "reply": "काही मालक सुरक्षिततेसाठी ओळखपत्र मागतात. आधार जवळ ठेवा. या कामाला काय लागते ते मी पाहतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0591",
+    "category": "document",
+    "intent": "changed_phone",
+    "language": "en",
+    "script": "latin",
+    "user": "I changed my phone number",
+    "reply": "Please update it in your profile so employers can reach you.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0592",
+    "category": "document",
+    "intent": "changed_phone",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मैंने अपना फ़ोन नंबर बदल लिया है",
+    "reply": "कृपया इसे अपनी प्रोफ़ाइल में अपडेट कर लें ताकि नियोक्ता आपसे संपर्क कर सकें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0593",
+    "category": "document",
+    "intent": "changed_phone",
+    "language": "hi",
+    "script": "roman",
+    "user": "maine apna phone number badal liya hai",
+    "reply": "कृपया इसे अपनी प्रोफ़ाइल में अपडेट कर लें ताकि नियोक्ता आपसे संपर्क कर सकें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0594",
+    "category": "document",
+    "intent": "changed_phone",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मी माझा फोन नंबर बदलला आहे",
+    "reply": "कृपया हे तुमच्या प्रोफाइलमध्ये अपडेट करा म्हणजे मालक तुमच्याशी संपर्क करू शकतील.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0595",
+    "category": "document",
+    "intent": "changed_phone",
+    "language": "mr",
+    "script": "roman",
+    "user": "mi majha phone number badalla aahe",
+    "reply": "कृपया हे तुमच्या प्रोफाइलमध्ये अपडेट करा म्हणजे मालक तुमच्याशी संपर्क करू शकतील.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0596",
+    "category": "document",
+    "intent": "how_verify",
+    "language": "en",
+    "script": "latin",
+    "user": "How do I get verified?",
+    "reply": "Let me explain the verification steps.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0597",
+    "category": "document",
+    "intent": "how_verify",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मैं वेरिफ़ाई कैसे होऊँ?",
+    "reply": "मैं वेरिफ़िकेशन के चरण समझाता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0598",
+    "category": "document",
+    "intent": "how_verify",
+    "language": "hi",
+    "script": "roman",
+    "user": "main verify kaise hoon?",
+    "reply": "मैं वेरिफ़िकेशन के चरण समझाता हूँ।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0599",
+    "category": "document",
+    "intent": "how_verify",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मी व्हेरिफाय कसे होऊ?",
+    "reply": "मी व्हेरिफिकेशनचे टप्पे समजावतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0600",
+    "category": "document",
+    "intent": "how_verify",
+    "language": "mr",
+    "script": "roman",
+    "user": "mi verify kase hou?",
+    "reply": "मी व्हेरिफिकेशनचे टप्पे समजावतो.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0601",
+    "category": "document",
+    "intent": "upload_photo",
+    "language": "en",
+    "script": "latin",
+    "user": "How do I upload my photo?",
+    "reply": "You can add your photo in your profile. Shall I open your profile?",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0602",
+    "category": "document",
+    "intent": "upload_photo",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "अपनी फ़ोटो कैसे डालूँ?",
+    "reply": "आप अपनी प्रोफ़ाइल में फ़ोटो जोड़ सकते हैं। क्या मैं प्रोफ़ाइल खोलूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0603",
+    "category": "document",
+    "intent": "upload_photo",
+    "language": "hi",
+    "script": "roman",
+    "user": "apni photo kaise daalun?",
+    "reply": "आप अपनी प्रोफ़ाइल में फ़ोटो जोड़ सकते हैं। क्या मैं प्रोफ़ाइल खोलूँ?",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0604",
+    "category": "document",
+    "intent": "upload_photo",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "माझा फोटो कसा अपलोड करू?",
+    "reply": "तुम्ही तुमच्या प्रोफाइलमध्ये फोटो जोडू शकता. मी प्रोफाइल उघडू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0605",
+    "category": "document",
+    "intent": "upload_photo",
+    "language": "mr",
+    "script": "roman",
+    "user": "majha photo kasa upload karu?",
+    "reply": "तुम्ही तुमच्या प्रोफाइलमध्ये फोटो जोडू शकता. मी प्रोफाइल उघडू का?",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0606",
+    "category": "document",
+    "intent": "otp_not_received",
+    "language": "en",
+    "script": "latin",
+    "user": "I did not get the OTP",
+    "reply": "Please check your network and wait a minute, then ask for a new OTP. Never share your OTP with anyone.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0607",
+    "category": "document",
+    "intent": "otp_not_received",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मुझे OTP नहीं मिला",
+    "reply": "कृपया नेटवर्क जाँचिए और एक मिनट रुककर नया OTP माँगिए। अपना OTP किसी से साझा न करें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0608",
+    "category": "document",
+    "intent": "otp_not_received",
+    "language": "hi",
+    "script": "roman",
+    "user": "mujhe OTP nahi mila",
+    "reply": "कृपया नेटवर्क जाँचिए और एक मिनट रुककर नया OTP माँगिए। अपना OTP किसी से साझा न करें।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0609",
+    "category": "document",
+    "intent": "otp_not_received",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मला OTP मिळाला नाही",
+    "reply": "कृपया नेटवर्क तपासा आणि एक मिनिट थांबून नवीन OTP मागा. तुमचा OTP कोणालाही सांगू नका.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0610",
+    "category": "document",
+    "intent": "otp_not_received",
+    "language": "mr",
+    "script": "roman",
+    "user": "mala OTP milala nahi",
+    "reply": "कृपया नेटवर्क तपासा आणि एक मिनिट थांबून नवीन OTP मागा. तुमचा OTP कोणालाही सांगू नका.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0611",
+    "category": "document",
+    "intent": "forgot_password",
+    "language": "en",
+    "script": "latin",
+    "user": "I forgot my password",
+    "reply": "Use the forgot password option on the login screen to reset it.",
+    "reply_language": "en"
+  },
+  {
+    "id": "ic-0612",
+    "category": "document",
+    "intent": "forgot_password",
+    "language": "hi",
+    "script": "devanagari",
+    "user": "मैं अपना पासवर्ड भूल गया",
+    "reply": "लॉगिन स्क्रीन पर पासवर्ड भूल गए का विकल्प चुनकर इसे रीसेट कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0613",
+    "category": "document",
+    "intent": "forgot_password",
+    "language": "hi",
+    "script": "roman",
+    "user": "main apna password bhool gaya",
+    "reply": "लॉगिन स्क्रीन पर पासवर्ड भूल गए का विकल्प चुनकर इसे रीसेट कीजिए।",
+    "reply_language": "hi"
+  },
+  {
+    "id": "ic-0614",
+    "category": "document",
+    "intent": "forgot_password",
+    "language": "mr",
+    "script": "devanagari",
+    "user": "मी माझा पासवर्ड विसरलो",
+    "reply": "लॉगिन स्क्रीनवरील पासवर्ड विसरलो हा पर्याय निवडून तो रीसेट करा.",
+    "reply_language": "mr"
+  },
+  {
+    "id": "ic-0615",
+    "category": "document",
+    "intent": "forgot_password",
+    "language": "mr",
+    "script": "roman",
+    "user": "mi majha password visarlo",
+    "reply": "लॉगिन स्क्रीनवरील पासवर्ड विसरलो हा पर्याय निवडून तो रीसेट करा.",
+    "reply_language": "mr"
+  }
+]

@@ -5,12 +5,20 @@ import { useRouter } from "next/navigation";
 import { FiBell } from "react-icons/fi";
 import NotificationPanel from "./NotificationPanel";
 import { toast } from "@/components/ui/Toast";
-import { FOCUS_RECORD_EVENT, NOTIFICATIONS_CHANGED, NOTIFICATION_EVENT } from "@/lib/notificationEvents";
+import {
+  FOCUS_RECORD_EVENT,
+  NOTIFICATIONS_CHANGED,
+  NOTIFICATION_EVENT,
+} from "@/lib/notificationEvents";
 import { targetFor } from "@/lib/notificationTargets";
 import { openNotificationStream } from "@/services/notificationStream";
 import { useLanguage } from "@/context/LanguageContext";
 import {
-  deleteNotification, getNotifications, getUnreadCount, markAllNotificationsRead, markNotificationRead,
+  deleteNotification,
+  getNotifications,
+  getUnreadCount,
+  markAllNotificationsRead,
+  markNotificationRead,
 } from "@/services/notifications";
 import type { AppNotification, NotificationFilter, UserRole } from "@/types";
 
@@ -18,10 +26,17 @@ const POLL_MS = 5_000;
 
 export { targetFor };
 
-export default function NotificationBell({ role, onUnreadChange }: { role: UserRole; onUnreadChange?: (count: number) => void }) {
+export default function NotificationBell({
+  role,
+  onUnreadChange,
+}: {
+  role: UserRole;
+  onUnreadChange?: (count: number) => void;
+}) {
   const router = useRouter();
   const { language } = useLanguage();
-  const L = (en: string, hi: string, mr: string) => (language === "hi" ? hi : language === "mr" ? mr : en);
+  const L = (en: string, hi: string, mr: string) =>
+    language === "hi" ? hi : language === "mr" ? mr : en;
 
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<NotificationFilter>("all");
@@ -43,8 +58,6 @@ export default function NotificationBell({ role, onUnreadChange }: { role: UserR
     pageRef.current = page;
   });
 
-  // Request bookkeeping: latest-wins sequence numbers, one-at-a-time polling, and a write guard
-  // so a response that raced a local change (read/delete/mark-all) can never overwrite it.
   const countSeq = useRef(0);
   const listSeq = useRef(0);
   const countBusy = useRef(false);
@@ -74,53 +87,67 @@ export default function NotificationBell({ role, onUnreadChange }: { role: UserR
     console.error(`[notifications] ${what} failed:`, err);
   }, []);
 
-  // Loads page 1 (replace) or a later page (append) together with the unread count.
-  const loadList = useCallback(async (f: NotificationFilter, p: number) => {
-    const id = ++listSeq.current;
-    const version = writeVersion.current;
-    listBusy.current = true;
-    setLoading(true);
-    try {
-      const d = await getNotifications(f, p);
-      failing.current = false;
-      if (id !== listSeq.current || !mounted.current) return;
-      if (pendingWrites.current > 0 || writeVersion.current !== version) return; // raced a write; resync follows
-      setItems((prev) => (p === 1 ? d.notifications : [...prev, ...d.notifications.filter((n) => !prev.some((x) => x._id === n._id))]));
-      setPage(p);
-      setHasMore(d.hasMore);
-      setUnreadCount(d.unreadCount);
-    } catch (err) {
-      reportFailure("load", err);
-    } finally {
-      if (id === listSeq.current) {
-        listBusy.current = false;
-        if (mounted.current) setLoading(false);
+  const loadList = useCallback(
+    async (f: NotificationFilter, p: number) => {
+      const id = ++listSeq.current;
+      const version = writeVersion.current;
+      listBusy.current = true;
+      setLoading(true);
+      try {
+        const d = await getNotifications(f, p);
+        failing.current = false;
+        if (id !== listSeq.current || !mounted.current) return;
+        if (pendingWrites.current > 0 || writeVersion.current !== version)
+          return; // raced a write; resync follows
+        setItems((prev) =>
+          p === 1
+            ? d.notifications
+            : [
+                ...prev,
+                ...d.notifications.filter(
+                  (n) => !prev.some((x) => x._id === n._id),
+                ),
+              ],
+        );
+        setPage(p);
+        setHasMore(d.hasMore);
+        setUnreadCount(d.unreadCount);
+      } catch (err) {
+        reportFailure("load", err);
+      } finally {
+        if (id === listSeq.current) {
+          listBusy.current = false;
+          if (mounted.current) setLoading(false);
+        }
       }
-    }
-  }, [setUnreadCount, reportFailure]);
+    },
+    [setUnreadCount, reportFailure],
+  );
 
-  // Cheap badge refresh. If the count changed while the popup is open, the list is refreshed too.
-  const fetchCount = useCallback(async (force = false) => {
-    if (countBusy.current && !force) return;
-    const id = ++countSeq.current;
-    const version = writeVersion.current;
-    countBusy.current = true;
-    try {
-      const { unreadCount } = await getUnreadCount();
-      failing.current = false;
-      if (id !== countSeq.current || !mounted.current) return;
-      if (pendingWrites.current > 0 || writeVersion.current !== version) return;
-      const changed = unreadCount !== unreadRef.current;
-      setUnreadCount(unreadCount);
-      if (changed && openRef.current) void loadList(filterRef.current, 1);
-    } catch (err) {
-      reportFailure("unread-count", err);
-    } finally {
-      if (id === countSeq.current) countBusy.current = false;
-    }
-  }, [loadList, setUnreadCount, reportFailure]);
+  const fetchCount = useCallback(
+    async (force = false) => {
+      if (countBusy.current && !force) return;
+      const id = ++countSeq.current;
+      const version = writeVersion.current;
+      countBusy.current = true;
+      try {
+        const { unreadCount } = await getUnreadCount();
+        failing.current = false;
+        if (id !== countSeq.current || !mounted.current) return;
+        if (pendingWrites.current > 0 || writeVersion.current !== version)
+          return;
+        const changed = unreadCount !== unreadRef.current;
+        setUnreadCount(unreadCount);
+        if (changed && openRef.current) void loadList(filterRef.current, 1);
+      } catch (err) {
+        reportFailure("unread-count", err);
+      } finally {
+        if (id === countSeq.current) countBusy.current = false;
+      }
+    },
+    [loadList, setUnreadCount, reportFailure],
+  );
 
-  // One poll step: open panel on page 1 -> refresh the list (carries the count); otherwise the count only.
   const refreshNow = useCallback(() => {
     if (document.hidden || pendingWrites.current > 0) return;
     if (openRef.current && pageRef.current === 1) {
@@ -130,7 +157,6 @@ export default function NotificationBell({ role, onUnreadChange }: { role: UserR
     }
   }, [loadList, fetchCount]);
 
-  // While the live stream is up, polling is only a slow safety net (every 6th tick).
   const tick = useCallback(() => {
     if (streamUp.current) {
       skipTicks.current = (skipTicks.current + 1) % 6;
@@ -139,7 +165,6 @@ export default function NotificationBell({ role, onUnreadChange }: { role: UserR
     refreshNow();
   }, [refreshNow]);
 
-  // Mount: fetch now, then poll every POLL_MS (one interval), and refresh when the tab/app comes back.
   useEffect(() => {
     mounted.current = true;
     refreshNow();
@@ -157,7 +182,6 @@ export default function NotificationBell({ role, onUnreadChange }: { role: UserR
     };
   }, [tick, refreshNow]);
 
-  // Live delivery. Anything missed while disconnected is caught up by the refetch on every (re)connect.
   useEffect(() => {
     const close = openNotificationStream({
       onOpen: () => {
@@ -172,14 +196,15 @@ export default function NotificationBell({ role, onUnreadChange }: { role: UserR
         seenIds.current.add(n._id);
         void fetchCount(true);
         if (openRef.current) void loadList(filterRef.current, 1);
-        window.dispatchEvent(new CustomEvent(NOTIFICATION_EVENT, { detail: n }));
+        window.dispatchEvent(
+          new CustomEvent(NOTIFICATION_EVENT, { detail: n }),
+        );
         toast(n.message ? `${n.title}: ${n.message}` : n.title, "info", 5000);
       },
     });
     return close;
   }, [fetchCount, loadList, refreshNow]);
 
-  // Pages that read / delete notifications tell the bell, so the badge updates at once.
   useEffect(() => {
     const onChanged = () => {
       void fetchCount(true);
@@ -189,16 +214,15 @@ export default function NotificationBell({ role, onUnreadChange }: { role: UserR
     return () => window.removeEventListener(NOTIFICATIONS_CHANGED, onChanged);
   }, [fetchCount, loadList]);
 
-  // Opening the popup (or switching tabs) fetches the latest list and count immediately.
   useEffect(() => {
     if (open) void loadList(filter, 1);
   }, [open, filter, loadList]);
 
-  // Outside click + Escape.
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+      if (rootRef.current && !rootRef.current.contains(e.target as Node))
+        setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onDown);
@@ -209,7 +233,6 @@ export default function NotificationBell({ role, onUnreadChange }: { role: UserR
     };
   }, [open]);
 
-  // After a write settles, re-read the server's truth (also repairs optimistic updates that failed).
   const resync = useCallback(() => {
     void fetchCount(true);
     if (openRef.current) void loadList(filterRef.current, 1);
@@ -229,7 +252,9 @@ export default function NotificationBell({ role, onUnreadChange }: { role: UserR
 
   const openItem = (n: AppNotification) => {
     if (!n.isRead) {
-      setItems((prev) => prev.map((x) => (x._id === n._id ? { ...x, isRead: true } : x)));
+      setItems((prev) =>
+        prev.map((x) => (x._id === n._id ? { ...x, isRead: true } : x)),
+      );
       setUnreadCount(Math.max(0, unreadRef.current - 1));
       write(() => markNotificationRead(n._id), "mark read");
     }

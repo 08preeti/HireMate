@@ -66,6 +66,9 @@ interface LocationSuggestion {
   lat: number;
   lng: number;
   source?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
 }
 
 fixLeafletIcons();
@@ -103,7 +106,6 @@ function MapClickHandler({
   return null;
 }
 
-// Address search and reverse lookup go through the HireMate server (cached and rate limited per provider policy).
 async function searchLocations(
   query: string,
   near?: LatLng | null,
@@ -114,15 +116,19 @@ async function searchLocations(
 async function reverseGeocode(
   lat: number,
   lng: number,
-): Promise<string | null> {
+): Promise<{
+  label: string;
+  postalCode: string;
+  city: string;
+  state: string;
+} | null> {
   try {
-    return (await reversePlace(lat, lng)).label;
+    return await reversePlace(lat, lng);
   } catch {
     return null;
   }
 }
 
-// ── Static option lists ────────────────────────────────────────────────────
 const JOB_GROUPS: {
   key: string;
   label: string;
@@ -448,14 +454,12 @@ const PERKS = [
   "Filtered Water & Shade",
 ];
 
-// Values stay compatible with what the backend / AI scoring already expects.
 const SETTLEMENTS = [
   { value: "Cash", label: "Cash at end of the day" },
   { value: "UPI", label: "UPI / Bank transfer" },
   { value: "After Work", label: "After work is completed" },
 ];
 
-// ── Small UI helpers ───────────────────────────────────────────────────────
 const LABEL =
   "block text-[11px] font-bold tracking-[0.08em] text-slate-500 uppercase mb-2";
 const INPUT =
@@ -555,12 +559,10 @@ function Check({
 const fmt = (n: number) =>
   `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-// ══════════════════════════════════════════════════════════════════════════
 export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   const { employer } = useAuth();
   const isEdit = Boolean(jobId);
 
-  // 1 · Role
   const [trade, setTrade] = useState("Construction Helper");
   const [groupKey, setGroupKey] = useState("construction");
   const [jobSearch, setJobSearch] = useState("");
@@ -572,7 +574,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   const [workers, setWorkers] = useState(1);
   const [company, setCompany] = useState("");
 
-  // 2 · Site
   const [location, setLocation] = useState("");
   const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
   const [searching, setSearching] = useState(false);
@@ -589,29 +590,24 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   const [gateNote, setGateNote] = useState("");
   const [phone, setPhone] = useState("");
 
-  // 3 · Shift
   const [dateMode, setDateMode] = useState<DateMode>("today");
   const [customDate, setCustomDate] = useState("");
   const [shift, setShift] = useState<ShiftKey>("day");
   const [overtime, setOvertime] = useState(false);
   const [otRate, setOtRate] = useState("120");
 
-  // 4 · Wage
   const [wage, setWage] = useState("");
   const [settlement, setSettlement] = useState("Cash");
   const [perks, setPerks] = useState<string[]>([]);
 
-  // Urgent + note
   const [urgent, setUrgent] = useState(false);
   const [note, setNote] = useState("");
 
-  // Submit
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [posted, setPosted] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
-  // Basic information (new structured fields)
   const [category, setCategory] = useState(JOB_GROUPS[0].label);
   const [extraSkills, setExtraSkills] = useState("");
   const [experience, setExperience] = useState("");
@@ -644,13 +640,11 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Prefill the hiring entity with the signed-in company.
   useEffect(() => {
     if (employer?.companyName)
       setCompany((c) => c || employer.companyName || "");
   }, [employer?.companyName]);
 
-  // Listen for JARVIS AI voice prefill commands
   useEffect(() => {
     const handlePrefill = (e: Event) => {
       const detail = (e as CustomEvent<any>).detail;
@@ -661,15 +655,16 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
         setJobTitle((t) => t || `${val} required`);
       }
       if (detail.vacancies) setWorkers(Number(detail.vacancies));
-      if (detail.dailyWage || detail.wage) setWage(String(detail.dailyWage || detail.wage));
+      if (detail.dailyWage || detail.wage)
+        setWage(String(detail.dailyWage || detail.wage));
       if (detail.location) setLocation(detail.location);
       if (detail.jobTitle) setJobTitle(detail.jobTitle);
     };
     window.addEventListener("hiremate:prefill-job", handlePrefill);
-    return () => window.removeEventListener("hiremate:prefill-job", handlePrefill);
+    return () =>
+      window.removeEventListener("hiremate:prefill-job", handlePrefill);
   }, []);
 
-  // "Quick worker request" links from the employer dashboard arrive as /post-job?skill=Driver.
   useEffect(() => {
     const skill = new URLSearchParams(window.location.search).get("skill");
     if (!skill) return;
@@ -688,16 +683,13 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     } else setTrade(skill);
   }, []);
 
-  // Saved custom jobs (this browser only).
   useEffect(() => {
     try {
       const raw = localStorage.getItem(CUSTOM_JOBS_KEY);
       const list: unknown = raw ? JSON.parse(raw) : [];
       if (Array.isArray(list))
         setCustomJobs(list.filter((x): x is string => typeof x === "string"));
-    } catch {
-      /* storage unavailable */
-    }
+    } catch {}
   }, []);
 
   const saveCustomJobs = (list: string[]) => {
@@ -709,7 +701,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     }
   };
 
-  // Selecting a job also fills the title, unless the employer already typed their own.
   const pickJob = (label: string) => {
     setTrade(label);
     const group = ALL_JOBS.find((j) => j.label === label)?.group;
@@ -763,7 +754,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   const total = workers * wageNum;
   const shiftInfo = SHIFTS.find((s) => s.key === shift)!;
 
-  // ── Edit mode: load the real job ─────────────────────────────────────────
   const fillFrom = (j: EmployerJobDetail) => {
     const parts = (j.skills?.en || "")
       .split(",")
@@ -839,10 +829,8 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId]);
 
-  // ── Location handlers ────────────────────────────────────────────────────
   const onLocationInput = (value: string) => {
     setLocation(value);
     setShowDropdown(true);
@@ -856,12 +844,11 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
       const requestId = ++searchSeq.current;
       setSearching(true);
       try {
-        // Bias to the pin if there is one, else the map centre (Nashik by default)
         const res = await searchLocations(
           value.trim(),
           pinPos ?? { lat: mapCenter[0], lng: mapCenter[1] },
         );
-        if (requestId !== searchSeq.current) return; // a newer search replaced this one
+        if (requestId !== searchSeq.current) return;
         setSuggestions(res);
         if (!res.length)
           setSearchNotice(
@@ -892,17 +879,32 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     setMapCenter([item.lat, item.lng]);
     setPinConfirmed(false);
     setLocationNotice("");
+    if (item.city) setCity(item.city);
+    if (item.state) setStateName(item.state);
+    if (item.postalCode) setPostalCode(item.postalCode);
+    // Backfill missing city/state/postal code cleanly from reverse geocode
+    if (!item.city || !item.state || !item.postalCode) {
+      void reverseGeocode(item.lat, item.lng).then((rev) => {
+        if (!rev) return;
+        if (!item.city && rev.city) setCity(rev.city);
+        if (!item.state && rev.state) setStateName(rev.state);
+        if (!item.postalCode && rev.postalCode) setPostalCode(rev.postalCode);
+      });
+    }
   };
 
-  // Click on the map or drag of the pin: move the pin and refresh the address.
   const movePin = async (lat: number, lng: number) => {
     if (locked) return;
     setPinPos({ lat, lng });
     setPinConfirmed(false);
     setLocationNotice("");
-    const addr = await reverseGeocode(lat, lng);
-    if (addr) setLocation(addr);
-    else
+    const place = await reverseGeocode(lat, lng);
+    if (place) {
+      setLocation(place.label);
+      if (place.city) setCity(place.city);
+      if (place.state) setStateName(place.state);
+      if (place.postalCode) setPostalCode(place.postalCode);
+    } else
       setLocationNotice(
         "We could not find an address for this spot. The pin is still valid; type the site address yourself.",
       );
@@ -934,7 +936,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     );
   };
 
-  // ── Submit ───────────────────────────────────────────────────────────────
   const validate = (): FormErrors => {
     const e: FormErrors = {};
     const digits = phone.replace(/\D/g, "");
@@ -1096,7 +1097,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   return (
     <EmployerShell>
       <div className="flex flex-col bg-[#F4F6FA] font-app text-slate-900">
-        {/* ── Title area ──────────────────────────────────────────────── */}
         <div className="bg-white border-b border-slate-200">
           <div className="max-w-[1400px] mx-auto px-4 lg:px-8 py-6">
             <div className="flex items-center gap-1.5 text-[12px] text-slate-500 mb-3">
@@ -1141,7 +1141,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
           </div>
         </div>
 
-        {/* ── Form + summary ──────────────────────────────────────────── */}
         <form
           onSubmit={handleSubmit}
           className="flex-1 w-full max-w-[1400px] mx-auto px-4 lg:px-8 py-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] items-start"
@@ -1173,7 +1172,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   />
                 </div>
 
-                {/* Category chips */}
                 {!q && (
                   <div className="flex gap-2 overflow-x-auto pb-2 mb-3">
                     {[
@@ -1201,7 +1199,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   </div>
                 )}
 
-                {/* Job tiles */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3 max-h-[300px] overflow-y-auto pr-1">
                   {visibleJobs.map((j) => (
                     <Tile
@@ -1234,7 +1231,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     </Tile>
                   ))}
 
-                  {/* Add your own job */}
                   {!addingJob && (
                     <button
                       type="button"
@@ -1397,7 +1393,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               </div>
             </SectionCard>
 
-            {/* 4 · Wage */}
             <SectionCard
               n={2}
               title="Payment Information"
@@ -1507,7 +1502,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               </div>
             </SectionCard>
 
-            {/* 3 · Shift */}
             <SectionCard
               n={3}
               title="Work Information"
@@ -1704,7 +1698,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               </div>
             </SectionCard>
 
-            {/* 2 · Site & map */}
             <SectionCard
               n={4}
               title="Location Information"
@@ -2030,7 +2023,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               </div>
             </SectionCard>
 
-            {/* Urgent + note */}
             <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6">
               <div className="rounded-xl border border-red-100 bg-red-50/70 p-4 flex items-start gap-4">
                 <span className="w-11 h-11 shrink-0 rounded-lg bg-red-500 text-white flex items-center justify-center text-[20px]">
@@ -2060,7 +2052,6 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
             </section>
           </div>
 
-          {/* ── Summary ────────────────────────────────────────────────── */}
           <aside className="lg:sticky lg:top-24">
             <div className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-[0_8px_30px_rgba(15,23,42,.08)]">
               <div className="bg-[#0B1228] text-white p-5">

@@ -23,7 +23,6 @@ const cacheSet = (key, value) => {
 };
 export const clearMapCache = () => cache.clear();
 
-// Nominatim's usage policy allows one request per second and requires an identifying User-Agent.
 let nominatimTurn = Promise.resolve();
 function nominatimSlot(gapMs) {
   const run = nominatimTurn.then(
@@ -80,15 +79,28 @@ export function normalizePhoton(data) {
     const p = f.properties ?? {};
     const [lng, lat] = f.geometry?.coordinates ?? [];
     const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+    const city = p.city || p.town || p.village || "";
+    const state = p.state || "";
+    const postalCode = /^\d{6}$/.test(p.postcode ?? "") ? p.postcode : "";
     const parts = unique([
       p.name,
       street,
       p.suburb || p.neighbourhood || p.district,
-      p.city || p.town || p.village,
-      p.state,
+      city,
+      state,
     ]);
     return Number.isFinite(lat) && Number.isFinite(lng) && parts.length
-      ? [{ label: parts.join(", "), short: p.name || parts[0], lat, lng }]
+      ? [
+          {
+            label: parts.join(", "),
+            short: p.name || parts[0],
+            lat,
+            lng,
+            ...(city && { city }),
+            ...(state && { state }),
+            ...(postalCode && { postalCode }),
+          },
+        ]
       : [];
   });
 }
@@ -99,12 +111,15 @@ export function normalizeGeoapify(data) {
     const lat = Number(p.lat ?? f.geometry?.coordinates?.[1]);
     const lng = Number(p.lon ?? f.geometry?.coordinates?.[0]);
     const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+    const city = p.city || p.town || p.village || p.county || "";
+    const state = p.state || "";
+    const postalCode = /^\d{6}$/.test(p.postcode ?? "") ? p.postcode : "";
     const parts = unique([
       p.name,
       street,
       p.suburb || p.neighbourhood || p.district,
-      p.city || p.town || p.village || p.county,
-      p.state,
+      city,
+      state,
     ]);
     const label = parts.length
       ? parts.join(", ")
@@ -120,6 +135,9 @@ export function normalizeGeoapify(data) {
             lat,
             lng,
             source: "geoapify",
+            ...(city && { city }),
+            ...(state && { state }),
+            ...(postalCode && { postalCode }),
           },
         ]
       : [];
@@ -129,15 +147,18 @@ export function normalizeGeoapify(data) {
 export function normalizeNominatim(items) {
   return (Array.isArray(items) ? items : []).flatMap((item) => {
     const a = item.address ?? {};
-    // Keep the place's own name (hospital, shop, hotel...) so it matches what the employer typed.
+
     const placeName = item.name || item.namedetails?.name || "";
+    const city = a.city || a.town || a.village || a.county || "";
+    const state = a.state || "";
+    const postalCode = /^\d{6}$/.test(a.postcode ?? "") ? a.postcode : "";
     const parts = unique([
       placeName,
       a.road || a.pedestrian || a.footway,
       a.neighbourhood || a.suburb || a.quarter,
       a.village || a.town || a.city_district,
       a.city || a.county,
-      a.state,
+      state,
     ]);
     const label =
       parts.length > 1
@@ -149,7 +170,17 @@ export function normalizeNominatim(items) {
     const lat = Number(item.lat);
     const lng = Number(item.lon);
     return Number.isFinite(lat) && Number.isFinite(lng) && label
-      ? [{ label, short: parts[0] || label.split(",")[0], lat, lng }]
+      ? [
+          {
+            label,
+            short: parts[0] || label.split(",")[0],
+            lat,
+            lng,
+            ...(city && { city }),
+            ...(state && { state }),
+            ...(postalCode && { postalCode }),
+          },
+        ]
       : [];
   });
 }
@@ -170,8 +201,6 @@ function metersBetween(a, b) {
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
-// Two rows are the same place when they sit on top of each other, or are close AND share a name.
-// (The old rule dropped anything within ~150 m, which hid different hospitals/shops on the same road.)
 function samePlace(a, b) {
   const d = metersBetween(a, b);
   if (d < 25) return true;
@@ -187,7 +216,6 @@ function dedupe(results, limit) {
   return out.slice(0, limit);
 }
 
-// Google-style ordering: places containing every typed word first, then nearest to the map, then provider order.
 function rank(results, query, bias) {
   const tokens = norm(query)
     .split(/[\s,]+/)
@@ -225,10 +253,9 @@ export async function searchPlaces(
   const cached = cacheGet(key);
   if (cached) return cached;
 
-  // 1. Check local Nashik places dictionary first (handles abbreviations like CCM, ABB Circle, Untwadi Rd, etc.)
-  const localNashikMatches = fetchImpl === fetch ? matchLocalNashikPlaces(query) : [];
+  const localNashikMatches =
+    fetchImpl === fetch ? matchLocalNashikPlaces(query) : [];
 
-  // Photon is built for type-ahead and handles half-typed words; bias it toward where the employer is looking.
   const biasParams = bias
     ? `&lat=${bias.lat.toFixed(5)}&lon=${bias.lng.toFixed(5)}&location_bias_scale=0.4`
     : "";
@@ -239,7 +266,6 @@ export async function searchPlaces(
     .then(normalizePhoton)
     .catch((err) => err);
 
-  // Nominatim is slower (1 request/second policy), so it only gets a short window to add extra matches.
   const viewbox = bias
     ? `&viewbox=${(bias.lng - 0.6).toFixed(4)},${(bias.lat + 0.6).toFixed(4)},${(bias.lng + 0.6).toFixed(4)},${(bias.lat - 0.6).toFixed(4)}`
     : "";
@@ -260,7 +286,6 @@ export async function searchPlaces(
     }),
   ]).finally(() => clearTimeout(timer));
 
-  // Optional third source: Geoapify (free key). Strong type-ahead, and it understands "near me" bias.
   const geoapify = env.maps.geoapifyKey
     ? Promise.race([
         getJson(
@@ -278,14 +303,15 @@ export async function searchPlaces(
 
   const [a, b, g] = await Promise.all([photon, osm, geoapify]);
   const osmLate = b === TIMED_OUT || g === TIMED_OUT;
-  // Geoapify first so it wins ties; Photon and Nominatim fill in what it misses.
+
   const lists = [g, a, b].filter(Array.isArray);
 
-  // Compound address fallback: e.g. "Murli Apartment, Sambhaji Chowk, Untwadi Rd, Nashik"
-  // If external search returned nothing and the query has comma parts, search for the area/street
   let fallbackMatches = [];
   if (lists.flat().length === 0 && query.includes(",")) {
-    const parts = query.split(",").map((s) => s.trim()).filter(Boolean);
+    const parts = query
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
     if (parts.length > 1) {
       const subQuery = parts.slice(1).join(", ");
       try {
@@ -329,34 +355,63 @@ export async function reversePlace(
   const cached = cacheGet(key);
   if (cached) return cached;
 
-  await nominatimSlot(gapMs);
-  const data = await getJson(
-    `${env.maps.nominatimUrl}/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1&accept-language=en`,
-    { fetchImpl, label: "Address lookup" },
-  );
-  if (data?.error)
-    throw new HttpError(404, "No address could be found for that spot.", {
-      code: "NO_ADDRESS",
-    });
-  const a = data?.address ?? {};
-  const parts = unique([
-    a.road || a.pedestrian || a.neighbourhood,
-    a.suburb || a.quarter,
-    a.village || a.town || a.city_district,
-    a.city || a.county,
-    a.state,
-  ]);
-  const label = parts.join(", ") || data?.display_name;
-  if (!label)
-    throw new HttpError(404, "No address could be found for that spot.", {
-      code: "NO_ADDRESS",
-    });
-  const result = {
-    label,
-    postalCode: /^\d{6}$/.test(a.postcode ?? "") ? a.postcode : "",
-    city: a.city || a.town || a.village || a.county || "",
-    state: a.state || "",
-  };
+  let result = null;
+  let primaryErr = null;
+
+  try {
+    await nominatimSlot(gapMs);
+    const data = await getJson(
+      `${env.maps.nominatimUrl}/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1&accept-language=en`,
+      { fetchImpl, label: "Address lookup" },
+    );
+    if (data?.error)
+      throw new HttpError(404, "No address could be found for that spot.", {
+        code: "NO_ADDRESS",
+      });
+    const a = data?.address ?? {};
+    const parts = unique([
+      a.road || a.pedestrian || a.neighbourhood,
+      a.suburb || a.quarter,
+      a.village || a.town || a.city_district,
+      a.city || a.county,
+      a.state,
+    ]);
+    const label = parts.join(", ") || data?.display_name;
+    if (!label)
+      throw new HttpError(404, "No address could be found for that spot.", {
+        code: "NO_ADDRESS",
+      });
+    result = {
+      label,
+      postalCode: /^\d{6}$/.test(a.postcode ?? "") ? a.postcode : "",
+      city: a.city || a.town || a.village || a.county || "",
+      state: a.state || "",
+    };
+  } catch (err) {
+    if (err?.status === 404) throw err;
+    primaryErr = err;
+  }
+
+  if (!result && fetchImpl === fetch) {
+    try {
+      const pData = await getJson(
+        `${env.maps.photonUrl}/reverse?lat=${lat}&lon=${lng}&lang=en`,
+        { fetchImpl, label: "Address lookup" },
+      );
+      const first = normalizePhoton(pData)[0];
+      if (first) {
+        result = {
+          label: first.label,
+          postalCode: first.postalCode || "",
+          city: first.city || "",
+          state: first.state || "",
+        };
+      }
+    } catch {}
+  }
+
+  if (!result) throw primaryErr;
+
   cacheSet(key, result);
   return result;
 }
@@ -372,7 +427,6 @@ const MODIFIER = {
   uturn: "around (U-turn)",
 };
 
-// OSRM returns structured maneuvers, not sentences; this turns them into short text instructions.
 export function describeStep(step) {
   const { type, modifier } = step.maneuver ?? {};
   const road = step.name ? ` onto ${step.name}` : "";
@@ -424,7 +478,7 @@ export function parseOsrmRoute(data) {
         ? [s.maneuver.location[1], s.maneuver.location[0]]
         : null,
     })),
-    // [lat, lng] of each maneuver, same order as `steps`, so a client can tell which step is still ahead.
+
     stepLocations: (route.legs?.[0]?.steps ?? [])
       .slice(0, 60)
       .map((s) =>

@@ -34,7 +34,7 @@ const notificationSchema = new mongoose.Schema(
     application: { type: mongoose.Schema.Types.ObjectId, ref: "Application" },
     isRead: { type: Boolean, default: false },
     readAt: Date,
-    // One notification per (recipient, event): makes retries and repeated actions harmless.
+
     dedupeKey: { type: String, required: true },
   },
   { timestamps: true },

@@ -20,7 +20,18 @@ interface Props {
 }
 
 export default function NotificationPanel({
-  open, items, loading, hasMore, filter, unreadCount, L, onFilter, onMarkAll, onLoadMore, onOpenItem, onDismissItem,
+  open,
+  items,
+  loading,
+  hasMore,
+  filter,
+  unreadCount,
+  L,
+  onFilter,
+  onMarkAll,
+  onLoadMore,
+  onOpenItem,
+  onDismissItem,
 }: Props) {
   const tabs: { key: NotificationFilter; label: string }[] = [
     { key: "all", label: L("All", "सभी", "सर्व") },
@@ -34,7 +45,9 @@ export default function NotificationPanel({
       aria-label={L("Notifications", "सूचनाएं", "सूचना")}
       aria-hidden={!open}
       className={`fixed inset-x-3 top-[72px] z-50 origin-top-right overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-[0_16px_40px_rgba(15,23,42,.25)] transition duration-150 ease-out sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[380px] ${
-        open ? "visible translate-y-0 scale-100 opacity-100" : "pointer-events-none invisible -translate-y-1 scale-95 opacity-0"
+        open
+          ? "visible translate-y-0 scale-100 opacity-100"
+          : "pointer-events-none invisible -translate-y-1 scale-95 opacity-0"
       }`}
     >
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
@@ -47,7 +60,9 @@ export default function NotificationPanel({
               className={`cursor-pointer rounded-md px-3 py-1 text-[12.5px] font-semibold ${filter === t.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
             >
               {t.label}
-              {t.key === "unread" && unreadCount > 0 && <span className="ml-1 text-blue-600">{unreadCount}</span>}
+              {t.key === "unread" && unreadCount > 0 && (
+                <span className="ml-1 text-blue-600">{unreadCount}</span>
+              )}
             </button>
           ))}
         </div>
@@ -57,7 +72,8 @@ export default function NotificationPanel({
           disabled={unreadCount === 0}
           className="flex cursor-pointer items-center gap-1 text-[12px] font-semibold text-blue-600 hover:text-blue-700 disabled:cursor-default disabled:text-slate-300"
         >
-          <FiCheck size={14} /> {L("Mark all as read", "सभी पढ़ा हुआ करें", "सर्व वाचलेले करा")}
+          <FiCheck size={14} />{" "}
+          {L("Mark all as read", "सभी पढ़ा हुआ करें", "सर्व वाचलेले करा")}
         </button>
       </div>
 
@@ -76,22 +92,55 @@ export default function NotificationPanel({
           </ul>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center px-6 py-10 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-[22px] text-slate-400"><FiBell /></span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-[22px] text-slate-400">
+              <FiBell />
+            </span>
             <p className="mt-3 text-[14px] font-semibold text-slate-700">
-              {filter === "read" ? L("No read notifications", "कोई पढ़ी हुई सूचना नहीं", "वाचलेली सूचना नाही") : filter === "unread" ? L("You're all caught up", "सब देख लिया", "सर्व पाहिले") : L("No notifications yet", "अभी कोई सूचना नहीं", "अद्याप सूचना नाही")}
+              {filter === "read"
+                ? L(
+                    "No read notifications",
+                    "कोई पढ़ी हुई सूचना नहीं",
+                    "वाचलेली सूचना नाही",
+                  )
+                : filter === "unread"
+                  ? L("You're all caught up", "सब देख लिया", "सर्व पाहिले")
+                  : L(
+                      "No notifications yet",
+                      "अभी कोई सूचना नहीं",
+                      "अद्याप सूचना नाही",
+                    )}
             </p>
-            <p className="mt-1 text-[12.5px] text-slate-500">{L("We'll let you know when something happens.", "कुछ होने पर हम बताएंगे।", "काही घडल्यावर कळवू.")}</p>
+            <p className="mt-1 text-[12.5px] text-slate-500">
+              {L(
+                "We'll let you know when something happens.",
+                "कुछ होने पर हम बताएंगे।",
+                "काही घडल्यावर कळवू.",
+              )}
+            </p>
           </div>
         ) : (
           <>
             <ul className="divide-y divide-slate-100">
               {items.map((n) => (
-                <NotificationItem key={n._id} notification={n} dismissLabel={L("Dismiss", "हटाएं", "काढा")} onOpen={onOpenItem} onDismiss={onDismissItem} />
+                <NotificationItem
+                  key={n._id}
+                  notification={n}
+                  dismissLabel={L("Dismiss", "हटाएं", "काढा")}
+                  onOpen={onOpenItem}
+                  onDismiss={onDismissItem}
+                />
               ))}
             </ul>
             {hasMore && (
-              <button type="button" onClick={onLoadMore} disabled={loading} className="w-full cursor-pointer border-t border-slate-100 py-2.5 text-[12.5px] font-semibold text-blue-600 hover:bg-slate-50 disabled:text-slate-400">
-                {loading ? L("Loading…", "लोड हो रहा है…", "लोड होत आहे…") : L("Load more", "और देखें", "आणखी पहा")}
+              <button
+                type="button"
+                onClick={onLoadMore}
+                disabled={loading}
+                className="w-full cursor-pointer border-t border-slate-100 py-2.5 text-[12.5px] font-semibold text-blue-600 hover:bg-slate-50 disabled:text-slate-400"
+              >
+                {loading
+                  ? L("Loading…", "लोड हो रहा है…", "लोड होत आहे…")
+                  : L("Load more", "और देखें", "आणखी पहा")}
               </button>
             )}
           </>

@@ -113,13 +113,11 @@ export default function JobDetails() {
   const [speaking, setSpeaking] = useState(false);
   const [alreadyApplied, setAlreadyApplied] = useState(false);
 
-  // Optional employer details may be a plain string or a per-language object.
   const loc = (v?: string | LocalizedText) =>
     typeof v === "string" ? v : v?.[language] || v?.en || "";
   const speechLang =
     language === "hi" ? "hi-IN" : language === "mr" ? "mr-IN" : "en-IN";
 
-  // Stop any audio when leaving the page.
   useEffect(() => () => stopSpeaking(), []);
 
   useEffect(() => {
@@ -160,7 +158,6 @@ export default function JobDetails() {
     setSubmitting(false);
   };
 
-  // 1-tap apply: use the worker's saved profile. Only ask for details if the profile has none.
   const handleApplyClick = () => {
     if (alreadyApplied) {
       toast(
@@ -327,7 +324,6 @@ export default function JobDetails() {
   const busStop = loc(job.busStop);
   const toolsProvided = loc(job.toolsProvided);
 
-  // Everything the audio guide reads out, in the worker's language.
   const buildSpeech = () => {
     const parts = [
       title,
@@ -438,7 +434,6 @@ export default function JobDetails() {
           </button>
         </div>
 
-        {/* Top row */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
           <Link
             href="/jobs"
@@ -464,7 +459,6 @@ export default function JobDetails() {
         </div>
 
         <div className="overflow-hidden rounded-2xl border border-[#e6ecf5] bg-white shadow-[0_4px_20px_rgba(20,50,110,0.07)]">
-          {/* Urgent banner */}
           {job.isUrgent && (
             <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#e11d2e] to-[#c8102e] px-5 py-2.5 text-white">
               <div className="flex items-center gap-2.5">
@@ -493,7 +487,6 @@ export default function JobDetails() {
             </div>
           )}
 
-          {/* Photos (only when the employer added some) */}
           <JobPhotoGallery urls={jobPhotoUrls(job)} alt={title} />
 
           {/* Header */}
@@ -624,7 +617,6 @@ export default function JobDetails() {
             </div>
           </div>
 
-          {/* Escrow strip */}
           <div className="space-y-3 border-y border-[#d8f1e8] bg-[#f1fbf8] px-6 py-4">
             {perks && (
               <div className="flex items-center gap-2.5 text-[14.5px] font-bold text-[#0b3a2e]">
@@ -650,7 +642,6 @@ export default function JobDetails() {
             </span>
           </div>
 
-          {/* Location */}
           <div className="px-6 py-6">
             <SectionTitle icon={<FiMapPin size={15} aria-hidden="true" />}>
               {L("Job Location & Landmarks", "काम की जगह", "कामाचे ठिकाण")}
@@ -784,7 +775,6 @@ export default function JobDetails() {
             )}
           </div>
 
-          {/* Skills */}
           {skillList.length > 0 && (
             <div className="border-t border-[#edf1f7] px-6 py-6">
               <SectionTitle icon={<FiTool size={15} aria-hidden="true" />}>
@@ -818,7 +808,6 @@ export default function JobDetails() {
             </div>
           )}
 
-          {/* Duty timings & tools */}
           {(job.dutyTimings || toolsProvided) && (
             <div
               className={`grid gap-3 px-6 pb-6 sm:grid-cols-2 ${skillList.length ? "" : "border-t border-[#edf1f7] pt-6"}`}
@@ -866,7 +855,6 @@ export default function JobDetails() {
             </div>
           )}
 
-          {/* Description */}
           {(job.description?.[language] || job.description?.en) && (
             <div className="border-t border-[#edf1f7] px-6 py-6">
               <SectionTitle icon={<FiFileText size={15} aria-hidden="true" />}>
@@ -878,7 +866,6 @@ export default function JobDetails() {
             </div>
           )}
 
-          {/* Instant connect */}
           <div className="border-t border-[#edf1f7] bg-[#fafbfe] px-6 py-6">
             <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#5b6a88]">
               {L(
@@ -1024,7 +1011,6 @@ export default function JobDetails() {
           </div>
         </div>
 
-        {/* Trust tiles */}
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[
             {
@@ -1091,7 +1077,6 @@ export default function JobDetails() {
         </div>
       </div>
 
-      {/* Apply Modal (only when the worker's profile has no name / phone) */}
       {showApply && (
         <div className="fixed inset-0 bg-[rgba(0,0,0,.45)] flex items-center justify-center z-[9999] p-5">
           <div className="bg-white rounded-2xl p-6 w-full max-w-[420px]">
@@ -1136,7 +1121,6 @@ export default function JobDetails() {
         </div>
       )}
 
-      {/* Applied Success Screen */}
       <ApplicationSentDialog
         open={appliedSuccess}
         jobTitle={title}
@@ -1147,7 +1131,6 @@ export default function JobDetails() {
         onViewJobs={() => router.push("/my-jobs")}
       />
 
-      {/* Report Modal */}
       {showReport && (
         <div className="fixed inset-0 bg-[rgba(0,0,0,.45)] flex items-center justify-center z-[9999] p-5">
           <div className="bg-white rounded-2xl p-6 w-full max-w-[420px]">

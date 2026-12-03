@@ -17,7 +17,10 @@ import {
 import type { IconType } from "react-icons";
 import { useEmployerData } from "@/context/EmployerDataContext";
 import { useEmployerT, type EmployerKey } from "@/i18n/employerText";
-import { parseTab, type TabKey } from "@/features/employer/applications/helpers";
+import {
+  parseTab,
+  type TabKey,
+} from "@/features/employer/applications/helpers";
 
 type BadgeKey = "pending" | "active" | "notifications";
 
@@ -29,15 +32,32 @@ interface NavItem {
   isActive: (pathname: string, tab: TabKey) => boolean;
 }
 
-const onPath = (path: string) => (pathname: string) => pathname === path || pathname.startsWith(`${path}/`);
-const onApplications = (tabs: readonly TabKey[]) => (pathname: string, tab: TabKey) =>
-  pathname === "/applications" && tabs.includes(tab);
+const onPath = (path: string) => (pathname: string) =>
+  pathname === path || pathname.startsWith(`${path}/`);
+const onApplications =
+  (tabs: readonly TabKey[]) => (pathname: string, tab: TabKey) =>
+    pathname === "/applications" && tabs.includes(tab);
 
 const GROUPS: NavItem[][] = [
   [
-    { href: "/employer-dashboard", icon: FiHome, label: "nav_dashboard", isActive: (p) => p === "/employer-dashboard" },
-    { href: "/employer-jobs", icon: FiBriefcase, label: "nav_myJobs", isActive: onPath("/employer-jobs") },
-    { href: "/post-job", icon: FiPlusCircle, label: "nav_postJob", isActive: onPath("/post-job") },
+    {
+      href: "/employer-dashboard",
+      icon: FiHome,
+      label: "nav_dashboard",
+      isActive: (p) => p === "/employer-dashboard",
+    },
+    {
+      href: "/employer-jobs",
+      icon: FiBriefcase,
+      label: "nav_myJobs",
+      isActive: onPath("/employer-jobs"),
+    },
+    {
+      href: "/post-job",
+      icon: FiPlusCircle,
+      label: "nav_postJob",
+      isActive: onPath("/post-job"),
+    },
   ],
   [
     {
@@ -47,14 +67,46 @@ const GROUPS: NavItem[][] = [
       badge: "pending",
       isActive: onApplications(["all", "new", "review", "declined"]),
     },
-    { href: "/applications?tab=offers", icon: FiUserCheck, label: "nav_accepted", isActive: onApplications(["offers", "confirmed"]) },
-    { href: "/employer-active-work", icon: FiActivity, label: "nav_active", badge: "active", isActive: onPath("/employer-active-work") },
-    { href: "/employer-completed-work", icon: FiCheckCircle, label: "nav_completed", isActive: onPath("/employer-completed-work") },
+    {
+      href: "/applications?tab=offers",
+      icon: FiUserCheck,
+      label: "nav_accepted",
+      isActive: onApplications(["offers", "confirmed"]),
+    },
+    {
+      href: "/employer-active-work",
+      icon: FiActivity,
+      label: "nav_active",
+      badge: "active",
+      isActive: onPath("/employer-active-work"),
+    },
+    {
+      href: "/employer-completed-work",
+      icon: FiCheckCircle,
+      label: "nav_completed",
+      isActive: onPath("/employer-completed-work"),
+    },
   ],
   [
-    { href: "/workers", icon: FiSearch, label: "nav_findWorkers", isActive: onPath("/workers") },
-    { href: "/employer-notifications", icon: FiBell, label: "nav_notifications", badge: "notifications", isActive: onPath("/employer-notifications") },
-    { href: "/employer-profile", icon: FiSettings, label: "nav_profile", isActive: onPath("/employer-profile") },
+    {
+      href: "/workers",
+      icon: FiSearch,
+      label: "nav_findWorkers",
+      isActive: onPath("/workers"),
+    },
+    {
+      href: "/employer-notifications",
+      icon: FiBell,
+      label: "nav_notifications",
+      badge: "notifications",
+      isActive: onPath("/employer-notifications"),
+    },
+    {
+      href: "/employer-profile",
+      icon: FiSettings,
+      label: "nav_profile",
+      isActive: onPath("/employer-profile"),
+    },
   ],
 ];
 
@@ -70,14 +122,20 @@ export default function EmployerSidebar({ onNavigate }: EmployerSidebarProps) {
 
   const badges: Record<BadgeKey, { count: number; tone: string }> = {
     pending: { count: pendingCount, tone: "bg-red-500" },
-    active: { count: stageCounts.active + stageCounts.confirmed, tone: "bg-violet-500" },
+    active: {
+      count: stageCounts.active + stageCounts.confirmed,
+      tone: "bg-violet-500",
+    },
     notifications: { count: unreadNotifications, tone: "bg-red-500" },
   };
 
   return (
     <nav aria-label={tr("nav_main")} className="flex flex-col gap-3">
       {GROUPS.map((group, i) => (
-        <div key={i} className={`flex flex-col gap-1 ${i > 0 ? "border-t border-slate-100 pt-3" : ""}`}>
+        <div
+          key={i}
+          className={`flex flex-col gap-1 ${i > 0 ? "border-t border-slate-100 pt-3" : ""}`}
+        >
           {group.map((item) => {
             const active = item.isActive(pathname, tab);
             const badge = item.badge ? badges[item.badge] : null;
@@ -93,7 +151,9 @@ export default function EmployerSidebar({ onNavigate }: EmployerSidebarProps) {
                 <Icon className="text-[18px] shrink-0" />
                 <span className="truncate">{tr(item.label)}</span>
                 {badge && badge.count > 0 && (
-                  <span className={`ml-auto text-[10px] font-bold rounded-full ${badge.tone} text-white px-1.5 py-0.5 min-w-[20px] text-center`}>
+                  <span
+                    className={`ml-auto text-[10px] font-bold rounded-full ${badge.tone} text-white px-1.5 py-0.5 min-w-[20px] text-center`}
+                  >
                     {badge.count > 99 ? "99+" : badge.count}
                   </span>
                 )}

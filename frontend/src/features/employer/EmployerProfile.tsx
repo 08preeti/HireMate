@@ -22,7 +22,13 @@ export default function EmployerProfile() {
   const { language, setLanguage } = useLanguage();
 
   const company = employer?.companyName?.trim() || "—";
-  const initials = company.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "E";
+  const initials =
+    company
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase() || "E";
 
   const handleLogout = () => {
     logout();
@@ -33,31 +39,55 @@ export default function EmployerProfile() {
     <EmployerShell>
       <div className="max-w-[720px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5 font-plain">
         <div>
-          <h1 className="m-0 text-[26px] sm:text-[28px] font-extrabold text-[#0F1F4B]">{tr("pf_title")}</h1>
-          <p className="m-0 mt-1.5 text-[14.5px] text-slate-500">{tr("pf_sub")}</p>
+          <h1 className="m-0 text-[26px] sm:text-[28px] font-extrabold text-[#0F1F4B]">
+            {tr("pf_title")}
+          </h1>
+          <p className="m-0 mt-1.5 text-[14.5px] text-slate-500">
+            {tr("pf_sub")}
+          </p>
         </div>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="m-0 mb-4 text-[12.5px] font-bold tracking-wider text-slate-500 uppercase">{tr("pf_account")}</h2>
+          <h2 className="m-0 mb-4 text-[12.5px] font-bold tracking-wider text-slate-500 uppercase">
+            {tr("pf_account")}
+          </h2>
           <div className="flex items-center gap-4">
-            <span className="w-14 h-14 shrink-0 rounded-full bg-blue-600 text-white text-[18px] font-bold flex items-center justify-center">{initials}</span>
+            <span className="w-14 h-14 shrink-0 rounded-full bg-blue-600 text-white text-[18px] font-bold flex items-center justify-center">
+              {initials}
+            </span>
             <dl className="m-0 grid gap-3 sm:grid-cols-2 flex-1 min-w-0">
               <div className="min-w-0">
-                <dt className="text-[12.5px] text-slate-500">{tr("pf_company")}</dt>
-                <dd className="m-0 text-[15px] font-semibold text-slate-900 truncate">{company}</dd>
+                <dt className="text-[12.5px] text-slate-500">
+                  {tr("pf_company")}
+                </dt>
+                <dd className="m-0 text-[15px] font-semibold text-slate-900 truncate">
+                  {company}
+                </dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-[12.5px] text-slate-500">{tr("pf_email")}</dt>
-                <dd className="m-0 text-[15px] font-semibold text-slate-900 truncate">{employer?.email || "—"}</dd>
+                <dt className="text-[12.5px] text-slate-500">
+                  {tr("pf_email")}
+                </dt>
+                <dd className="m-0 text-[15px] font-semibold text-slate-900 truncate">
+                  {employer?.email || "—"}
+                </dd>
               </div>
             </dl>
           </div>
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="m-0 text-[12.5px] font-bold tracking-wider text-slate-500 uppercase">{tr("pf_language")}</h2>
-          <p className="m-0 mt-1 mb-4 text-[13.5px] text-slate-500">{tr("pf_languageSub")}</p>
-          <div className="flex flex-wrap gap-2.5" role="radiogroup" aria-label={tr("pf_language")}>
+          <h2 className="m-0 text-[12.5px] font-bold tracking-wider text-slate-500 uppercase">
+            {tr("pf_language")}
+          </h2>
+          <p className="m-0 mt-1 mb-4 text-[13.5px] text-slate-500">
+            {tr("pf_languageSub")}
+          </p>
+          <div
+            className="flex flex-wrap gap-2.5"
+            role="radiogroup"
+            aria-label={tr("pf_language")}
+          >
             {LANGUAGES.map((l) => {
               const on = language === l.code;
               return (

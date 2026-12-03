@@ -85,7 +85,7 @@ const labelData = {
     perk3: "लवकर भरती करा",
   },
 };
-// Typed as Record<Language, …> so the build fails if hi/mr ever miss a key.
+
 const LABELS: Record<Language, typeof labelData.en> = labelData;
 
 const inputCls =
@@ -132,7 +132,6 @@ export default function EmployerRegister() {
     try {
       const session = await employerRegister(form);
       if (session) {
-        // Registered and signed in: go straight to the employer dashboard.
         login(session);
         router.push(ROLE_HOME.employer);
       } else {

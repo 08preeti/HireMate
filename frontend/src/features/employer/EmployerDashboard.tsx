@@ -90,7 +90,6 @@ interface NotificationItem {
 }
 
 const STATUS_CONFIG: Record<ApplicationStatus, StatusStyle> = {
-  // Full Tailwind class names (not built dynamically) so Tailwind can see them.
   accepted: {
     label: "st_accepted",
     text: "text-brand",
@@ -229,8 +228,8 @@ const QUICK_TRADES = [
 
 interface KpiProps {
   icon: ReactNode;
-  tile: string; // icon tile colours
-  bar: string; // progress bar colour
+  tile: string;
+  bar: string;
   badge: string;
   badgeTone: string;
   value: ReactNode;
@@ -294,7 +293,7 @@ function Kpi({
 export default function EmployerDashboard() {
   const { employer } = useAuth();
   const { tr, trp, rich, loc } = useEmployerT();
-  // Latest translators for the 5-second polling callback (it is created only once).
+
   const trRef = useRef(tr);
   trRef.current = tr;
   const locRef = useRef(loc);
@@ -302,7 +301,7 @@ export default function EmployerDashboard() {
   const [jobs, setJobs] = useState<EmployerJob[]>([]);
   const [stats, setStats] = useState<EmployerJobsSummary | null>(null);
   const [totalApps, setTotalApps] = useState(0);
-  // null until read from the browser, so the badge never flashes the full total.
+
   const [seenApps, setSeenApps] = useState<number | null>(null);
   const [liveApps, setLiveApps] = useState<LiveApplication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -319,10 +318,7 @@ export default function EmployerDashboard() {
     setSeenApps(getSeenCount(employer?._id));
   }, [employer?._id]);
 
-  // Only applications that arrived since the employer last opened the Applications page.
   const newApps = seenApps === null ? 0 : Math.max(0, totalApps - seenApps);
-
-  // The (employer) layout guards the route and the API client signs out on 401.
   const fetchDashboard = useCallback(async () => {
     try {
       const data = await getEmployerDashboard();
@@ -330,7 +326,6 @@ export default function EmployerDashboard() {
       setTotalApps(data.totalApplications || 0);
       setStats(data.stats ?? null);
     } catch {
-      // keep the empty state; an expired session is handled centrally
     } finally {
       setLoading(false);
     }
@@ -370,9 +365,7 @@ export default function EmployerDashboard() {
                   body: `${app.worker?.name || trRef.current("worker")} · ${locRef.current(app.job?.jobTitle)}`,
                 },
               );
-          } catch {
-            // Some browsers (Android Chrome without a service worker, older iOS Safari) cannot show these.
-          }
+          } catch {}
         }
         prevStatuses.current[app._id] = curr;
       });

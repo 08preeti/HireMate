@@ -6,7 +6,6 @@ import { ROLES } from "../constants/roles.js";
 
 const router = Router();
 
-// Employer-only
 router.get("/", authenticate, requireRole(ROLES.EMPLOYER), dashboard);
 
 export default router;

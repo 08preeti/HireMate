@@ -5,7 +5,6 @@ const multiLangField = {
   mr: { type: String, default: "" },
 };
 
-
 const jobSchema = new mongoose.Schema(
   {
     jobTitle: multiLangField,
@@ -15,7 +14,6 @@ const jobSchema = new mongoose.Schema(
     skills: multiLangField,
 
     location: multiLangField,
-
 
     latitude: {
       type: Number,
@@ -33,17 +31,14 @@ const jobSchema = new mongoose.Schema(
     //
     paymentMethod: {
       type: String,
-      default: "Cash"
-   },
-
-
+      default: "Cash",
+    },
 
     isUrgent: {
       type: Boolean,
       default: false,
     },
 
-    // Shown to workers on job cards/details (the "Call" button uses contactInfo).
     companyName: {
       type: String,
       default: "",
@@ -62,7 +57,10 @@ const jobSchema = new mongoose.Schema(
 
     category: { type: String, default: "" },
 
-    jobType: { type: String, enum: ["one_day", "multi_day", "part_time", "full_time", "contract"] },
+    jobType: {
+      type: String,
+      enum: ["one_day", "multi_day", "part_time", "full_time", "contract"],
+    },
 
     experience: { type: String, default: "" },
 
@@ -70,7 +68,6 @@ const jobSchema = new mongoose.Schema(
 
     paymentDetails: { type: String, default: "" },
 
-    // The employer's own job description. `description` (what workers read) is composed from it and the fields below.
     summary: { type: String },
 
     shift: { type: String, enum: ["day", "night", "half"] },
@@ -97,10 +94,14 @@ const jobSchema = new mongoose.Schema(
 
     postalCode: { type: String, default: "" },
 
-    // Site / work photos (max 4). `select: false` keeps the image bytes out of every normal job query;
-    // they are served one at a time by GET /api/jobs/:id/photos/:index.
     photos: {
-      type: [{ contentType: { type: String, required: true }, data: { type: Buffer, required: true }, _id: false }],
+      type: [
+        {
+          contentType: { type: String, required: true },
+          data: { type: Buffer, required: true },
+          _id: false,
+        },
+      ],
       select: false,
       default: undefined,
     },
@@ -111,7 +112,6 @@ const jobSchema = new mongoose.Schema(
 
     completedAt: { type: Date },
 
-    // Bumped on every employer edit; makes "job updated" notifications one-per-edit.
     revision: { type: Number, default: 0, min: 0 },
 
     status: {
@@ -120,22 +120,19 @@ const jobSchema = new mongoose.Schema(
       default: "active",
     },
 
-    // Total workers needed. Jobs created before this field existed count as 1.
     vacancies: {
       type: Number,
       default: 1,
       min: 1,
     },
 
-    // Vacancies currently held by applications (accepted / confirmed / on_the_way / arrived / completed).
-    // Only changed by vacancyService with atomic updates.
     filledPositions: {
       type: Number,
       default: 0,
       min: 0,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const Job = mongoose.model("Job", jobSchema);

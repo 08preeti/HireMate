@@ -1,12 +1,40 @@
 export const JOB_STATUSES = ["active", "filled", "closed", "completed"];
-export const JOB_TYPES = ["one_day", "multi_day", "part_time", "full_time", "contract"];
+export const JOB_TYPES = [
+  "one_day",
+  "multi_day",
+  "part_time",
+  "full_time",
+  "contract",
+];
 export const SALARY_UNITS = ["hour", "day", "week", "month"];
 export const SHIFT_KEYS = ["day", "night", "half"];
 
-export const HOLDING_STATUSES = ["accepted", "confirmed", "on_the_way", "arrived", "completed"];
-export const CONFIRMED_WORKER_STATUSES = ["confirmed", "on_the_way", "arrived", "completed"];
-export const IN_PROGRESS_STATUSES = ["accepted", "confirmed", "on_the_way", "arrived"];
-export const LIVE_APPLICANT_STATUSES = ["pending", "accepted", "confirmed", "on_the_way", "arrived"];
+export const HOLDING_STATUSES = [
+  "accepted",
+  "confirmed",
+  "on_the_way",
+  "arrived",
+  "completed",
+];
+export const CONFIRMED_WORKER_STATUSES = [
+  "confirmed",
+  "on_the_way",
+  "arrived",
+  "completed",
+];
+export const IN_PROGRESS_STATUSES = [
+  "accepted",
+  "confirmed",
+  "on_the_way",
+  "arrived",
+];
+export const LIVE_APPLICANT_STATUSES = [
+  "pending",
+  "accepted",
+  "confirmed",
+  "on_the_way",
+  "arrived",
+];
 
 export const TRANSITIONS = {
   close: ["active", "filled"],
@@ -34,7 +62,16 @@ export const CRITICAL_FIELDS = [
   "jobType",
 ];
 
-export const NOTIFY_FIELDS = [...CRITICAL_FIELDS, "duration", "workInstructions", "gateNote", "perkItems", "overtimeRate", "contactInfo", "paymentDetails"];
+export const NOTIFY_FIELDS = [
+  ...CRITICAL_FIELDS,
+  "duration",
+  "workInstructions",
+  "gateNote",
+  "perkItems",
+  "overtimeRate",
+  "contactInfo",
+  "paymentDetails",
+];
 
 export const FIELD_LABELS = {
   jobTitle: "job title",
@@ -63,39 +100,70 @@ export const FIELD_LABELS = {
 };
 
 const sameValue = (a, b) => {
-  if (Array.isArray(a) || Array.isArray(b)) return JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
-  if (a instanceof Date || b instanceof Date) return (a ? new Date(a).getTime() : null) === (b ? new Date(b).getTime() : null);
+  if (Array.isArray(a) || Array.isArray(b))
+    return JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
+  if (a instanceof Date || b instanceof Date)
+    return (
+      (a ? new Date(a).getTime() : null) === (b ? new Date(b).getTime() : null)
+    );
   const empty = (v) => v === undefined || v === null || v === "";
   if (empty(a) && empty(b)) return true;
   return a === b;
 };
 
 const currentValue = (job, field) => {
-  if (field === "jobTitle" || field === "location" || field === "skills") return job[field]?.en ?? "";
+  if (field === "jobTitle" || field === "location" || field === "skills")
+    return job[field]?.en ?? "";
   return job[field];
 };
 
 export function changedFields(job, patch) {
-  return Object.keys(patch).filter((field) => !sameValue(currentValue(job, field), patch[field]));
+  return Object.keys(patch).filter(
+    (field) => !sameValue(currentValue(job, field), patch[field]),
+  );
 }
 
 const isUnset = (job, field) => {
   const v = currentValue(job, field);
-  return v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
+  return (
+    v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length)
+  );
 };
 
-// Filling in a detail that was never set (jobs posted before these fields existed) changes nothing for existing workers.
-export const meaningfulChanges = (job, fields) => fields.filter((f) => !isUnset(job, f));
+export const meaningfulChanges = (job, fields) =>
+  fields.filter((f) => !isUnset(job, f));
 
-export const criticalChanges = (fields) => fields.filter((f) => CRITICAL_FIELDS.includes(f));
+export const criticalChanges = (fields) =>
+  fields.filter((f) => CRITICAL_FIELDS.includes(f));
 
-export const notifyLabels = (fields) => [...new Set(fields.filter((f) => NOTIFY_FIELDS.includes(f)).map((f) => FIELD_LABELS[f]))];
+export const notifyLabels = (fields) => [
+  ...new Set(
+    fields.filter((f) => NOTIFY_FIELDS.includes(f)).map((f) => FIELD_LABELS[f]),
+  ),
+];
 
-export const vacanciesOf = (job) => (Number.isInteger(job.vacancies) && job.vacancies > 0 ? job.vacancies : 1);
-export const filledOf = (job) => (Number.isInteger(job.filledPositions) && job.filledPositions > 0 ? job.filledPositions : 0);
+export const vacanciesOf = (job) =>
+  Number.isInteger(job.vacancies) && job.vacancies > 0 ? job.vacancies : 1;
+export const filledOf = (job) =>
+  Number.isInteger(job.filledPositions) && job.filledPositions > 0
+    ? job.filledPositions
+    : 0;
 
 export function emptyStats() {
-  return { total: 0, pending: 0, reserved: 0, confirmed: 0, inProgress: 0, completed: 0, confirmedWorkers: 0, declined: 0, rejected: 0, withdrawn: 0, cancelled: 0, ended: 0 };
+  return {
+    total: 0,
+    pending: 0,
+    reserved: 0,
+    confirmed: 0,
+    inProgress: 0,
+    completed: 0,
+    confirmedWorkers: 0,
+    declined: 0,
+    rejected: 0,
+    withdrawn: 0,
+    cancelled: 0,
+    ended: 0,
+  };
 }
 
 export function buildStats(statusCounts = {}) {
@@ -112,7 +180,8 @@ export function buildStats(statusCounts = {}) {
   stats.rejected = n("rejected");
   stats.withdrawn = n("withdrawn");
   stats.cancelled = n("cancelled");
-  stats.ended = stats.declined + stats.rejected + stats.withdrawn + stats.cancelled;
+  stats.ended =
+    stats.declined + stats.rejected + stats.withdrawn + stats.cancelled;
   return stats;
 }
 
@@ -127,12 +196,28 @@ export function jobActions(job, stats) {
     canClose: TRANSITIONS.close.includes(status),
     canReopen: status === "closed" && available > 0,
     canFill: status === "active" && filled >= 1 && available >= 1,
-    canComplete: TRANSITIONS.complete.includes(status) && liveHolders === 0 && stats.completed >= 1,
+    canComplete:
+      TRANSITIONS.complete.includes(status) &&
+      liveHolders === 0 &&
+      stats.completed >= 1,
     canDelete: stats.total === 0,
   };
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 export function formatDateLabel(value) {
   if (!value) return "";
@@ -151,8 +236,12 @@ export function composeDescription(f) {
     f.workSchedule ? `Shift: ${f.workSchedule}.` : "",
     f.duration ? `Duration: ${f.duration}.` : "",
     f.experience ? `Experience: ${f.experience}.` : "",
-    f.overtimeRate > 0 ? `Overtime paid extra at ₹${f.overtimeRate}/hour beyond shift hours.` : "",
-    Array.isArray(f.perkItems) && f.perkItems.length ? `Provided: ${f.perkItems.join(", ")}.` : "",
+    f.overtimeRate > 0
+      ? `Overtime paid extra at ₹${f.overtimeRate}/hour beyond shift hours.`
+      : "",
+    Array.isArray(f.perkItems) && f.perkItems.length
+      ? `Provided: ${f.perkItems.join(", ")}.`
+      : "",
     f.gateNote ? `Gate instructions: ${f.gateNote.trim()}` : "",
     f.workInstructions ? `Note: ${f.workInstructions.trim()}` : "",
   ]

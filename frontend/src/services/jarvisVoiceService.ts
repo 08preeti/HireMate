@@ -148,6 +148,7 @@ class JarvisVoiceService {
       onStart?: () => void;
       onEnd?: () => void;
       onError?: (err: Error) => void;
+      _retried?: boolean;
     }
   ): Promise<void> {
     const trimmed = text?.trim();
@@ -202,6 +203,8 @@ class JarvisVoiceService {
           return;
         }
 
+        const r: any = response;
+        console.info(`[Alisha] provider=${r.provider} voice=${r.voiceName}`);
         const rawUrl = response.audioUrl;
         audioUrl = rawUrl.startsWith("http") ? rawUrl : `${API_URL}${rawUrl}`;
         this.audioCache.set(cacheKey, audioUrl);
@@ -275,8 +278,20 @@ class JarvisVoiceService {
         }
       };
 
-      audio.onerror = () => {
+      audio.onerror = async () => {
         if (this.currentPlayId !== playId) return;
+        // Stale/expired audio URL (e.g. backend restarted or cache cleared): drop it and regenerate once.
+        try {
+          const probe = await fetch(audioUrl as string);
+          console.warn(`[Alisha] audio URL check: ${probe.status} ${probe.headers.get("content-type")} ${audioUrl}`);
+        } catch (e) {
+          console.warn("[Alisha] audio URL unreachable:", audioUrl, e);
+        }
+        this.audioCache.delete(cacheKey);
+        if (!options?._retried) {
+          void this.speak(trimmed, { ...options, _retried: true });
+          return;
+        }
         this.handlePlaybackFailure(new Error("Audio playback failed on media element"), options?.onError);
       };
 
@@ -294,6 +309,12 @@ class JarvisVoiceService {
           isLoading: false,
         });
         options?.onError?.(playErr);
+        return;
+      }
+
+      if (playErr?.name === "NotSupportedError" && !options?._retried) {
+        this.audioCache.delete(cacheKey);
+        void this.speak(trimmed, { ...options, _retried: true });
         return;
       }
 

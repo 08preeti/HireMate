@@ -1,17 +1,8 @@
-/**
- * Dynamic Greeting Service for HireMate JARVIS.
- * Generates personalized, time-of-day and context-aware spoken & written greetings.
- * Queries actual database records for real application activity, weather, and notifications.
- */
-
 import { ROLES } from "../constants/roles.js";
 import { getUnreadCount } from "./notificationService.js";
 import { getWeatherAndAirQuality } from "./weatherService.js";
 import Application from "../models/Application.js";
 
-/**
- * Determine greeting period based on local hour (0-23)
- */
 function getTimePeriod(hour) {
   if (hour >= 5 && hour < 12) return "morning";
   if (hour >= 12 && hour < 17) return "afternoon";
@@ -19,13 +10,20 @@ function getTimePeriod(hour) {
   return "night";
 }
 
-export async function generatePersonalizedGreeting(auth, userDoc, { latitude, longitude, timezoneOffset } = {}) {
+export async function generatePersonalizedGreeting(
+  auth,
+  userDoc,
+  { latitude, longitude, timezoneOffset } = {},
+) {
   const role = auth?.role || "worker";
-  const name = userDoc?.name || (role === ROLES.EMPLOYER ? (userDoc?.companyName || "Contractor") : "Worker");
+  const name =
+    userDoc?.name ||
+    (role === ROLES.EMPLOYER ? userDoc?.companyName || "Contractor" : "Worker");
   const preferredLang = (userDoc?.preferredLanguage || "en").toLowerCase();
-  const lang = ["en", "hi", "mr"].includes(preferredLang) ? preferredLang : "en";
+  const lang = ["en", "hi", "mr"].includes(preferredLang)
+    ? preferredLang
+    : "en";
 
-  // Calculate local time taking into account timezone offset in minutes if provided
   let now = new Date();
   if (typeof timezoneOffset === "number") {
     const utc = now.getTime() + now.getTimezoneOffset() * 60000;
@@ -42,15 +40,11 @@ export async function generatePersonalizedGreeting(auth, userDoc, { latitude, lo
   };
   const periodStr = periodLabels[period][lang] || periodLabels[period].en;
 
-  // Real weather context
   let weather = null;
   try {
     weather = await getWeatherAndAirQuality({ latitude, longitude });
-  } catch (err) {
-    // Graceful weather fallback
-  }
+  } catch (err) {}
 
-  // Real notification count
   let unreadCount = 0;
   try {
     unreadCount = await getUnreadCount(auth);
@@ -62,7 +56,6 @@ export async function generatePersonalizedGreeting(auth, userDoc, { latitude, lo
   let shortGreeting = "";
 
   if (role === ROLES.EMPLOYER) {
-    // ── Employer Greeting Logic ──
     let pendingApps = 0;
     try {
       if (auth?.id) {
@@ -98,12 +91,14 @@ export async function generatePersonalizedGreeting(auth, userDoc, { latitude, lo
       }
     }
   } else {
-    // ── Worker Greeting Logic ──
     let acceptedOfferCount = 0;
     try {
       if (auth?.id) {
         acceptedOfferCount = await Application.countDocuments({
-          $or: [{ worker: auth.id }, ...(auth.phone ? [{ applicantContact: auth.phone }] : [])],
+          $or: [
+            { worker: auth.id },
+            ...(auth.phone ? [{ applicantContact: auth.phone }] : []),
+          ],
           status: "accepted",
         });
       }
@@ -141,7 +136,6 @@ export async function generatePersonalizedGreeting(auth, userDoc, { latitude, lo
     }
   }
 
-  // Append unread notification alert if present
   if (unreadCount > 0) {
     if (lang === "hi") {
       fullGreeting += ` (आपके पास ${unreadCount} नई सूचनाएँ हैं)`;
@@ -162,18 +156,22 @@ export async function generatePersonalizedGreeting(auth, userDoc, { latitude, lo
     weather,
     unreadNotifications: unreadCount,
     timestamp: new Date().toISOString(),
-    suggestedActions: role === ROLES.WORKER
-      ? [
-          { label: "Show jobs near me", query: "Show me jobs near me" },
-          { label: "My applications", query: "Check my application status" },
-          { label: "Today's weather", query: "What is the weather today?" },
-          { label: "Daily briefing", query: "Give me my daily briefing" },
-        ]
-      : [
-          { label: "Review applicants", query: "Review my job applicants" },
-          { label: "Show active jobs", query: "Show my active jobs" },
-          { label: "Post a job", query: "Help me post a new job" },
-          { label: "Daily briefing", query: "Give me my employer daily briefing" },
-        ],
+    suggestedActions:
+      role === ROLES.WORKER
+        ? [
+            { label: "Show jobs near me", query: "Show me jobs near me" },
+            { label: "My applications", query: "Check my application status" },
+            { label: "Today's weather", query: "What is the weather today?" },
+            { label: "Daily briefing", query: "Give me my daily briefing" },
+          ]
+        : [
+            { label: "Review applicants", query: "Review my job applicants" },
+            { label: "Show active jobs", query: "Show my active jobs" },
+            { label: "Post a job", query: "Help me post a new job" },
+            {
+              label: "Daily briefing",
+              query: "Give me my employer daily briefing",
+            },
+          ],
   };
 }

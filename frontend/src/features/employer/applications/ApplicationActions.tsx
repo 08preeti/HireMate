@@ -19,7 +19,16 @@ interface ApplicationActionsProps {
 
 const CANCELLABLE: readonly Stage[] = ["offers", "confirmed", "active"];
 
-export default function ApplicationActions({ application, stage, variant, busy, error, onDecide, onCancel, onRated }: ApplicationActionsProps) {
+export default function ApplicationActions({
+  application,
+  stage,
+  variant,
+  busy,
+  error,
+  onDecide,
+  onCancel,
+  onRated,
+}: ApplicationActionsProps) {
   const { tr } = useEmployerT();
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
@@ -60,8 +69,12 @@ export default function ApplicationActions({ application, stage, variant, busy, 
     return (
       <div className="flex flex-col gap-3">
         <div>
-          <h4 className="m-0 text-[16px] font-bold text-slate-900">{tr("decideTitle")}</h4>
-          <p className="m-0 mt-0.5 text-[13.5px] text-slate-500">{tr("decideSub")}</p>
+          <h4 className="m-0 text-[16px] font-bold text-slate-900">
+            {tr("decideTitle")}
+          </h4>
+          <p className="m-0 mt-0.5 text-[13.5px] text-slate-500">
+            {tr("decideSub")}
+          </p>
         </div>
         {errorLine}
         <div className="flex flex-col sm:flex-row gap-3">
@@ -88,7 +101,13 @@ export default function ApplicationActions({ application, stage, variant, busy, 
 
   if (stage === "declined") {
     const noteKey =
-      application.status === "rejected" ? "offerRejectedNote" : application.status === "withdrawn" ? "note_withdrawn" : application.status === "cancelled" ? "note_cancelled" : "declinedNote";
+      application.status === "rejected"
+        ? "offerRejectedNote"
+        : application.status === "withdrawn"
+          ? "note_withdrawn"
+          : application.status === "cancelled"
+            ? "note_cancelled"
+            : "declinedNote";
     return <p className="m-0 text-[14px] text-slate-500">{tr(noteKey)}</p>;
   }
 
@@ -99,7 +118,12 @@ export default function ApplicationActions({ application, stage, variant, busy, 
           <p className="m-0 text-[13.5px] text-rose-800">{tr("cancelAsk")}</p>
           {stage !== "offers" && (
             <div className="mt-3">
-              <label htmlFor={`cancel-reason-${application._id}`} className="block text-[13px] font-semibold text-rose-900">{tr("aw_cancelWhy")}</label>
+              <label
+                htmlFor={`cancel-reason-${application._id}`}
+                className="block text-[13px] font-semibold text-rose-900"
+              >
+                {tr("aw_cancelWhy")}
+              </label>
               <textarea
                 id={`cancel-reason-${application._id}`}
                 value={reason}
@@ -111,7 +135,14 @@ export default function ApplicationActions({ application, stage, variant, busy, 
                 maxLength={300}
                 className="mt-1.5 w-full resize-none rounded-lg border border-rose-200 bg-white p-2.5 text-[13.5px] outline-none focus:border-rose-400"
               />
-              {reasonError && <p role="alert" className="m-0 mt-1 text-[12.5px] font-medium text-rose-700">{reasonError}</p>}
+              {reasonError && (
+                <p
+                  role="alert"
+                  className="m-0 mt-1 text-[12.5px] font-medium text-rose-700"
+                >
+                  {reasonError}
+                </p>
+              )}
             </div>
           )}
           <div className="mt-3 flex gap-2.5">
@@ -159,9 +190,18 @@ export default function ApplicationActions({ application, stage, variant, busy, 
       {stage === "offers" ? (
         <p className="m-0 text-[14px] text-slate-600">{tr("note_offer")}</p>
       ) : application.status === "completed" || application.rating ? (
-        <RatingPanel key={application._id} application={application} onRated={() => onRated?.()} />
+        <RatingPanel
+          key={application._id}
+          application={application}
+          onRated={() => onRated?.()}
+        />
       ) : (
-        <Link href="/employer-active-work" className="text-[14px] font-semibold text-blue-600 no-underline hover:text-blue-700">{tr("aw_trackLink")}</Link>
+        <Link
+          href="/employer-active-work"
+          className="text-[14px] font-semibold text-blue-600 no-underline hover:text-blue-700"
+        >
+          {tr("aw_trackLink")}
+        </Link>
       )}
       {cancelBlock}
     </div>

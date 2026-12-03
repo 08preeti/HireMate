@@ -1,9 +1,3 @@
-/**
- * Daily Briefing Service for HireMate JARVIS.
- * Aggregates live database metrics, environmental weather conditions,
- * and user-specific action items into a morning/on-demand intelligence briefing.
- */
-
 import Job from "../models/Job.js";
 import Application from "../models/Application.js";
 import Worker from "../models/Worker.js";
@@ -12,7 +6,10 @@ import { ROLES } from "../constants/roles.js";
 import { getWeatherAndAirQuality } from "./weatherService.js";
 import { withVacancyCountsFor } from "./vacancyService.js";
 
-export async function generateDailyBriefing(auth, { latitude, longitude } = {}) {
+export async function generateDailyBriefing(
+  auth,
+  { latitude, longitude } = {},
+) {
   const role = auth?.role;
   const userId = auth?.id;
 
@@ -21,10 +18,19 @@ export async function generateDailyBriefing(auth, { latitude, longitude } = {}) 
   if (role === ROLES.WORKER) {
     const worker = await Worker.findById(userId).lean();
     const name = worker?.name || "Worker";
-    const skills = worker?.skills || [];
 
-    // Find matching active jobs
-    const skillRegex = skills.length ? skills.map((s) => s.trim()).join("|") : ".*";
+    const rawSkills = worker?.skills;
+    const skills = (
+      Array.isArray(rawSkills)
+        ? rawSkills
+        : String(rawSkills || "").split(/[,;/|]+/)
+    )
+      .map((s) => String(s).trim())
+      .filter(Boolean);
+
+    const skillRegex = skills.length
+      ? skills.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")
+      : ".*";
     const matchingJobs = await Job.find({
       status: "active",
       $or: [
@@ -38,16 +44,22 @@ export async function generateDailyBriefing(auth, { latitude, longitude } = {}) 
 
     const jobsWithVacancies = await withVacancyCountsFor(matchingJobs);
 
-    // Applications breakdown
     const applications = await Application.find({
-      $or: [{ worker: userId }, ...(auth.phone ? [{ applicantContact: auth.phone }] : [])],
+      $or: [
+        { worker: userId },
+        ...(auth.phone ? [{ applicantContact: auth.phone }] : []),
+      ],
     })
       .populate("job", "jobTitle dailyWage location")
       .sort({ updatedAt: -1 })
       .lean();
 
-    const pendingOffers = applications.filter((a) => a.status === "accepted" || a.status === "offer");
-    const activeWork = applications.filter((a) => ["confirmed", "on_the_way", "arrived"].includes(a.status));
+    const pendingOffers = applications.filter(
+      (a) => a.status === "accepted" || a.status === "offer",
+    );
+    const activeWork = applications.filter((a) =>
+      ["confirmed", "on_the_way", "arrived"].includes(a.status),
+    );
     const pendingReviews = applications.filter((a) => a.status === "pending");
 
     // Build JARVIS voice readout
@@ -70,7 +82,12 @@ export async function generateDailyBriefing(auth, { latitude, longitude } = {}) 
     return {
       role: "worker",
       userName: name,
-      date: new Date().toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "short", day: "numeric" }),
+      date: new Date().toLocaleDateString("en-IN", {
+        weekday: "long",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      }),
       voiceBriefing: voiceText,
       weather,
       metrics: {
@@ -81,13 +98,28 @@ export async function generateDailyBriefing(auth, { latitude, longitude } = {}) 
       },
       actionItems: [
         ...(pendingOffers.length > 0
-          ? [{ type: "urgent", text: `Review and confirm ${pendingOffers.length} job offer(s)` }]
+          ? [
+              {
+                type: "urgent",
+                text: `Review and confirm ${pendingOffers.length} job offer(s)`,
+              },
+            ]
           : []),
         ...(activeWork.length > 0
-          ? [{ type: "active", text: `Navigate to job: ${activeWork[0].job?.jobTitle?.en || "Active site"}` }]
+          ? [
+              {
+                type: "active",
+                text: `Navigate to job: ${activeWork[0].job?.jobTitle?.en || "Active site"}`,
+              },
+            ]
           : []),
         ...(jobsWithVacancies.length > 0
-          ? [{ type: "opportunity", text: `${jobsWithVacancies.length} new jobs in ${skills.join(", ") || "your area"}` }]
+          ? [
+              {
+                type: "opportunity",
+                text: `${jobsWithVacancies.length} new jobs in ${skills.join(", ") || "your area"}`,
+              },
+            ]
           : []),
       ],
       recommendedJobs: jobsWithVacancies.slice(0, 3).map((j) => ({
@@ -102,11 +134,16 @@ export async function generateDailyBriefing(auth, { latitude, longitude } = {}) 
     const employer = await Employer.findById(userId).lean();
     const name = employer?.name || "Contractor";
 
-    // Employer jobs breakdown
     const jobs = await Job.find({ employer: userId }).lean();
     const activeJobs = jobs.filter((j) => j.status === "active");
-    const totalVacancies = activeJobs.reduce((sum, j) => sum + (j.vacancies || 1), 0);
-    const filledPositions = activeJobs.reduce((sum, j) => sum + (j.filledPositions || 0), 0);
+    const totalVacancies = activeJobs.reduce(
+      (sum, j) => sum + (j.vacancies || 1),
+      0,
+    );
+    const filledPositions = activeJobs.reduce(
+      (sum, j) => sum + (j.filledPositions || 0),
+      0,
+    );
 
     // Employer applications
     const activeJobIds = activeJobs.map((j) => j._id);
@@ -116,8 +153,12 @@ export async function generateDailyBriefing(auth, { latitude, longitude } = {}) 
       .sort({ createdAt: -1 })
       .lean();
 
-    const pendingReviewCount = applications.filter((a) => a.status === "pending").length;
-    const activeWorkersOnSite = applications.filter((a) => ["confirmed", "on_the_way", "arrived"].includes(a.status)).length;
+    const pendingReviewCount = applications.filter(
+      (a) => a.status === "pending",
+    ).length;
+    const activeWorkersOnSite = applications.filter((a) =>
+      ["confirmed", "on_the_way", "arrived"].includes(a.status),
+    ).length;
 
     let voiceText = `Welcome, ${name}. Here is your contractor daily briefing. `;
     if (weather) {
@@ -135,7 +176,12 @@ export async function generateDailyBriefing(auth, { latitude, longitude } = {}) 
     return {
       role: "employer",
       userName: name,
-      date: new Date().toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "short", day: "numeric" }),
+      date: new Date().toLocaleDateString("en-IN", {
+        weekday: "long",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      }),
       voiceBriefing: voiceText,
       weather,
       metrics: {
@@ -144,17 +190,33 @@ export async function generateDailyBriefing(auth, { latitude, longitude } = {}) 
         filledPositions,
         remainingVacancies: Math.max(0, totalVacancies - filledPositions),
         pendingApplicantsCount: pendingReviewCount,
+
         activeWorkersCount: activeWorkersOnSite,
       },
       actionItems: [
         ...(pendingReviewCount > 0
-          ? [{ type: "urgent", text: `Review ${pendingReviewCount} applicant(s) waiting for response` }]
+          ? [
+              {
+                type: "urgent",
+                text: `Review ${pendingReviewCount} applicant(s) waiting for response`,
+              },
+            ]
           : []),
         ...(activeWorkersOnSite > 0
-          ? [{ type: "active", text: `Monitor ${activeWorkersOnSite} active worker(s) on-site or en route` }]
+          ? [
+              {
+                type: "active",
+                text: `Monitor ${activeWorkersOnSite} active worker(s) on-site or en route`,
+              },
+            ]
           : []),
         ...(activeJobs.length === 0
-          ? [{ type: "info", text: "Create a job post to recruit daily-wage workers" }]
+          ? [
+              {
+                type: "info",
+                text: "Create a job post to recruit daily-wage workers",
+              },
+            ]
           : []),
       ],
     };

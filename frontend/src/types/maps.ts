@@ -56,6 +56,9 @@ export interface PlaceSuggestion {
   lat: number;
   lng: number;
   source?: string;
+  city?: string;
+  state?: string;
+  postalCode?: string;
 }
 
 export interface ReversePlace {

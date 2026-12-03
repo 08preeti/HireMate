@@ -31,7 +31,6 @@ function assertEmployer(application, employerId) {
     throw new HttpError(403, "Not authorized");
 }
 
-// Worker: "my work is finished" — only asks the employer to verify; nothing is completed yet.
 export async function requestCompletion(auth, applicationId) {
   const application = await loadApplication(applicationId);
   if (!ownsApplication(auth, application))
@@ -68,7 +67,6 @@ export async function requestCompletion(auth, applicationId) {
   return updated;
 }
 
-// Employer: verify the worker's completion request, or send it back with a reason.
 export async function decideCompletion(
   employerId,
   applicationId,
@@ -144,7 +142,6 @@ export async function recomputeWorkerRating(workerId) {
   );
 }
 
-// Employer rates the worker. Only after completion, once per booking.
 export async function rateApplication(
   employerId,
   applicationId,
@@ -176,7 +173,6 @@ export async function rateApplication(
   return updated;
 }
 
-// Ratings workers gave each employer, and how many jobs each has completed, from stored data only.
 export async function getEmployerSummaries(employerIds) {
   const ids = [...new Set(employerIds.map(String))].map(
     (id) => new mongoose.Types.ObjectId(id),

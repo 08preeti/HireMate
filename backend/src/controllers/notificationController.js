@@ -53,7 +53,6 @@ export async function remove(req, res) {
 const HEARTBEAT_MS = 25_000;
 const STREAM_MAX_MS = 30 * 60_000;
 
-// One long-lived response per tab. The recipient comes from the verified token only, never from the request.
 export function stream(req, res) {
   const key = hubKey(req.auth.role, req.auth.id);
   req.socket.setTimeout(0);

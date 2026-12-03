@@ -5,13 +5,9 @@ import { FiBriefcase, FiMapPin } from "react-icons/fi";
 
 interface ApplicationSentDialogProps {
   open: boolean;
-  /** Trade / job title, already localized */
   jobTitle: string;
-  /** Company name; falls back to a generic label when missing */
   company?: string;
-  /** Localized location label */
   location?: string;
-  /** Translate helper: L(en, hi, mr) */
   L: (en: string, hi: string, mr: string) => string;
   onClose: () => void;
   onViewJobs: () => void;
@@ -70,7 +66,6 @@ export default function ApplicationSentDialog({
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[400px] overflow-hidden rounded-[22px] bg-white shadow-[0_24px_60px_rgba(8,20,40,0.35)] motion-safe:animate-pop-in"
       >
-        {/* Confirmation header */}
         <div className="flex flex-col items-center bg-gradient-to-b from-emerald-50 to-white px-7 pb-5 pt-8 text-center">
           <div className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-emerald-500 shadow-[0_8px_20px_rgba(16,185,129,0.35)]">
             <svg
@@ -105,7 +100,6 @@ export default function ApplicationSentDialog({
         </div>
 
         <div className="px-6 pb-6">
-          {/* The job that was applied to */}
           <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-light text-brand">
               <FiBriefcase size={18} aria-hidden="true" />
@@ -123,7 +117,6 @@ export default function ApplicationSentDialog({
             </div>
           </div>
 
-          {/* What happens next: a real sequence */}
           <div className="mb-0 mt-5 text-[13px] font-bold text-slate-900">
             {L("What happens next", "आगे क्या होगा", "पुढे काय होईल")}
           </div>
@@ -159,7 +152,6 @@ export default function ApplicationSentDialog({
             })}
           </ol>
 
-          {/* Actions */}
           <div className="mt-6 flex flex-col gap-2">
             <button
               ref={primaryRef}

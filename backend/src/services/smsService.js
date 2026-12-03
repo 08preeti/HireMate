@@ -1,13 +1,11 @@
 import { env } from "../config/env.js";
 import { loggable, maskPhone } from "../utils/privacy.js";
 
-/** Sends the OTP through Twilio when configured. Returns true if an SMS went out. */
 export async function sendOtpSms(phone, otp) {
   const { accountSid, authToken, phoneNumber } = env.twilio;
   if (!accountSid || !authToken || !phoneNumber) return false;
 
   try {
-    // Clean phone - add +91 for India
     const cleanPhone = "+91" + phone.replace(/^(\+91|91|0)/, "").slice(-10);
     const url = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
     const body = new URLSearchParams({
@@ -19,7 +17,9 @@ export async function sendOtpSms(phone, otp) {
     const smsRes = await fetch(url, {
       method: "POST",
       headers: {
-        Authorization: "Basic " + Buffer.from(`${accountSid}:${authToken}`).toString("base64"),
+        Authorization:
+          "Basic " +
+          Buffer.from(`${accountSid}:${authToken}`).toString("base64"),
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: body.toString(),
@@ -30,7 +30,10 @@ export async function sendOtpSms(phone, otp) {
       console.log(`✅ SMS sent to ${maskPhone(cleanPhone)} via Twilio`);
       return true;
     }
-    console.log("Twilio error:", loggable(smsData.message || smsData.code || "unknown error"));
+    console.log(
+      "Twilio error:",
+      loggable(smsData.message || smsData.code || "unknown error"),
+    );
   } catch (err) {
     console.log("Twilio failed:", loggable(err.message));
   }

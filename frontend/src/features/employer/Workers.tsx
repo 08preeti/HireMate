@@ -23,7 +23,7 @@ import type { WorkerListItem } from "@/types";
 
 type SortKey = "newest" | "rating" | "name";
 
-const POLL_MS = 30_000; // check for newly registered workers every 30 seconds
+const POLL_MS = 30_000;
 const DAY = 24 * 60 * 60 * 1000;
 
 const initialsOf = (n: string) =>
@@ -54,7 +54,6 @@ const kindOf = (w: WorkerListItem): CharKind => {
   if (/electric|wire|इलेक्ट्रि|वायरमन/.test(t)) return "electrician";
   return "generic";
 };
-// Uses the worker's saved gender; older profiles without one get a stable guess from the name.
 const genderOf = (w: WorkerListItem): CharGender => {
   if (w.gender === "male" || w.gender === "female") return w.gender;
   const first = (w.name || "").trim().toLowerCase().split(/\s+/)[0] || "";
@@ -92,7 +91,7 @@ export default function Workers() {
       const data = await getWorkersList();
       const list = data.workers || [];
       if (knownIds.current === null) {
-        knownIds.current = new Set(list.map((w) => w._id)); // first load: nothing counts as "just joined"
+        knownIds.current = new Set(list.map((w) => w._id));
       } else {
         const known = knownIds.current;
         const added = list.filter((w) => !known.has(w._id)).map((w) => w._id);
@@ -124,7 +123,6 @@ export default function Workers() {
     };
   }, [load]);
 
-  // Keeps the red "new applications" badge in the sidebar correct on this page too.
   useEffect(() => {
     getEmployerDashboard()
       .then((d) =>
@@ -229,7 +227,6 @@ export default function Workers() {
   return (
     <EmployerShell applicationBadge={newApps}>
       <div className="max-w-[1180px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5 font-plain">
-        {/* Heading */}
         <div>
           <h1 className="m-0 text-[26px] sm:text-[28px] font-extrabold text-[#0F1F4B]">
             {tr("ws_title")}
@@ -239,7 +236,6 @@ export default function Workers() {
           </p>
         </div>
 
-        {/* New-worker banner */}
         {freshIds.size > 0 && bannerOpen && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[14px] font-semibold text-emerald-800">
             <span className="flex items-center gap-2">
@@ -255,7 +251,6 @@ export default function Workers() {
           </div>
         )}
 
-        {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {statCards.map((c) => (
             <div
@@ -279,7 +274,6 @@ export default function Workers() {
           ))}
         </div>
 
-        {/* Filters */}
         <div className="bg-white rounded-2xl border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,.05)] p-4 flex flex-col gap-3.5">
           <div className="flex flex-col md:flex-row gap-3">
             <label className="flex-1 flex items-center gap-2.5 h-11 rounded-lg border border-slate-300 px-3.5 focus-within:border-blue-500">
@@ -321,7 +315,6 @@ export default function Workers() {
           )}
         </div>
 
-        {/* List */}
         {loading ? (
           <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4 animate-pulse">
             {[0, 1, 2, 3, 4, 5].map((i) => (
