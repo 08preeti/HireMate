@@ -1,10 +1,15 @@
 import { FOCUS_RECORD_EVENT } from "@/lib/notificationEvents";
 import type { AppNotification, UserRole } from "@/types";
 
-const withRecord = (path: string, n: AppNotification): string => (n.application ? `${path}#app-${n.application}` : path);
+const withRecord = (path: string, n: AppNotification): string =>
+  n.application ? `${path}#app-${n.application}` : path;
 
 /** Existing pages only; the hash makes the page scroll to and highlight the exact application. */
 export function targetFor(role: UserRole, n: AppNotification): string {
+  if (n.type === "report_resolved" || n.type === "report_dismissed")
+    return role === "employer"
+      ? "/employer-notifications"
+      : "/worker-notifications";
   if (role === "employer") {
     switch (n.type) {
       case "job_closed":
@@ -46,7 +51,11 @@ export function targetFor(role: UserRole, n: AppNotification): string {
   }
 }
 
-export function openTarget(router: { push: (href: string) => void }, role: UserRole, n: AppNotification): void {
+export function openTarget(
+  router: { push: (href: string) => void },
+  role: UserRole,
+  n: AppNotification,
+): void {
   router.push(targetFor(role, n));
   setTimeout(() => window.dispatchEvent(new Event(FOCUS_RECORD_EVENT)), 0);
 }

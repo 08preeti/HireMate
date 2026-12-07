@@ -37,13 +37,34 @@ export interface ApiEnvelope<T> {
 
 export type PortalWorkerStatus = "active" | "suspended";
 export type PortalEmployerStatus = "active" | "suspended";
-export type PortalModerationStatus = "pending" | "approved" | "rejected" | "suspended";
+export type PortalModerationStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "suspended";
 export type PortalJobLifecycle = "open" | "closed" | "filled";
-export type PortalApplicationStatus = "pending" | "shortlisted" | "hired" | "rejected" | "withdrawn";
-export type PortalWorkStatus = "not_started" | "active" | "completed" | "cancelled";
-export type PortalReportStatus = "open" | "under_review" | "resolved" | "rejected";
+export type PortalApplicationStatus =
+  | "pending"
+  | "shortlisted"
+  | "hired"
+  | "rejected"
+  | "withdrawn";
+export type PortalWorkStatus =
+  | "not_started"
+  | "active"
+  | "completed"
+  | "cancelled";
+export type PortalReportStatus =
+  | "open"
+  | "under_review"
+  | "resolved"
+  | "rejected";
 export type PortalReportPriority = "low" | "medium" | "high" | "critical";
-export type PortalAnnouncementStatus = "draft" | "scheduled" | "published" | "archived";
+export type PortalAnnouncementStatus =
+  | "draft"
+  | "scheduled"
+  | "published"
+  | "archived";
 export type PortalAudience = "workers" | "employers" | "all";
 
 export interface PortalApplicationSummary {
@@ -191,8 +212,11 @@ export interface PortalReport {
   reference: string;
   category: string;
   reporterType: "worker" | "employer";
+  /** Admin-only: the verified account that filed the report (empty on reports made before Part 3). */
+  reporterId: string;
   reporterName: string;
   reporterEmail: string;
+  reporterPhone: string;
   subjectType: "worker" | "employer" | "job" | "application";
   subjectId: string;
   subjectLabel: string;
@@ -362,7 +386,12 @@ export interface PortalAnalytics {
     employers: TrendPoint[];
     jobs: TrendPoint[];
     applications: TrendPoint[];
-    growth: { date: string; workers: number; employers: number; jobs: number }[];
+    growth: {
+      date: string;
+      workers: number;
+      employers: number;
+      jobs: number;
+    }[];
   };
   categories: { name: string; value: number }[];
   locations: { name: string; value: number }[];
@@ -382,7 +411,11 @@ export interface PortalAnalytics {
 
 export interface PortalJarvis {
   rangeDays: number;
-  privacy: { aggregateOnly: boolean; conversationContentExposed: boolean; note: string };
+  privacy: {
+    aggregateOnly: boolean;
+    conversationContentExposed: boolean;
+    note: string;
+  };
   summary: {
     totalInteractions: number;
     failedRequests: number;
