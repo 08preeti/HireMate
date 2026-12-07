@@ -4,10 +4,13 @@ import app from "./src/app.js";
 import mongoose from "mongoose";
 import { startLocationCleanup } from "./src/services/locationService.js";
 import { attachTrackingSocket } from "./src/services/trackingSocket.js";
+import { startScheduler } from "./src/services/scheduler.js";
 
 connectDB()
   .then(() => {
     startLocationCleanup();
+    // Scheduled announcements + JARVIS telemetry retention. Returns null in tests / when disabled.
+    const scheduler = startScheduler();
     const server = app.listen(env.port, () =>
       console.log(`🚀 Server running on http://localhost:${env.port}`),
     );
@@ -18,7 +21,10 @@ connectDB()
       console.log(`${signal} received, shutting down`);
       io.close();
       server.close(() =>
-        mongoose.connection.close().finally(() => process.exit(0)),
+        Promise.resolve(scheduler?.stop())
+          .catch(() => {})
+          .then(() => mongoose.connection.close())
+          .finally(() => process.exit(0)),
       );
       setTimeout(() => process.exit(1), 10_000).unref();
     };

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import mongoose from "mongoose";
 import Announcement from "../models/Announcement.js";
 import Notification from "../models/Notification.js";
@@ -113,19 +114,79 @@ async function publishOne(announcement, req) {
   return announcement;
 }
 
-export async function processDueAnnouncements() {
-  const due = await Announcement.find({ status: "scheduled", scheduledAt: { $lte: new Date() } }).limit(25);
-  for (const announcement of due) {
+// A claim older than this is treated as abandoned (the instance crashed mid-publish).
+const CLAIM_STALE_MS = 10 * 60_000;
+
+/**
+ * Atomically takes one due scheduled announcement. The claim is a single
+ * findOneAndUpdate, so when several instances run this at once each
+ * announcement goes to exactly one of them.
+ */
+async function claimDueAnnouncement(owner, staleMs) {
+  const now = new Date();
+  return Announcement.findOneAndUpdate(
+    {
+      status: "scheduled",
+      scheduledAt: { $lte: now },
+      $or: [{ "publishClaim.at": null }, { "publishClaim.at": { $lt: new Date(now.getTime() - staleMs) } }],
+    },
+    { $set: { "publishClaim.by": owner, "publishClaim.at": now } },
+    { sort: { scheduledAt: 1, _id: 1 }, new: true },
+  );
+}
+
+/**
+ * Publishes every scheduled announcement whose time has come. Safe to call from
+ * many instances / many times: claims are atomic and the final state change only
+ * applies if this caller still holds the claim. Returns { published, failed }.
+ */
+export async function processDueAnnouncements({
+  limit = 25,
+  owner = `${process.pid}-${randomUUID().slice(0, 8)}`,
+  staleMs = CLAIM_STALE_MS,
+} = {}) {
+  let published = 0;
+  let failed = 0;
+  for (let i = 0; i < limit; i += 1) {
+    const claimed = await claimDueAnnouncement(owner, staleMs);
+    if (!claimed) break;
     try {
-      await publishOne(announcement, null);
+      const delivery = await deliverAnnouncement(claimed);
+      const done = await Announcement.findOneAndUpdate(
+        { _id: claimed._id, status: "scheduled", "publishClaim.by": owner },
+        {
+          $set: {
+            status: "published",
+            publishedAt: new Date(),
+            delivery,
+            "publishClaim.by": "",
+            "publishClaim.at": null,
+          },
+        },
+        { new: true },
+      );
+      if (!done) continue; // archived/published by an admin in the meantime
+      published += 1;
+      await auditFromRequest(null, {
+        action: "announcement.published",
+        module: "announcements",
+        targetType: "announcement",
+        targetId: done._id,
+        targetLabel: done.title,
+        details: { audience: done.audience, deliveryStatus: done.delivery.status, auto: true },
+      });
     } catch (err) {
+      failed += 1;
       console.error("Announcement auto-publish failed:", err.message);
     }
   }
+  return { published, failed };
 }
 
 export async function listAnnouncements(rawQuery = {}) {
-  await processDueAnnouncements();
+  await processDueAnnouncements().catch((err) =>
+    console.error("Announcement catch-up on list failed:", err.message),
+  );
   const { page, limit, skip } = parsePagination(rawQuery);
   const filter = {};
   if (STATUSES.includes(rawQuery.status)) filter.status = rawQuery.status;

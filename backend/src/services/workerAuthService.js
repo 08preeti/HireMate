@@ -3,6 +3,11 @@ import Worker from "../models/Worker.js";
 import { env } from "../config/env.js";
 import { HttpError } from "../utils/httpError.js";
 import { signWorkerToken } from "../utils/token.js";
+import {
+  isAccountBlocked,
+  accountSuspendedError,
+} from "../utils/accountStatus.js";
+import { ROLES } from "../constants/roles.js";
 import { sendOtpSms } from "./smsService.js";
 
 const OTP_TTL_MS = 15 * 60 * 1000;
@@ -66,6 +71,17 @@ export async function sendWorkerOtp(phone) {
   };
 }
 
+// Runs after the OTP is proven, so only the phone's owner sees the suspension
+// reason (send-otp answers the same for every number). The used OTP is cleared.
+async function assertWorkerNotSuspended(worker) {
+  if (!isAccountBlocked(worker)) return;
+  await Worker.updateOne(
+    { _id: worker._id },
+    { otp: null, otpExpires: null, otpAttempts: 0 },
+  );
+  throw accountSuspendedError(worker, ROLES.WORKER);
+}
+
 const publicWorker = (doc) => {
   const {
     otp: _otp,
@@ -88,6 +104,7 @@ export async function verifyWorkerOtp({
 }) {
   const worker = await Worker.findOne({ phone });
   await assertValidOtp(worker, otp);
+  await assertWorkerNotSuspended(worker);
 
   if (!worker.name && !name)
     throw new HttpError(400, "Name required for new registration");
@@ -138,6 +155,7 @@ export async function registerWorker({
 
   const worker = await Worker.findOne({ phone: contact });
   await assertValidOtp(worker, otp);
+  await assertWorkerNotSuspended(worker);
 
   const updated = await Worker.findByIdAndUpdate(
     worker._id,

@@ -8,16 +8,20 @@ import {
   parsePagination,
 } from "../utils/adminPortalUtils.js";
 import { auditFromRequest } from "./adminAuditService.js";
+import { notifyReportClosed } from "./notificationService.js";
 
 const REPORT_STATUSES = ["open", "under_review", "resolved", "rejected"];
 
-const reportDto = (report) => ({
+// Admin-only shape: the reporter's identity is shown here and nowhere else.
+export const reportDto = (report) => ({
   id: String(report._id),
   reference: report.reference,
   category: report.category,
   reporterType: report.reporterType,
+  reporterId: report.reporterId ? String(report.reporterId) : "",
   reporterName: report.reporterName || "",
   reporterEmail: report.reporterEmail || "",
+  reporterPhone: report.reporterPhone || "",
   subjectType: report.subjectType,
   subjectId: report.subjectId ? String(report.subjectId) : "",
   subjectLabel: report.subjectLabel || "",
@@ -26,7 +30,10 @@ const reportDto = (report) => ({
   status: report.status,
   priority: report.priority,
   assignedTo: report.assignedTo
-    ? { name: report.assignedTo.name || report.assignedToName || "", email: report.assignedTo.email || "" }
+    ? {
+        name: report.assignedTo.name || report.assignedToName || "",
+        email: report.assignedTo.email || "",
+      }
     : undefined,
   assignedToName: report.assignedTo?.name || report.assignedToName || "",
   resolution: report.resolution || "",
@@ -44,7 +51,8 @@ const reportDto = (report) => ({
 export async function listReports(rawQuery = {}) {
   const { page, limit, skip } = parsePagination(rawQuery);
   const filter = {};
-  if (REPORT_STATUSES.includes(rawQuery.status)) filter.status = rawQuery.status;
+  if (REPORT_STATUSES.includes(rawQuery.status))
+    filter.status = rawQuery.status;
   if (["low", "medium", "high", "critical"].includes(rawQuery.priority))
     filter.priority = rawQuery.priority;
   const category = cleanText(rawQuery.category, 80);
@@ -56,13 +64,18 @@ export async function listReports(rawQuery = {}) {
       { reference: rx },
       { reporterName: rx },
       { reporterEmail: rx },
+      { reporterPhone: rx },
       { subjectLabel: rx },
       { description: rx },
     ];
   }
 
   const [rows, total] = await Promise.all([
-    Report.find(filter).sort({ submittedAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+    Report.find(filter)
+      .sort({ submittedAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
     Report.countDocuments(filter),
   ]);
 
@@ -70,8 +83,11 @@ export async function listReports(rawQuery = {}) {
 }
 
 export async function getReportDetail(id) {
-  if (!mongoose.isValidObjectId(id)) throw new HttpError(404, "Report not found");
-  const report = await Report.findById(id).populate("assignedTo", "name email").lean();
+  if (!mongoose.isValidObjectId(id))
+    throw new HttpError(404, "Report not found");
+  const report = await Report.findById(id)
+    .populate("assignedTo", "name email")
+    .lean();
   if (!report) throw new HttpError(404, "Report not found");
   return reportDto(report);
 }
@@ -89,9 +105,15 @@ export async function updateReportStatus(req) {
   const note = cleanText(req.body?.note, 2000);
   const resolution = cleanText(req.body?.resolution, 3000);
   if (status === "rejected" && note.length < 5)
-    throw new HttpError(400, "Add a short reason before rejecting this report.");
+    throw new HttpError(
+      400,
+      "Add a short reason before rejecting this report.",
+    );
   if (status === "resolved" && resolution.length < 5)
-    throw new HttpError(400, "Add a resolution summary before resolving this report.");
+    throw new HttpError(
+      400,
+      "Add a resolution summary before resolving this report.",
+    );
 
   const previous = report.status;
   report.status = status;
@@ -117,6 +139,10 @@ export async function updateReportStatus(req) {
     });
   }
   await report.save();
+
+  // Resolve / dismiss: tell the reporter in-app (never throws; deduped per report).
+  if (status === "resolved" || status === "rejected")
+    await notifyReportClosed(report);
 
   await auditFromRequest(req, {
     action: `report.${status}`,

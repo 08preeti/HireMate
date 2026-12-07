@@ -56,14 +56,20 @@ if (!adminJwtSecret) {
   adminEnabled = false;
 }
 
-const requestedSameSite = (process.env.ADMIN_COOKIE_SAMESITE || "").toLowerCase();
+const requestedSameSite = (
+  process.env.ADMIN_COOKIE_SAMESITE || ""
+).toLowerCase();
 const adminSameSite = ["strict", "lax", "none"].includes(requestedSameSite)
   ? requestedSameSite
   : isProduction
     ? "none" // frontend and API are normally on different sites in production
     : "lax";
 
-const intFromEnv = (name, fallback, { min = 1, max = Number.MAX_SAFE_INTEGER } = {}) => {
+const intFromEnv = (
+  name,
+  fallback,
+  { min = 1, max = Number.MAX_SAFE_INTEGER } = {},
+) => {
   const n = Number(process.env[name]);
   return Number.isFinite(n) && n >= min && n <= max ? Math.floor(n) : fallback;
 };
@@ -124,9 +130,16 @@ export const env = {
     jwtSecret: adminJwtSecret,
     jwtIssuer: process.env.ADMIN_JWT_ISSUER || "hiremate-admin",
     jwtAudience: process.env.ADMIN_JWT_AUDIENCE || "hiremate-admin-portal",
-    accessTtlSeconds: intFromEnv("ADMIN_ACCESS_TTL_SECONDS", 10 * 60, { min: 60, max: 3600 }),
-    refreshTtlSeconds: intFromEnv("ADMIN_REFRESH_TTL_SECONDS", 7 * 24 * 3600, { min: 300 }),
-    sessionMaxSeconds: intFromEnv("ADMIN_SESSION_MAX_SECONDS", 14 * 24 * 3600, { min: 300 }),
+    accessTtlSeconds: intFromEnv("ADMIN_ACCESS_TTL_SECONDS", 10 * 60, {
+      min: 60,
+      max: 3600,
+    }),
+    refreshTtlSeconds: intFromEnv("ADMIN_REFRESH_TTL_SECONDS", 7 * 24 * 3600, {
+      min: 300,
+    }),
+    sessionMaxSeconds: intFromEnv("ADMIN_SESSION_MAX_SECONDS", 14 * 24 * 3600, {
+      min: 300,
+    }),
     mfaChallengeTtlSeconds: 5 * 60,
     mfaIssuer: process.env.ADMIN_MFA_ISSUER || "HireMate Admin",
     // Encrypts TOTP secrets at rest. Falls back to a key derived from ADMIN_JWT_SECRET.
@@ -134,8 +147,14 @@ export const env = {
     bcryptCost: intFromEnv("ADMIN_BCRYPT_COST", 12, { min: 4, max: 15 }),
     maxFailedLogins: 5,
     lockoutMinutes: 15,
-    loginRateLimitMax: intFromEnv("ADMIN_LOGIN_RATE_LIMIT_MAX", isProduction ? 10 : 100),
-    mfaRateLimitMax: intFromEnv("ADMIN_MFA_RATE_LIMIT_MAX", isProduction ? 10 : 100),
+    loginRateLimitMax: intFromEnv(
+      "ADMIN_LOGIN_RATE_LIMIT_MAX",
+      isProduction ? 10 : 100,
+    ),
+    mfaRateLimitMax: intFromEnv(
+      "ADMIN_MFA_RATE_LIMIT_MAX",
+      isProduction ? 10 : 100,
+    ),
     cookies: {
       access: "hm_admin_at",
       refresh: "hm_admin_rt",
@@ -143,6 +162,20 @@ export const env = {
       secure: isProduction || adminSameSite === "none",
       domain: process.env.ADMIN_COOKIE_DOMAIN || undefined,
     },
+  },
+  scheduler: {
+    // Background jobs (scheduled announcements, telemetry retention). Never runs in tests.
+    enabled: process.env.SCHEDULER_ENABLED !== "false",
+    announcementIntervalMs: intFromEnv(
+      "SCHEDULER_ANNOUNCEMENT_INTERVAL_MS",
+      60_000,
+      { min: 1000 },
+    ),
+    cleanupIntervalMs: intFromEnv(
+      "SCHEDULER_CLEANUP_INTERVAL_MS",
+      6 * 3600_000,
+      { min: 60_000 },
+    ),
   },
   twilio: {
     accountSid: process.env.TWILIO_ACCOUNT_SID,

@@ -525,6 +525,46 @@ export async function notifyReviewReceived(application, by) {
   );
 }
 
+const REPORT_CLOSED_EVENTS = {
+  resolved: {
+    type: "report_resolved",
+    title: "Your report was resolved",
+    verb: "reviewed and action was taken",
+  },
+  rejected: {
+    type: "report_dismissed",
+    title: "Your report was reviewed",
+    verb: "reviewed and closed without further action",
+  },
+};
+
+// Tells the reporter, and only the reporter, that their report was closed.
+// Deliberately generic: no admin notes, resolution text or admin names, and the
+// reported person is never notified.
+export async function notifyReportClosed(report) {
+  try {
+    const event = REPORT_CLOSED_EVENTS[report?.status];
+    if (!event || !report.reporterId) return { created: 0, existing: 0 };
+    const about = report.subjectLabel ? ` about ${report.subjectLabel}` : "";
+    return await createMany(
+      [
+        {
+          recipient: report.reporterId,
+          role: report.reporterType,
+          type: event.type,
+          title: event.title,
+          message: `Your report ${report.reference}${about} was ${event.verb}. Thank you for helping keep HireMate safe.`,
+          dedupeKey: `${event.type}:${report._id}`,
+        },
+      ],
+      event.type,
+    );
+  } catch (err) {
+    console.error("[notifications] report closed FAILED:", err.message);
+    return { created: 0, existing: 0, error: err };
+  }
+}
+
 const STOP_COPY = {
   closed: {
     title: "Job closed",

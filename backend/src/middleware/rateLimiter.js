@@ -38,3 +38,15 @@ export const apiLimiter = rateLimit({
     message: "Too many requests. Please slow down and try again shortly.",
   },
 });
+
+// Reports: shared by every report endpoint so alternating routes cannot dodge it.
+// Counted per signed-in account, after authentication.
+export const REPORT_RATE_LIMIT = Object.freeze({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+});
+
+export const reportLimiter = perUserLimiter({
+  ...REPORT_RATE_LIMIT,
+  message: "You are sending reports too quickly. Please try again later.",
+});
