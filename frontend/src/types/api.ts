@@ -4,6 +4,11 @@ import type { Employer, Worker } from "./auth";
 export interface ApiErrorBody {
   message?: string;
   error?: string;
+  /** "ACCOUNT_SUSPENDED" on a 403 for a suspended Worker/Employer (see lib/suspension.ts). */
+  code?: string;
+  /** Admin's suspension reason; only present with code ACCOUNT_SUSPENDED. */
+  reason?: string;
+  role?: string;
   /** Set by job validation: the input the message is about, and every failing input. */
   field?: string;
   errors?: Record<string, string>;

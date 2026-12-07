@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AssistantProvider } from "@/context/AssistantContext";
 import { ToastProvider } from "@/components/ui/Toast";
+import SuspensionNotice from "@/components/ui/SuspensionNotice";
 import { API_URL } from "@/config/env";
 
 export default function Providers({ children }: { children: ReactNode }) {
@@ -50,7 +51,10 @@ export default function Providers({ children }: { children: ReactNode }) {
     <LanguageProvider>
       <AuthProvider>
         <AssistantProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            {children}
+            <SuspensionNotice />
+          </ToastProvider>
         </AssistantProvider>
       </AuthProvider>
     </LanguageProvider>
