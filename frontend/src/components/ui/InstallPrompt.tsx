@@ -86,7 +86,7 @@ export default function InstallPrompt() {
   const L = (en: string, hi: string, mr: string): string =>
     language === "hi" ? hi : language === "mr" ? mr : en;
 
-  if (!visible || installed || isStandalonePath(pathname)) return null;
+  if (!visible || installed || isStandalonePath(pathname) || pathname.startsWith("/admin")) return null;
 
   return (
     <div className="fixed bottom-20 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-[420px] bg-white rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,.18)] py-4 px-[18px] flex items-center gap-3.5 z-[9999] border-[1.5px] border-brand animate-slide-up">

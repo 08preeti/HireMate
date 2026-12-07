@@ -1,0 +1,417 @@
+export type PortalPermission =
+  | "dashboard.view"
+  | "admins.manage"
+  | "users.view"
+  | "users.manage"
+  | "jobs.view"
+  | "jobs.manage"
+  | "applications.view"
+  | "work.view"
+  | "reports.manage"
+  | "announcements.manage"
+  | "analytics.view"
+  | "jarvis.view"
+  | "settings.manage"
+  | "audit.view";
+
+export interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  pages: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
+}
+
+export interface Paginated<T> {
+  success: true;
+  data: T[];
+  pagination: Pagination;
+}
+
+export interface ApiEnvelope<T> {
+  success: true;
+  data: T;
+  message?: string;
+}
+
+export type PortalWorkerStatus = "active" | "suspended";
+export type PortalEmployerStatus = "active" | "suspended";
+export type PortalModerationStatus = "pending" | "approved" | "rejected" | "suspended";
+export type PortalJobLifecycle = "open" | "closed" | "filled";
+export type PortalApplicationStatus = "pending" | "shortlisted" | "hired" | "rejected" | "withdrawn";
+export type PortalWorkStatus = "not_started" | "active" | "completed" | "cancelled";
+export type PortalReportStatus = "open" | "under_review" | "resolved" | "rejected";
+export type PortalReportPriority = "low" | "medium" | "high" | "critical";
+export type PortalAnnouncementStatus = "draft" | "scheduled" | "published" | "archived";
+export type PortalAudience = "workers" | "employers" | "all";
+
+export interface PortalApplicationSummary {
+  id: string;
+  status: PortalApplicationStatus;
+  originalStatus: string;
+  workStatus: PortalWorkStatus;
+  appliedAt: string | null;
+  workStartedAt?: string | null;
+  workCompletedAt?: string | null;
+  workCancelledAt?: string | null;
+  worker: PortalWorkerSummary | null;
+  employer: PortalEmployerSummary | null;
+  job: PortalJobSummary | null;
+  timeline: { label: string; detail?: string; at?: string; actor: string }[];
+  coverNote: string;
+  workNotes: string;
+  workerRating: number | null;
+  workerReview: string;
+  employerRating: number | null;
+  employerReview: string;
+}
+
+export interface PortalWorkerSummary {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  city: string;
+  state: string;
+  skills: string[];
+  experienceYears: number;
+  availability: "available" | "unavailable";
+  bio: string;
+  status: PortalWorkerStatus;
+  rating: number;
+  reviewCount: number;
+  completedJobs: number;
+  registeredAt: string;
+  suspensionReason: string;
+  suspendedAt: string | null;
+}
+
+export interface PortalEmployerSummary {
+  id: string;
+  companyName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  industry: string;
+  city: string;
+  state: string;
+  website: string;
+  companySize: string;
+  about: string;
+  status: PortalEmployerStatus;
+  rating: number;
+  reviewCount: number;
+  verified: boolean;
+  registeredAt: string;
+  suspensionReason: string;
+  suspendedAt: string | null;
+}
+
+export interface PortalJobSummary {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  location: string;
+  salaryMin: number;
+  salaryMax: number;
+  salaryPeriod: string;
+  jobType: string;
+  skills?: string[];
+  vacancies: number;
+  lifecycleStatus: PortalJobLifecycle;
+  moderationStatus: PortalModerationStatus;
+  moderationReason?: string;
+  moderatedAt?: string | null;
+  moderatedBy?: { name: string; email: string };
+  postedAt: string;
+  expiresAt: string | null;
+  applicationCount: number;
+  employer: PortalEmployerSummary | null;
+}
+
+export interface PortalWorkerDetail extends PortalWorkerSummary {
+  applications?: PortalApplicationSummary[];
+  workHistory?: PortalWorkRecord[];
+  stats?: {
+    totalApplications: number;
+    activeWork: number;
+    completedWork: number;
+    byStatus: Record<string, number>;
+  };
+  applicationStats?: Record<string, number>;
+  jobCount?: number;
+}
+
+export interface PortalEmployerDetail extends PortalEmployerSummary {
+  jobs?: PortalJobSummary[];
+  applications?: PortalApplicationSummary[];
+  completedWork?: number;
+  jobStats?: Record<string, number>;
+  stats?: {
+    totalJobs: number;
+    activeJobs: number;
+    totalApplications: number;
+    completedWork: number;
+    byStatus: Record<string, number>;
+  };
+}
+
+export interface PortalJobDetail extends PortalJobSummary {
+  applications?: PortalApplicationSummary[];
+  stats?: {
+    totalApplications: number;
+    pending: number;
+    hired: number;
+    rejected: number;
+    withdrawn: number;
+  };
+}
+
+export interface PortalWorkRecord {
+  id: string;
+  workStatus: Exclude<PortalWorkStatus, "not_started">;
+  workStartedAt?: string | null;
+  workCompletedAt?: string | null;
+  workCancelledAt?: string | null;
+  appliedAt?: string | null;
+  worker: Partial<PortalWorkerSummary> | null;
+  employer: Partial<PortalEmployerSummary> | null;
+  job: Partial<PortalJobSummary> | null;
+  timeline?: { label: string; detail?: string; at?: string; actor: string }[];
+  workNotes?: string;
+  workerRating?: number | null;
+  workerReview?: string;
+  readOnly?: true;
+}
+
+export interface PortalReport {
+  id: string;
+  reference: string;
+  category: string;
+  reporterType: "worker" | "employer";
+  reporterName: string;
+  reporterEmail: string;
+  subjectType: "worker" | "employer" | "job" | "application";
+  subjectId: string;
+  subjectLabel: string;
+  description: string;
+  attachments: { name: string; url: string }[];
+  status: PortalReportStatus;
+  priority: PortalReportPriority;
+  assignedTo?: { name: string; email: string };
+  assignedToName: string;
+  resolution: string;
+  notes: { note: string; authorName: string; createdAt: string }[];
+  timeline: { action: string; detail?: string; actor: string; at: string }[];
+  submittedAt: string;
+  resolvedAt: string | null;
+  noteCount: number;
+}
+
+export interface PortalAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  audience: PortalAudience;
+  status: PortalAnnouncementStatus;
+  priority: "normal" | "important" | "urgent";
+  scheduledAt: string | null;
+  publishedAt: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  createdBy?: { name: string; email: string };
+  delivery: {
+    status: "not_sent" | "sent" | "failed";
+    message?: string;
+    attemptedAt?: string;
+  };
+}
+
+export interface PortalAuditLog {
+  id: string;
+  adminId?: string;
+  actorName: string;
+  actorEmail: string;
+  action: string;
+  module: string;
+  targetType: string;
+  targetId: string;
+  targetLabel: string;
+  details?: Record<string, unknown>;
+  ip: string;
+  userAgent: string;
+  occurredAt: string;
+}
+
+export interface PortalSettings {
+  id: string;
+  platform: {
+    name: string;
+    supportEmail: string;
+    timezone: string;
+    maintenanceMode: boolean;
+    maintenanceMessage: string;
+  };
+  jobCategories: { name: string; slug: string; active: boolean }[];
+  languages: string[];
+  notifications: {
+    emailEnabled: boolean;
+    smsEnabled: boolean;
+    announcementDigest: boolean;
+    moderationAlerts: boolean;
+  };
+  moderation: {
+    autoApproveJobs: boolean;
+    requireReasonForSuspension: boolean;
+    requireApprovalForNewEmployers: boolean;
+    defaultReportPriority: PortalReportPriority;
+  };
+  jarvis: {
+    enabled: boolean;
+    voiceEnabled: boolean;
+    languages: string[];
+    analyticsRetentionDays: number;
+    allowConversationReview: boolean;
+  };
+  security: {
+    sessionHours: number;
+    enforceMfaForAdmins: boolean;
+    passwordMinLength: number;
+    maxLoginAttemptsPer15Minutes: number;
+  };
+  updatedAt: string;
+}
+
+export interface PortalAdmin {
+  id: string;
+  name: string;
+  email: string;
+  role: "super_admin" | "staff_admin";
+  accountType: "super_admin" | "staff_admin";
+  permissions: string[];
+  status: "active" | "deactivated";
+  rawStatus: string;
+  mfaEnabled: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  activeSessions: number;
+}
+
+export interface PortalAccount {
+  id: string;
+  name: string;
+  email: string;
+  accountType: "super_admin" | "staff_admin";
+  status: string;
+  permissions: string[];
+  mfaEnabled: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface TrendPoint {
+  date: string;
+  value: number;
+}
+
+export interface PortalDashboard {
+  rangeDays: number;
+  generatedAt: string;
+  stats: {
+    totalWorkers: number;
+    totalEmployers: number;
+    totalJobs: number;
+    activeJobs: number;
+    pendingJobs: number;
+    totalApplications: number;
+    pendingApplications: number;
+    activeWork: number;
+    completedWork: number;
+    suspendedAccounts: number;
+    suspendedWorkers: number;
+    suspendedEmployers: number;
+  };
+  trends: {
+    workers: TrendPoint[];
+    employers: TrendPoint[];
+    jobs: TrendPoint[];
+    applications: TrendPoint[];
+  };
+  growth: { date: string; workers: number; employers: number; jobs: number }[];
+  categories: { name: string; value: number }[];
+  workBreakdown: { name: string; value: number }[];
+  topLocations: { name: string; value: number }[];
+  recent: {
+    workers: PortalWorkerSummary[];
+    employers: PortalEmployerSummary[];
+    jobs: PortalJobSummary[];
+    applications: PortalApplicationSummary[];
+    activities: PortalAuditLog[];
+  };
+  demoData: false;
+}
+
+export interface PortalAnalytics {
+  range: { from: string; to: string; days: number };
+  series: {
+    workers: TrendPoint[];
+    employers: TrendPoint[];
+    jobs: TrendPoint[];
+    applications: TrendPoint[];
+    growth: { date: string; workers: number; employers: number; jobs: number }[];
+  };
+  categories: { name: string; value: number }[];
+  locations: { name: string; value: number }[];
+  applicationFunnel: { name: string; value: number }[];
+  workStatuses: { name: string; value: number }[];
+  conversion: {
+    totalApplications: number;
+    hired: number;
+    hiredRate: number;
+    workStarted: number;
+    completed: number;
+    completionRate: number;
+  };
+  revenue: { available: false; message: string };
+  demoData: false;
+}
+
+export interface PortalJarvis {
+  rangeDays: number;
+  privacy: { aggregateOnly: boolean; conversationContentExposed: boolean; note: string };
+  summary: {
+    totalInteractions: number;
+    failedRequests: number;
+    successRate: number;
+    avgResponseMs: number;
+    minResponseMs: number;
+    maxResponseMs: number;
+  };
+  daily: { date: string; interactions: number }[];
+  languages: { name: string; value: number }[];
+  userTypes: { name: string; value: number }[];
+  inputModes: { name: string; value: number }[];
+  intents: { name: string; value: number; successRate: number }[];
+  recentFailures: {
+    intent: string;
+    language: string;
+    userType: string;
+    inputMode: string;
+    errorCode?: string;
+    occurredAt: string;
+    responseTimeMs: number;
+  }[];
+  historical?: { conversations: number; assistantMessages: number };
+  telemetryCoverage?: { eventsRecorded: number; note: string };
+  demoData: false;
+}
+
+export interface PortalAuditOptions {
+  modules: string[];
+  actions: string[];
+  admins: { id: string; name: string; email: string }[];
+}

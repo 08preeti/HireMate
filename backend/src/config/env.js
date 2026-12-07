@@ -36,6 +36,38 @@ if (isProduction && process.env.JWT_SECRET.length < 32) {
   );
 }
 
+// ── Super Admin portal (Phase 1) ─────────────────────────────────────────────
+// Admin tokens use their OWN secret, issuer and audience so a Worker/Employer
+// token can never be accepted as an Admin token (and vice versa).
+const adminJwtSecret = process.env.ADMIN_JWT_SECRET || "";
+let adminEnabled = adminJwtSecret.length >= 32;
+if (!adminJwtSecret) {
+  console.warn(
+    "⚠️ ADMIN_JWT_SECRET is not set — the Super Admin portal API is disabled.",
+  );
+} else if (!adminEnabled) {
+  console.error(
+    "❌ ADMIN_JWT_SECRET must be at least 32 characters — the Super Admin portal API is disabled.",
+  );
+} else if (adminJwtSecret === process.env.JWT_SECRET) {
+  console.error(
+    "❌ ADMIN_JWT_SECRET must differ from JWT_SECRET — the Super Admin portal API is disabled.",
+  );
+  adminEnabled = false;
+}
+
+const requestedSameSite = (process.env.ADMIN_COOKIE_SAMESITE || "").toLowerCase();
+const adminSameSite = ["strict", "lax", "none"].includes(requestedSameSite)
+  ? requestedSameSite
+  : isProduction
+    ? "none" // frontend and API are normally on different sites in production
+    : "lax";
+
+const intFromEnv = (name, fallback, { min = 1, max = Number.MAX_SAFE_INTEGER } = {}) => {
+  const n = Number(process.env[name]);
+  return Number.isFinite(n) && n >= min && n <= max ? Math.floor(n) : fallback;
+};
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || "development",
   isProduction,
@@ -86,6 +118,31 @@ export const env = {
     maxOutputTokens: Number(process.env.AI_MAX_OUTPUT_TOKENS) || 700,
     geminiApiKey: process.env.GEMINI_API_KEY || "",
     openaiApiKey: process.env.OPENAI_API_KEY || "",
+  },
+  admin: {
+    enabled: adminEnabled,
+    jwtSecret: adminJwtSecret,
+    jwtIssuer: process.env.ADMIN_JWT_ISSUER || "hiremate-admin",
+    jwtAudience: process.env.ADMIN_JWT_AUDIENCE || "hiremate-admin-portal",
+    accessTtlSeconds: intFromEnv("ADMIN_ACCESS_TTL_SECONDS", 10 * 60, { min: 60, max: 3600 }),
+    refreshTtlSeconds: intFromEnv("ADMIN_REFRESH_TTL_SECONDS", 7 * 24 * 3600, { min: 300 }),
+    sessionMaxSeconds: intFromEnv("ADMIN_SESSION_MAX_SECONDS", 14 * 24 * 3600, { min: 300 }),
+    mfaChallengeTtlSeconds: 5 * 60,
+    mfaIssuer: process.env.ADMIN_MFA_ISSUER || "HireMate Admin",
+    // Encrypts TOTP secrets at rest. Falls back to a key derived from ADMIN_JWT_SECRET.
+    mfaEncryptionKey: process.env.ADMIN_MFA_ENCRYPTION_KEY || "",
+    bcryptCost: intFromEnv("ADMIN_BCRYPT_COST", 12, { min: 4, max: 15 }),
+    maxFailedLogins: 5,
+    lockoutMinutes: 15,
+    loginRateLimitMax: intFromEnv("ADMIN_LOGIN_RATE_LIMIT_MAX", isProduction ? 10 : 100),
+    mfaRateLimitMax: intFromEnv("ADMIN_MFA_RATE_LIMIT_MAX", isProduction ? 10 : 100),
+    cookies: {
+      access: "hm_admin_at",
+      refresh: "hm_admin_rt",
+      sameSite: adminSameSite,
+      secure: isProduction || adminSameSite === "none",
+      domain: process.env.ADMIN_COOKIE_DOMAIN || undefined,
+    },
   },
   twilio: {
     accountSid: process.env.TWILIO_ACCOUNT_SID,
