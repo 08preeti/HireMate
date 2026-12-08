@@ -5,6 +5,7 @@ import Worker from "../models/Worker.js";
 import Employer from "../models/Employer.js";
 import { HttpError } from "../utils/httpError.js";
 import {
+  cleanText,
   escapeRegex,
   paginated,
   parsePagination,
@@ -37,7 +38,12 @@ export function buildJobFilter(rawQuery = {}) {
   const location = cleanText(rawQuery.location, 100);
   if (location) {
     const rx = new RegExp(`^${escapeRegex(location)}$`, "i");
-    filter.$or = [{ "location.en": rx }, { "location.hi": rx }, { "location.mr": rx }, { city: rx }];
+    filter.$or = [
+      { "location.en": rx },
+      { "location.hi": rx },
+      { "location.mr": rx },
+      { city: rx },
+    ];
   }
   if (rawQuery.employer && mongoose.isValidObjectId(rawQuery.employer))
     filter.employer = rawQuery.employer;
@@ -45,13 +51,21 @@ export function buildJobFilter(rawQuery = {}) {
   // were implicitly approved — so "approved" must include missing values.
   if (rawQuery.moderationStatus === "approved")
     filter.moderationStatus = { $nin: ["pending", "rejected", "suspended"] };
-  else if (["pending", "rejected", "suspended"].includes(rawQuery.moderationStatus))
+  else if (
+    ["pending", "rejected", "suspended"].includes(rawQuery.moderationStatus)
+  )
     filter.moderationStatus = rawQuery.moderationStatus;
   if (rawQuery.lifecycleStatus && LIFECYCLE_DB[rawQuery.lifecycleStatus]) {
     filter.status = { $in: LIFECYCLE_DB[rawQuery.lifecycleStatus] };
   }
-  const salaryMin = toInt(rawQuery.salaryMin, null, { min: 0, max: 10_000_000 });
-  const salaryMax = toInt(rawQuery.salaryMax, null, { min: 0, max: 10_000_000 });
+  const salaryMin = toInt(rawQuery.salaryMin, null, {
+    min: 0,
+    max: 10_000_000,
+  });
+  const salaryMax = toInt(rawQuery.salaryMax, null, {
+    min: 0,
+    max: 10_000_000,
+  });
   if (salaryMin !== null || salaryMax !== null) {
     filter.salary = {
       ...(salaryMin !== null ? { $gte: salaryMin } : {}),
@@ -93,9 +107,18 @@ export async function listJobs(rawQuery = {}) {
     Job.countDocuments(filter),
   ]);
 
-  const employerIds = [...new Set(rows.map((job) => job.employer).filter(Boolean).map(String))];
+  const employerIds = [
+    ...new Set(
+      rows
+        .map((job) => job.employer)
+        .filter(Boolean)
+        .map(String),
+    ),
+  ];
   const [employers, applicationCounts] = await Promise.all([
-    employerIds.length ? Employer.find({ _id: { $in: employerIds } }).lean() : [],
+    employerIds.length
+      ? Employer.find({ _id: { $in: employerIds } }).lean()
+      : [],
     rows.length
       ? Application.aggregate([
           { $match: { job: { $in: rows.map((job) => job._id) } } },
@@ -104,7 +127,9 @@ export async function listJobs(rawQuery = {}) {
       : [],
   ]);
   const employerById = mapById(employers);
-  const countById = new Map(applicationCounts.map((row) => [String(row._id), row.count]));
+  const countById = new Map(
+    applicationCounts.map((row) => [String(row._id), row.count]),
+  );
 
   return paginated(
     rows.map((job) =>
@@ -126,16 +151,33 @@ export async function getJobDetail(id) {
 
   const [employer, applications] = await Promise.all([
     job.employer ? Employer.findById(job.employer).lean() : null,
-    Application.find({ job: job._id }).sort({ createdAt: -1, _id: -1 }).limit(50).lean(),
+    Application.find({ job: job._id })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(50)
+      .lean(),
   ]);
-  const workerIds = [...new Set(applications.map((a) => a.worker).filter(Boolean).map(String))];
-  const workers = workerIds.length ? await Worker.find({ _id: { $in: workerIds } }).lean() : [];
+  const workerIds = [
+    ...new Set(
+      applications
+        .map((a) => a.worker)
+        .filter(Boolean)
+        .map(String),
+    ),
+  ];
+  const workers = workerIds.length
+    ? await Worker.find({ _id: { $in: workerIds } }).lean()
+    : [];
   const workerById = mapById(workers);
 
   return {
     ...jobSummary(job, { employer, applicationCount: applications.length }),
     skills: Array.isArray(job.skills) ? job.skills : [],
-    description: job.description?.en || job.description?.hi || job.description?.mr || job.summary || "",
+    description:
+      job.description?.en ||
+      job.description?.hi ||
+      job.description?.mr ||
+      job.summary ||
+      "",
     applications: applications.map((application) =>
       applicationSummary(application, {
         job,
@@ -171,7 +213,8 @@ export async function moderateJob(req) {
     module: "jobs",
     targetType: "job",
     targetId: job._id,
-    targetLabel: job.jobTitle?.en || job.jobTitle?.hi || job.jobTitle?.mr || "Job",
+    targetLabel:
+      job.jobTitle?.en || job.jobTitle?.hi || job.jobTitle?.mr || "Job",
     details: {
       previousModerationStatus: previous,
       moderationStatus: next,

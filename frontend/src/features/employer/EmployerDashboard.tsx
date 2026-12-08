@@ -54,7 +54,7 @@ import type {
   EmployerAccount,
   LiveApplication,
 } from "@/types";
-import EmployerStatusBanner from "@/components/employer/EmployerStatusBanner";
+import EmployerStatusBanner from "./EmployerStatusBanner";
 import { STATUS_LABEL, STATUS_TONE, jobStatusOf } from "./jobs/jobHelpers";
 
 fixLeafletIcons();
