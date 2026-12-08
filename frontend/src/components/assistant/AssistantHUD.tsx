@@ -96,7 +96,7 @@ export function AssistantHUD() {
     <div
       role="region"
       aria-label="HireMate JARVIS Voice Assistant"
-      className="fixed top-14 right-3 sm:right-6 z-[1000] w-[400px] max-w-[calc(100vw-24px)] flex flex-col rounded-3xl bg-slate-950/95 border border-cyan-500/35 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_35px_rgba(0,240,255,0.2)] backdrop-blur-2xl text-slate-100 overflow-hidden font-sans transition-all duration-300 animate-fade-in"
+      className="fixed bottom-36 right-3 sm:right-6 lg:bottom-24 z-[1000] w-[400px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-10rem)] flex flex-col rounded-3xl bg-slate-950/95 border border-cyan-500/35 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_35px_rgba(0,240,255,0.2)] backdrop-blur-2xl text-slate-100 overflow-hidden font-sans transition-all duration-300 animate-fade-in"
     >
       {/* ── Top Futuristic HUD Bar ── */}
       <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-slate-900 via-slate-950 to-slate-900 border-b border-cyan-500/20 select-none">

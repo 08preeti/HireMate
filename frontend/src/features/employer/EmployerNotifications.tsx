@@ -128,28 +128,28 @@ export default function EmployerNotifications() {
 
   return (
     <EmployerShell>
-      <div className="max-w-[820px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5 font-plain">
+      <div className="max-w-[820px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
         <div>
-          <h1 className="m-0 text-[26px] sm:text-[28px] font-extrabold text-[#0F1F4B]">
+          <h1 className="m-0 text-[20px] sm:text-[22px] font-semibold text-slate-900 tracking-tight">
             {tr("nt_title")}
           </h1>
-          <p className="m-0 mt-1.5 text-[14.5px] text-slate-500">
+          <p className="m-0 mt-1 text-[13.5px] text-slate-500">
             {tr("nt_sub")}
           </p>
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <div className="flex gap-1 rounded-lg bg-slate-200/60 p-0.5">
+          <div className="flex gap-1 rounded-lg border border-slate-200 bg-slate-100/70 p-0.5">
             {tabs.map((t) => (
               <button
                 key={t.key}
                 type="button"
                 onClick={() => changeFilter(t.key)}
-                className={`cursor-pointer rounded-md px-4 py-1.5 text-[13.5px] font-semibold ${filter === t.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+                className={`cursor-pointer rounded-md px-3.5 py-1.5 text-[13px] font-medium transition-colors ${filter === t.key ? "bg-white text-slate-900 shadow-sm font-semibold" : "text-slate-500 hover:text-slate-800"}`}
               >
                 {t.label}
                 {t.key === "unread" && unread > 0 && (
-                  <span className="ml-1.5 text-blue-600">{unread}</span>
+                  <span className="ml-1.5 text-brand font-semibold">{unread}</span>
                 )}
               </button>
             ))}
@@ -158,7 +158,7 @@ export default function EmployerNotifications() {
             type="button"
             onClick={markAll}
             disabled={unread === 0}
-            className="flex cursor-pointer items-center gap-1.5 text-[13px] font-semibold text-blue-600 hover:text-blue-700 disabled:cursor-default disabled:text-slate-300"
+            className="flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-brand hover:text-brand-dark disabled:cursor-default disabled:text-slate-300 transition-colors"
           >
             <FiCheck /> {tr("nt_markAll")}
           </button>
@@ -236,7 +236,7 @@ export default function EmployerNotifications() {
                 type="button"
                 onClick={() => void load(filter, page + 1)}
                 disabled={loading}
-                className="h-10 px-5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-[13.5px] font-semibold text-slate-700 cursor-pointer"
+                className="h-9 px-4 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-60 text-[13px] font-medium text-slate-700 cursor-pointer transition-colors"
               >
                 {tr("nt_loadMore")}
               </button>

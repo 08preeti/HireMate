@@ -36,17 +36,17 @@ const STATUS_KEY: Record<string, EmployerKey> = {
 };
 
 const STATUS_TONE: Record<string, string> = {
-  confirmed: "bg-emerald-50 text-emerald-700",
-  on_the_way: "bg-amber-50 text-amber-700",
-  arrived: "bg-violet-50 text-violet-700",
-  completed: "bg-emerald-50 text-emerald-700",
-  cancelled: "bg-rose-50 text-rose-700",
-  withdrawn: "bg-slate-100 text-slate-600",
+  confirmed: "bg-emerald-50 text-emerald-700 border border-emerald-200/70",
+  on_the_way: "bg-amber-50 text-amber-700 border border-amber-200/70",
+  arrived: "bg-brand-light text-brand border border-brand/20",
+  completed: "bg-emerald-50 text-emerald-700 border border-emerald-200/70",
+  cancelled: "bg-rose-50 text-rose-700 border border-rose-200/70",
+  withdrawn: "bg-slate-100 text-slate-600 border border-slate-200",
 };
 
 const BTN =
-  "h-10 px-4 rounded-lg text-[13.5px] font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center no-underline";
-const BTN_LIGHT = `${BTN} border border-slate-300 bg-white text-slate-700 hover:bg-slate-50`;
+  "h-9 px-3.5 rounded-lg text-[13px] font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center no-underline transition-colors";
+const BTN_LIGHT = `${BTN} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
 
 interface Props {
   app: Application;
@@ -76,8 +76,8 @@ export default function EmployerWorkCard({
     ? "aw_requested"
     : (STATUS_KEY[app.status ?? ""] ?? "badge_confirmed");
   const tone = pending
-    ? "bg-violet-50 text-violet-700"
-    : (STATUS_TONE[app.status ?? ""] ?? "bg-slate-100 text-slate-600");
+    ? "bg-amber-50 text-amber-700 border border-amber-200/70"
+    : (STATUS_TONE[app.status ?? ""] ?? "bg-slate-100 text-slate-600 border border-slate-200");
   const doneAt = completedAtOf(app);
 
   return (
@@ -89,16 +89,16 @@ export default function EmployerWorkCard({
         <WorkerAvatar name={name} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="m-0 break-words text-[17px] font-bold text-slate-900">
+            <h3 className="m-0 break-words text-[15.5px] font-semibold text-slate-900">
               {name}
             </h3>
             <span
-              className={`rounded-md px-2 py-0.5 text-[12px] font-semibold ${tone}`}
+              className={`rounded-md px-2 py-0.5 text-[11.5px] font-medium ${tone}`}
             >
               {tr(statusKey)}
             </span>
           </div>
-          <p className="m-0 mt-0.5 break-words text-[14px] font-medium text-slate-700">
+          <p className="m-0 mt-0.5 break-words text-[13.5px] text-slate-600">
             {loc(app.job?.jobTitle) || tr("untitled")}
           </p>
           {skills.length > 0 && (
@@ -192,7 +192,7 @@ export default function EmployerWorkCard({
             type="button"
             disabled={work.busy}
             onClick={() => work.askRate(app)}
-            className={`${BTN} bg-blue-600 text-white hover:bg-blue-700`}
+            className={`${BTN} bg-brand text-white hover:bg-brand-dark`}
           >
             {tr("aw_rateWorker")}
           </button>
@@ -220,7 +220,7 @@ export default function EmployerWorkCard({
           <button
             type="button"
             onClick={() => onTrack(app)}
-            className={`${BTN} bg-blue-600 text-white hover:bg-blue-700`}
+            className={`${BTN} bg-brand text-white hover:bg-brand-dark`}
           >
             <FiNavigation className="mr-1.5" /> {tr("lt_track")}
           </button>

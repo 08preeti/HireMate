@@ -213,8 +213,8 @@ export default function JobDetails() {
         setShowReport(false);
         setReportDone(false);
       }, 2000);
-    } catch {
-      alert("Could not submit report");
+    } catch (err) {
+      alert(err instanceof ApiError ? err.message : "Could not submit report");
     }
     setReporting(false);
   };

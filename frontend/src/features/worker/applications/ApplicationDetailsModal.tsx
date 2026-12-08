@@ -71,7 +71,7 @@ export default function ApplicationDetailsModal({
         aria-modal="true"
         aria-labelledby="app-detail-title"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-[520px] overflow-y-auto rounded-t-2xl bg-white p-6 shadow-[0_20px_50px_rgba(11,27,61,0.3)] sm:rounded-2xl"
+        className="max-h-[90vh] w-full max-w-[520px] overflow-y-auto rounded-t-2xl bg-white p-6 shadow-[0_8px_30px_rgba(11,27,61,0.12)] sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

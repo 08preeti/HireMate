@@ -96,17 +96,17 @@ export default function EmployerWorkPage({
   } else if (records.length === 0) {
     body = (
       <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-        <p className="m-0 text-[16px] font-bold text-slate-800">
+        <p className="m-0 text-[15px] font-semibold text-slate-900">
           {tr(mode === "active" ? "aw_empty" : "aw_doneEmpty")}
         </p>
-        <p className="m-0 text-[14px] text-slate-500">
+        <p className="m-0 text-[13.5px] text-slate-500">
           {tr(mode === "active" ? "aw_emptySub" : "aw_doneEmptySub")}
         </p>
         <Link
           href="/applications"
-          className="mt-2 text-[14px] font-semibold text-blue-600 no-underline hover:text-blue-700"
+          className="mt-2 text-[13px] font-medium text-brand no-underline hover:text-brand-dark"
         >
-          {tr("nav_applications")}
+          {tr("nav_applications")} →
         </Link>
       </div>
     );
@@ -134,12 +134,12 @@ export default function EmployerWorkPage({
 
   return (
     <EmployerShell>
-      <div className="mx-auto flex max-w-[1180px] flex-col gap-5 px-4 py-6 font-plain sm:px-6">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-4 py-6 sm:px-6">
         <div>
-          <h1 className="m-0 text-[26px] font-extrabold text-[#0F1F4B] sm:text-[28px]">
+          <h1 className="m-0 text-[20px] font-semibold text-slate-900 tracking-tight sm:text-[22px]">
             {tr(mode === "active" ? "aw_title" : "aw_doneTitle")}
           </h1>
-          <p className="m-0 mt-1.5 max-w-[620px] text-[14.5px] text-slate-500">
+          <p className="m-0 mt-1 max-w-[620px] text-[13.5px] text-slate-500">
             {tr(mode === "active" ? "aw_sub" : "aw_doneSub")}
           </p>
         </div>
@@ -147,7 +147,7 @@ export default function EmployerWorkPage({
         {work.notice && (
           <div
             role={work.notice.type === "error" ? "alert" : "status"}
-            className={`flex items-start gap-2.5 rounded-lg border px-4 py-3 text-[14px] ${work.notice.type === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}
+            className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13.5px] ${work.notice.type === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}
           >
             {work.notice.type === "error" ? (
               <FiAlertCircle className="mt-0.5 shrink-0" />
@@ -175,7 +175,7 @@ export default function EmployerWorkPage({
                 role="tab"
                 aria-selected={filter === f.key}
                 onClick={() => setFilter(f.key)}
-                className={`h-10 cursor-pointer whitespace-nowrap rounded-lg px-4 text-[13.5px] font-semibold ${filter === f.key ? "bg-blue-600 text-white" : "border border-slate-300 bg-white text-slate-600 hover:bg-slate-50"}`}
+                className={`h-9 cursor-pointer whitespace-nowrap rounded-lg px-3.5 text-[13px] font-medium transition-colors ${filter === f.key ? "bg-brand text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"}`}
               >
                 {tr(f.label)}
               </button>

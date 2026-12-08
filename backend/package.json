@@ -10,7 +10,9 @@
     "seed": "node seed.js",
     "photos": "node scripts/setJobPhotos.js",
     "test": "node --test tests/*.test.js",
-    "check": "node --check server.js && find src -name '*.js' -exec node --check {} \\;"
+    "check": "node scripts/check.js",
+    "admin:create": "node scripts/createSuperAdmin.js",
+    "admin:unlock": "node scripts/unlockAdmin.js"
   },
   "keywords": [],
   "author": "",

@@ -8,12 +8,12 @@ interface WorkerAvatarProps {
 export default function WorkerAvatar({ name, size = "sm" }: WorkerAvatarProps) {
   const cls =
     size === "lg"
-      ? "w-[72px] h-[72px] rounded-2xl text-[24px] bg-slate-900 text-white"
-      : "w-12 h-12 rounded-xl text-[16px] bg-slate-100 text-slate-700";
+      ? "w-14 h-14 rounded-xl text-[18px] bg-brand-light text-brand border border-brand/20"
+      : "w-11 h-11 rounded-lg text-[14px] bg-slate-100 text-slate-700 border border-slate-200/70";
   return (
     <span
       aria-hidden
-      className={`${cls} shrink-0 font-bold flex items-center justify-center`}
+      className={`${cls} shrink-0 font-semibold flex items-center justify-center`}
     >
       {initialsOf(name)}
     </span>

@@ -20,6 +20,7 @@ import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_HOME } from "@/config/routes";
 import { ApiError } from "@/services/api";
+import { isSuspendedError } from "@/lib/suspension";
 import { employerLogin } from "@/services/auth";
 import type { EmployerLoginForm } from "@/types";
 
@@ -138,6 +139,7 @@ export default function EmployerLogin() {
       login(session);
       router.push(ROLE_HOME.employer);
     } catch (err) {
+      if (isSuspendedError(err)) return; // the suspension dialog explains it
       if (err instanceof ApiError) toast(err.message || t.error, "error");
       else toast("Login Error — please try again", "error");
     } finally {

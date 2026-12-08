@@ -12,7 +12,20 @@ app.set("trust proxy", env.trustProxy);
 app.disable("x-powered-by");
 app.use(securityHeaders);
 
-app.use(cors({ origin: env.corsOrigins }));
+// Public API: unchanged behaviour (no credentials).
+const publicCors = cors({ origin: env.corsOrigins });
+// Admin API: cookie-based sessions need credentialed CORS, restricted to the allowed frontend origins.
+const adminCors = cors({
+  origin: env.corsOrigins,
+  credentials: true,
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "X-CSRF-Token", "X-Requested-With"],
+  maxAge: 600,
+});
+const isAdminPath = (req) => /^\/api\/admin(\/|$)/.test(req.path);
+app.use((req, res, next) =>
+  isAdminPath(req) ? adminCors(req, res, next) : publicCors(req, res, next),
+);
 
 app.use("/api/jobs", express.json({ limit: "4mb" }));
 app.use(express.json({ limit: "100kb" }));

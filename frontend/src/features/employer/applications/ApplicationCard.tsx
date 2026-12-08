@@ -45,25 +45,25 @@ export default function ApplicationCard({
         <WorkerAvatar name={nameOf(a)} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="m-0 text-[16.5px] font-bold text-slate-900 truncate">
+            <h3 className="m-0 text-[15.5px] font-semibold text-slate-900 truncate">
               {nameOf(a)}
             </h3>
             <span
-              className={`shrink-0 rounded-md px-2 py-0.5 text-[12px] font-medium ${STAGE_TONE[stage]}`}
+              className={`shrink-0 rounded-md px-2 py-0.5 text-[11.5px] font-medium ${STAGE_TONE[stage]}`}
             >
               {tr(statusLabelKey(a, stage))}
             </span>
           </div>
-          <p className="m-0 text-[14px] text-slate-600 truncate">
+          <p className="m-0 text-[13px] text-slate-600 truncate">
             {loc(a.job?.jobTitle) || tr("untitled")}
           </p>
-          <p className="m-0 mt-0.5 text-[12.5px] text-slate-400">
+          <p className="m-0 mt-0.5 text-[12px] text-slate-400">
             {appliedLabel(a.createdAt, tr, locale)}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13.5px] text-slate-600">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[13px] text-slate-600">
         <span className="inline-flex items-center gap-1">
           <FiStar className="text-amber-400" />{" "}
           {rating ? rating.toFixed(1) : tr("isNew")}
@@ -72,14 +72,14 @@ export default function ApplicationCard({
             : ""}
         </span>
         {wage > 0 && (
-          <span className="font-bold text-slate-900">
+          <span className="font-semibold text-slate-900">
             {money(wage)} / {tr(unitKey(a.job))}
           </span>
         )}
         {skills.map((s) => (
           <span
             key={s}
-            className="rounded-md bg-slate-100 px-2 py-0.5 text-[12.5px] text-slate-600"
+            className="rounded-md bg-slate-100 px-2 py-0.5 text-[12px] text-slate-600"
           >
             {s}
           </span>
@@ -97,7 +97,7 @@ export default function ApplicationCard({
         <button
           type="button"
           onClick={onOpen}
-          className="h-10 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[13.5px] font-semibold cursor-pointer"
+          className="h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[13px] font-medium cursor-pointer transition-colors"
         >
           {tr("viewDetails")}
         </button>

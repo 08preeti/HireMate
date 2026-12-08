@@ -66,7 +66,7 @@ export default function WorkHistory() {
                 const done = isCompleted(a);
                 const finishedAt = completedAtOf(a);
                 return (
-                  <article key={a._id} className="rounded-2xl border border-[#e6ecf5] bg-white p-5 shadow-[0_2px_10px_rgba(20,50,110,0.05)] sm:p-6">
+                  <article key={a._id} className="rounded-2xl border border-[#e6ecf5] bg-white p-5 sm:p-6">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h3 className="m-0 text-[19px] font-semibold text-[#0b1b3d]">{jobTitleOf(a, language)}</h3>

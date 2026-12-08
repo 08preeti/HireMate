@@ -4,9 +4,19 @@ const workerSchema = new mongoose.Schema(
   {
     name: String,
     phone: String,
+    email: { type: String, default: "", trim: true, lowercase: true },
     skills: String,
     location: String,
+    city: { type: String, default: "" },
+    state: { type: String, default: "" },
     gender: { type: String, enum: ["male", "female", ""], default: "" },
+
+    // Admin moderation (backward-compatible: every existing worker is active).
+    status: { type: String, enum: ["active", "suspended"], default: "active", index: true },
+    suspensionReason: { type: String, default: "" },
+    suspendedAt: Date,
+    suspendedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    completedJobs: { type: Number, default: 0, min: 0 },
 
     rating: { type: Number, default: 0 },
     totalReviews: { type: Number, default: 0 },
