@@ -17,6 +17,14 @@ import {
 } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
 
+// What an administrator needs to see in the audit trail for a suspension change: nothing else about
+// the account (no contact details, no credentials) is copied into the log.
+const suspensionState = (employer) => ({
+  status: employer.status || "active",
+  suspensionReason: employer.suspensionReason || "",
+  suspendedAt: employer.suspendedAt ? new Date(employer.suspendedAt).toISOString() : null,
+});
+
 const SORTS = {
   newest: { createdAt: -1, _id: -1 },
   oldest: { createdAt: 1, _id: 1 },
@@ -147,6 +155,7 @@ export async function suspendEmployer(req) {
   if (reason.length < 5) throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
   if (req.body?.confirmation !== true) throw new HttpError(400, "Confirm this action before continuing.");
 
+  const before = suspensionState(employer);
   employer.status = "suspended";
   employer.suspensionReason = reason;
   employer.suspendedAt = new Date();
@@ -160,6 +169,8 @@ export async function suspendEmployer(req) {
     targetId: employer._id,
     targetLabel: employer.companyName,
     details: { reason },
+    before,
+    after: suspensionState(employer),
   });
 
   return { status: employer.status };
@@ -170,6 +181,7 @@ export async function reactivateEmployer(req) {
   if (!employer) throw new HttpError(404, "Employer not found");
   if (employer.status === "active") throw new HttpError(409, "This employer is already active.");
   const previousReason = employer.suspensionReason;
+  const before = suspensionState(employer);
 
   employer.status = "active";
   employer.suspensionReason = "";
@@ -184,6 +196,8 @@ export async function reactivateEmployer(req) {
     targetId: employer._id,
     targetLabel: employer.companyName,
     details: { reason: cleanText(req.body?.reason, 1000), previousSuspensionReason: previousReason },
+    before,
+    after: suspensionState(employer),
   });
 
   return { status: employer.status };

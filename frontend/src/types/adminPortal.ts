@@ -212,11 +212,8 @@ export interface PortalReport {
   reference: string;
   category: string;
   reporterType: "worker" | "employer";
-  /** Admin-only: the verified account that filed the report (empty on reports made before Part 3). */
-  reporterId: string;
   reporterName: string;
   reporterEmail: string;
-  reporterPhone: string;
   subjectType: "worker" | "employer" | "job" | "application";
   subjectId: string;
   subjectLabel: string;
@@ -264,11 +261,18 @@ export interface PortalAuditLog {
   targetType: string;
   targetId: string;
   targetLabel: string;
+  /** "action" = a change, "view" = a read of sensitive data, "export" = a download. Older rows are "action". */
+  type?: PortalAuditType;
   details?: Record<string, unknown>;
+  /** Changed fields only (secrets are never stored). */
+  before?: Record<string, unknown>;
+  after?: Record<string, unknown>;
   ip: string;
   userAgent: string;
   occurredAt: string;
 }
+
+export type PortalAuditType = "action" | "view" | "export";
 
 export interface PortalSettings {
   id: string;
@@ -444,6 +448,7 @@ export interface PortalJarvis {
 }
 
 export interface PortalAuditOptions {
+  types?: PortalAuditType[];
   modules: string[];
   actions: string[];
   admins: { id: string; name: string; email: string }[];

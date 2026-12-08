@@ -1,6 +1,6 @@
 import { sendError } from "../utils/httpError.js";
 import {
-  exportAnalyticsCsv,
+  buildAnalyticsExport,
   getAnalytics,
   getDashboardOverview,
 } from "../services/adminPortalDashboardService.js";
@@ -16,7 +16,11 @@ import {
   reactivateEmployer,
   suspendEmployer,
 } from "../services/adminPortalEmployerService.js";
-import { getJobDetail, listJobs, moderateJob } from "../services/adminPortalJobService.js";
+import {
+  getJobDetail,
+  listJobs,
+  moderateJob,
+} from "../services/adminPortalJobService.js";
 import {
   getApplicationDetail,
   getWorkDetail,
@@ -66,6 +70,8 @@ import {
   updateAccount,
 } from "../services/adminPortalAccountService.js";
 import { parseDateRange } from "../utils/adminPortalUtils.js";
+import { recordAdminEvent } from "../services/adminAuditService.js";
+import { AUDIT_EVENTS, VIEW_DEDUPE_MS } from "../constants/auditEvents.js";
 
 const listResponse = (result) => ({
   success: true,
@@ -77,7 +83,13 @@ const dataResponse = (data, extra = {}) => ({ success: true, data, ...extra });
 
 export async function dashboard(req, res) {
   try {
-    res.json(dataResponse(await getDashboardOverview(req.query.days)));
+    const data = await getDashboardOverview(req.query.days);
+    await recordAdminEvent(req, AUDIT_EVENTS.DASHBOARD_VIEWED, {
+      targetType: "dashboard",
+      details: { days: data.rangeDays },
+      dedupeMs: VIEW_DEDUPE_MS.overview,
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load the admin dashboard");
   }
@@ -85,11 +97,21 @@ export async function dashboard(req, res) {
 
 export async function analytics(req, res) {
   try {
-    const range = parseDateRange(req.query.from, req.query.to, Number(req.query.days) || 30);
+    const range = parseDateRange(
+      req.query.from,
+      req.query.to,
+      Number(req.query.days) || 30,
+    );
     if (range.error) {
       return res.status(400).json({ message: range.error });
     }
-    res.json(dataResponse(await getAnalytics(range.start, range.end)));
+    const data = await getAnalytics(range.start, range.end);
+    await recordAdminEvent(req, AUDIT_EVENTS.ANALYTICS_VIEWED, {
+      targetType: "analytics",
+      details: { from: range.start, to: range.end },
+      dedupeMs: VIEW_DEDUPE_MS.overview,
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load analytics");
   }
@@ -102,7 +124,25 @@ export async function analyticsExport(req, res) {
       return res.status(400).json({ message: "Choose a valid export type" });
     const range = parseDateRange(req.query.from, req.query.to, 30);
     if (range.error) return res.status(400).json({ message: range.error });
-    const csv = await exportAnalyticsCsv({ type, from: range.start, to: range.end });
+    const { csv, rowCount } = await buildAnalyticsExport({
+      type,
+      from: range.start,
+      to: range.end,
+    });
+    // Every download is recorded (never deduplicated): who exported what, for which period, how much.
+    await recordAdminEvent(req, AUDIT_EVENTS.ANALYTICS_EXPORTED, {
+      targetType: "export",
+      targetId: type,
+      targetLabel: `${type} CSV export`,
+      details: {
+        exportType: type,
+        format: "csv",
+        from: range.start,
+        to: range.end,
+        rows: rowCount,
+        bytes: Buffer.byteLength(csv),
+      },
+    });
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader(
       "Content-Disposition",
@@ -124,7 +164,14 @@ export async function workers(req, res) {
 
 export async function workerDetail(req, res) {
   try {
-    res.json(dataResponse(await getWorkerDetail(req.params.id)));
+    const data = await getWorkerDetail(req.params.id);
+    await recordAdminEvent(req, AUDIT_EVENTS.WORKER_VIEWED, {
+      targetType: "worker",
+      targetId: data.id,
+      targetLabel: data.fullName,
+      dedupeMs: VIEW_DEDUPE_MS.detail,
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load the worker");
   }
@@ -164,7 +211,14 @@ export async function employers(req, res) {
 
 export async function employerDetail(req, res) {
   try {
-    res.json(dataResponse(await getEmployerDetail(req.params.id)));
+    const data = await getEmployerDetail(req.params.id);
+    await recordAdminEvent(req, AUDIT_EVENTS.EMPLOYER_VIEWED, {
+      targetType: "employer",
+      targetId: data.id,
+      targetLabel: data.companyName,
+      dedupeMs: VIEW_DEDUPE_MS.detail,
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load the employer");
   }
@@ -232,7 +286,16 @@ export async function applications(req, res) {
 
 export async function applicationDetail(req, res) {
   try {
-    res.json(dataResponse(await getApplicationDetail(req.params.id)));
+    const data = await getApplicationDetail(req.params.id);
+    await recordAdminEvent(req, AUDIT_EVENTS.APPLICATION_VIEWED, {
+      targetType: "application",
+      targetId: data.id,
+      targetLabel:
+        [data.worker?.fullName, data.job?.title].filter(Boolean).join(" — ") ||
+        "Application",
+      dedupeMs: VIEW_DEDUPE_MS.detail,
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load the application");
   }
@@ -408,7 +471,25 @@ export async function settingsUpdate(req, res) {
 
 export async function auditLogs(req, res) {
   try {
-    res.json(listResponse(await listAuditLogs(req.query)));
+    const result = await listAuditLogs(req.query);
+    const q = req.query;
+    await recordAdminEvent(req, AUDIT_EVENTS.AUDIT_VIEWED, {
+      targetType: "audit_log",
+      // Filters only; the free-text search itself is not copied (it can contain an email or phone number).
+      details: {
+        filters: {
+          module: q.module || undefined,
+          action: q.action || undefined,
+          type: q.type || undefined,
+          adminId: q.adminId || undefined,
+          from: q.from || undefined,
+          to: q.to || undefined,
+          search: q.search ? true : undefined,
+        },
+      },
+      dedupeMs: VIEW_DEDUPE_MS.overview,
+    });
+    res.json(listResponse(result));
   } catch (err) {
     sendError(res, err, "Could not load audit logs");
   }
@@ -416,7 +497,14 @@ export async function auditLogs(req, res) {
 
 export async function auditLogDetail(req, res) {
   try {
-    res.json(dataResponse(await getAuditLog(req.params.id)));
+    const data = await getAuditLog(req.params.id);
+    await recordAdminEvent(req, AUDIT_EVENTS.AUDIT_RECORD_VIEWED, {
+      targetType: "audit_log",
+      targetId: data.id,
+      targetLabel: data.action,
+      dedupeMs: VIEW_DEDUPE_MS.detail,
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load the audit record");
   }
@@ -432,7 +520,15 @@ export async function auditLogOptions(req, res) {
 
 export async function jarvis(req, res) {
   try {
-    res.json(dataResponse(await getJarvisOverview(req.query.days)));
+    const data = await getJarvisOverview(req.query.days);
+    await recordAdminEvent(req, AUDIT_EVENTS.JARVIS_VIEWED, {
+      targetType: "jarvis",
+      details: {
+        days: req.query.days ? Number(req.query.days) || undefined : undefined,
+      },
+      dedupeMs: VIEW_DEDUPE_MS.overview,
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load JARVIS telemetry");
   }

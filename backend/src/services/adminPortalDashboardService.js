@@ -112,11 +112,16 @@ export async function getDashboardOverview(rawDays = 30) {
     Worker.countDocuments(),
     Employer.countDocuments(),
     Job.countDocuments(),
-    Job.countDocuments({ status: "active", moderationStatus: { $ne: "suspended" } }),
+    Job.countDocuments({
+      status: "active",
+      moderationStatus: { $ne: "suspended" },
+    }),
     Job.countDocuments({ moderationStatus: "pending" }),
     Application.countDocuments(),
     Application.countDocuments({ status: "pending" }),
-    Application.countDocuments({ status: { $in: ["confirmed", "on_the_way", "arrived"] } }),
+    Application.countDocuments({
+      status: { $in: ["confirmed", "on_the_way", "arrived"] },
+    }),
     Application.countDocuments({ status: "completed" }),
     Worker.countDocuments({ status: "suspended" }),
     Employer.countDocuments({ status: "suspended" }),
@@ -139,8 +144,20 @@ export async function getDashboardOverview(rawDays = 30) {
       { $project: { _id: 0, name: "$_id", value: 1 } },
     ]),
     Worker.aggregate([
-      { $match: { $or: [{ city: { $nin: ["", null] } }, { location: { $nin: ["", null] } }] } },
-      { $group: { _id: { $ifNull: ["$city", "$location"] }, value: { $sum: 1 } } },
+      {
+        $match: {
+          $or: [
+            { city: { $nin: ["", null] } },
+            { location: { $nin: ["", null] } },
+          ],
+        },
+      },
+      {
+        $group: {
+          _id: { $ifNull: ["$city", "$location"] },
+          value: { $sum: 1 },
+        },
+      },
       { $sort: { value: -1 } },
       { $limit: 8 },
       { $project: { _id: 0, name: "$_id", value: 1 } },
@@ -160,11 +177,18 @@ export async function getDashboardOverview(rawDays = 30) {
       .populate("job", "jobTitle category location salary salaryUnit")
       .select("-liveLocation")
       .lean(),
-    AuditLog.find().sort({ occurredAt: -1, _id: -1 }).limit(8).lean(),
+    // Read events (type "view") would otherwise fill "recent activity" every time it is opened.
+    AuditLog.find({ type: { $ne: "view" } })
+      .sort({ occurredAt: -1, _id: -1 })
+      .limit(8)
+      .lean(),
   ]);
 
   const growthBuckets = buckets.filter(
-    (_, index) => days <= 14 || index % Math.ceil(days / 14) === 0 || index === buckets.length - 1,
+    (_, index) =>
+      days <= 14 ||
+      index % Math.ceil(days / 14) === 0 ||
+      index === buckets.length - 1,
   );
 
   // Derive portal work-status buckets from the real stored application statuses.
@@ -209,7 +233,10 @@ export async function getDashboardOverview(rawDays = 30) {
       jobs: jobGrowth.find((item) => item.date === date)?.value ?? 0,
     })),
     categories,
-    workBreakdown: [...workBreakdownMap.entries()].map(([name, value]) => ({ name, value })),
+    workBreakdown: [...workBreakdownMap.entries()].map(([name, value]) => ({
+      name,
+      value,
+    })),
     topLocations,
     recent: {
       workers: recentWorkers.map(workerSummary),
@@ -231,7 +258,10 @@ export async function getDashboardOverview(rawDays = 30) {
 }
 
 export async function getAnalytics(from, to) {
-  const days = Math.max(1, Math.ceil((to.getTime() - from.getTime()) / 86_400_000));
+  const days = Math.max(
+    1,
+    Math.ceil((to.getTime() - from.getTime()) / 86_400_000),
+  );
   const buckets = buildDayBuckets(days, addDays(to, -1));
   const [
     workers,
@@ -254,7 +284,12 @@ export async function getAnalytics(from, to) {
     cumulativeSeries(Employer, "createdAt", buckets, addDays(to, -1)),
     cumulativeSeries(Job, "createdAt", buckets, addDays(to, -1)),
     Job.aggregate([
-      { $match: { createdAt: { $gte: from, $lt: to }, category: { $nin: ["", null] } } },
+      {
+        $match: {
+          createdAt: { $gte: from, $lt: to },
+          category: { $nin: ["", null] },
+        },
+      },
       { $group: { _id: "$category", value: { $sum: 1 } } },
       { $project: { _id: 0, name: "$_id", value: 1 } },
       { $sort: { value: -1 } },
@@ -263,10 +298,18 @@ export async function getAnalytics(from, to) {
       {
         $match: {
           createdAt: { $gte: from, $lt: to },
-          $or: [{ city: { $nin: ["", null] } }, { location: { $nin: ["", null] } }],
+          $or: [
+            { city: { $nin: ["", null] } },
+            { location: { $nin: ["", null] } },
+          ],
         },
       },
-      { $group: { _id: { $ifNull: ["$city", "$location"] }, value: { $sum: 1 } } },
+      {
+        $group: {
+          _id: { $ifNull: ["$city", "$location"] },
+          value: { $sum: 1 },
+        },
+      },
       { $sort: { value: -1 } },
       { $limit: 10 },
       { $project: { _id: 0, name: "$_id", value: 1 } },
@@ -292,7 +335,10 @@ export async function getAnalytics(from, to) {
     const key = adminApplicationStatus(row._id);
     funnelMap.set(key, (funnelMap.get(key) || 0) + row.value);
   }
-  const applicationFunnel = [...funnelMap.entries()].map(([name, value]) => ({ name, value }));
+  const applicationFunnel = [...funnelMap.entries()].map(([name, value]) => ({
+    name,
+    value,
+  }));
 
   const workMap = new Map([
     ["active", 0],
@@ -303,15 +349,25 @@ export async function getAnalytics(from, to) {
     const key = deriveWorkStatus({ status: row._id });
     if (workMap.has(key)) workMap.set(key, workMap.get(key) + row.value);
   }
-  const workStatuses = [...workMap.entries()].map(([name, value]) => ({ name, value }));
+  const workStatuses = [...workMap.entries()].map(([name, value]) => ({
+    name,
+    value,
+  }));
 
-  const totalApplications = applicationFunnel.reduce((sum, item) => sum + item.value, 0);
+  const totalApplications = applicationFunnel.reduce(
+    (sum, item) => sum + item.value,
+    0,
+  );
   const hired = funnelMap.get("hired") || 0;
   const completed = workMap.get("completed") || 0;
   const workStarted = (workMap.get("active") || 0) + completed;
 
   return {
-    range: { from: from.toISOString(), to: addDays(to, -1).toISOString(), days },
+    range: {
+      from: from.toISOString(),
+      to: addDays(to, -1).toISOString(),
+      days,
+    },
     series: {
       workers: mapSeries(buckets, workers),
       employers: mapSeries(buckets, employers),
@@ -320,7 +376,8 @@ export async function getAnalytics(from, to) {
       growth: buckets.map((date) => ({
         date,
         workers: workerGrowth.find((item) => item.date === date)?.value ?? 0,
-        employers: employerGrowth.find((item) => item.date === date)?.value ?? 0,
+        employers:
+          employerGrowth.find((item) => item.date === date)?.value ?? 0,
         jobs: jobGrowth.find((item) => item.date === date)?.value ?? 0,
       })),
     },
@@ -349,7 +406,12 @@ export async function getAnalytics(from, to) {
   };
 }
 
-export async function exportAnalyticsCsv({ type, from, to }) {
+export async function exportAnalyticsCsv(args) {
+  return (await buildAnalyticsExport(args)).csv;
+}
+
+/** Same CSV, plus the number of data rows so the export can be audited precisely. */
+export async function buildAnalyticsExport({ type, from, to }) {
   const columns = {
     workers: [
       { label: "Worker ID", value: (row) => String(row._id) },
@@ -357,11 +419,18 @@ export async function exportAnalyticsCsv({ type, from, to }) {
       { label: "Email", value: (row) => row.email || "" },
       { label: "Phone", value: (row) => row.phone || "" },
       { label: "City", value: (row) => row.city || row.location || "" },
-      { label: "Skills", value: (row) => (Array.isArray(row.skills) ? row.skills.join("; ") : row.skills || "") },
+      {
+        label: "Skills",
+        value: (row) =>
+          Array.isArray(row.skills) ? row.skills.join("; ") : row.skills || "",
+      },
       { label: "Experience (years)", value: (row) => row.experienceYears ?? 0 },
       { label: "Status", value: (row) => row.status || "active" },
       { label: "Rating", value: (row) => row.rating ?? 0 },
-      { label: "Registered at", value: (row) => row.createdAt?.toISOString?.() || "" },
+      {
+        label: "Registered at",
+        value: (row) => row.createdAt?.toISOString?.() || "",
+      },
     ],
     employers: [
       { label: "Employer ID", value: (row) => String(row._id) },
@@ -373,36 +442,69 @@ export async function exportAnalyticsCsv({ type, from, to }) {
       { label: "City", value: (row) => row.city || "" },
       { label: "Verified", value: (row) => (row.verified ? "Yes" : "No") },
       { label: "Status", value: (row) => row.status || "active" },
-      { label: "Registered at", value: (row) => row.createdAt?.toISOString?.() || "" },
+      {
+        label: "Registered at",
+        value: (row) => row.createdAt?.toISOString?.() || "",
+      },
     ],
     jobs: [
       { label: "Job ID", value: (row) => String(row._id) },
-      { label: "Title", value: (row) => row.jobTitle?.en || row.jobTitle?.hi || row.jobTitle?.mr || "" },
+      {
+        label: "Title",
+        value: (row) =>
+          row.jobTitle?.en || row.jobTitle?.hi || row.jobTitle?.mr || "",
+      },
       { label: "Employer", value: (row) => row.employer?.companyName || "" },
       { label: "Category", value: (row) => row.category || "" },
-      { label: "Location", value: (row) => row.location?.en || row.location?.hi || row.city || "" },
+      {
+        label: "Location",
+        value: (row) => row.location?.en || row.location?.hi || row.city || "",
+      },
       { label: "Salary", value: (row) => row.salary ?? 0 },
       { label: "Salary unit", value: (row) => row.salaryUnit || "" },
       { label: "Lifecycle", value: (row) => row.status || "" },
-      { label: "Moderation", value: (row) => row.moderationStatus || "approved" },
-      { label: "Posted at", value: (row) => row.createdAt?.toISOString?.() || "" },
+      {
+        label: "Moderation",
+        value: (row) => row.moderationStatus || "approved",
+      },
+      {
+        label: "Posted at",
+        value: (row) => row.createdAt?.toISOString?.() || "",
+      },
     ],
     applications: [
       { label: "Application ID", value: (row) => String(row._id) },
-      { label: "Worker", value: (row) => row.worker?.name || row.applicantName || "" },
+      {
+        label: "Worker",
+        value: (row) => row.worker?.name || row.applicantName || "",
+      },
       { label: "Employer", value: (row) => row.employer?.companyName || "" },
       { label: "Job", value: (row) => row.job?.jobTitle?.en || "" },
       { label: "Status", value: (row) => adminApplicationStatus(row.status) },
       { label: "Original status", value: (row) => row.status || "" },
       { label: "Work status", value: (row) => deriveWorkStatus(row) },
-      { label: "Applied at", value: (row) => row.createdAt?.toISOString?.() || "" },
-      { label: "Work completed at", value: (row) => row.completedAt?.toISOString?.() || "" },
+      {
+        label: "Applied at",
+        value: (row) => row.createdAt?.toISOString?.() || "",
+      },
+      {
+        label: "Work completed at",
+        value: (row) => row.completedAt?.toISOString?.() || "",
+      },
     ],
   };
 
-  const model = { workers: Worker, employers: Employer, jobs: Job, applications: Application }[type];
+  const model = {
+    workers: Worker,
+    employers: Employer,
+    jobs: Job,
+    applications: Application,
+  }[type];
   if (!model) throw new Error("Unknown export type");
-  let query = model.find({ createdAt: { $gte: from, $lt: to } }).sort({ createdAt: -1 }).lean();
+  let query = model
+    .find({ createdAt: { $gte: from, $lt: to } })
+    .sort({ createdAt: -1 })
+    .lean();
   if (type === "jobs") query = query.populate("employer", "companyName");
   if (type === "applications") {
     query = query
@@ -411,5 +513,5 @@ export async function exportAnalyticsCsv({ type, from, to }) {
       .populate("job", "jobTitle category");
   }
   const rows = await query;
-  return toCsv(rows, columns[type]);
+  return { csv: toCsv(rows, columns[type]), rowCount: rows.length };
 }

@@ -28,7 +28,8 @@ export function workerSummary(worker) {
     state: worker.state || "",
     skills: splitSkills(worker.skills),
     experienceYears: numberOr(worker.experienceYears),
-    availability: worker.availability?.isAvailable === false ? "unavailable" : "available",
+    availability:
+      worker.availability?.isAvailable === false ? "unavailable" : "available",
     bio: worker.about || "",
     status: worker.status || "active",
     rating: numberOr(worker.rating),
@@ -141,12 +142,18 @@ export function jobSummary(job, { employer, applicationCount = 0 } = {}) {
     postedAt: job.createdAt,
     expiresAt: null,
     applicationCount,
-    employer: employer ? employerRef(employer) : job.employer ? employerRef(job.employer) : null,
+    employer: employer
+      ? employerRef(employer)
+      : job.employer
+        ? employerRef(job.employer)
+        : null,
   };
 }
 
 export function applicationTimeline(application) {
-  const entries = Array.isArray(application?.timeline) ? application.timeline : [];
+  const entries = Array.isArray(application?.timeline)
+    ? application.timeline
+    : [];
   return entries.map((entry) => ({
     label: String(entry.event || "").replace(/_/g, " "),
     detail: entry.note || "",
@@ -155,7 +162,10 @@ export function applicationTimeline(application) {
   }));
 }
 
-export function applicationSummary(application, { worker, employer, job } = {}) {
+export function applicationSummary(
+  application,
+  { worker, employer, job } = {},
+) {
   return {
     id: idOf(application),
     status: adminApplicationStatus(application.status),
@@ -208,7 +218,10 @@ export function auditLogDto(log) {
     targetType: log.targetType || "",
     targetId: log.targetId || "",
     targetLabel: log.targetLabel || "",
+    type: log.type || "action",
     details: log.details,
+    before: log.before,
+    after: log.after,
     ip: log.ip || "",
     userAgent: log.userAgent || "",
     occurredAt: log.occurredAt || log.createdAt,
