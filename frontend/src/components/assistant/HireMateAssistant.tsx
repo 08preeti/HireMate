@@ -3,14 +3,17 @@
 import React from "react";
 import { useAssistant } from "../../context/AssistantContext";
 import { useAuth } from "../../context/AuthContext";
+import { usePlatformSettings } from "../../context/PlatformSettingsContext";
 import { AssistantOrb } from "./AssistantOrb";
 import { AssistantHUD } from "./AssistantHUD";
 
 export function HireMateAssistant() {
   const { authenticated } = useAuth();
   const { isOpen, orbState, toggleAssistant } = useAssistant();
+  const { jarvisEnabled } = usePlatformSettings();
 
-  if (!authenticated) return null;
+  // JARVIS switched off in Admin Settings (or platform in maintenance): no orb, no panel.
+  if (!authenticated || !jarvisEnabled) return null;
 
   return (
     <>

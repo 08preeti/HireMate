@@ -30,14 +30,9 @@ function assertBoolean(value, label) {
     throw new HttpError(400, `${label} must be true or false`);
 }
 
-function assertString(
-  value,
-  label,
-  { min = 1, max = 200, allowEmpty = false } = {},
-) {
+function assertString(value, label, { min = 1, max = 200, allowEmpty = false } = {}) {
   if (value === undefined) return undefined;
-  if (typeof value !== "string")
-    throw new HttpError(400, `${label} must be text`);
+  if (typeof value !== "string") throw new HttpError(400, `${label} must be text`);
   const trimmed = value.trim();
   if (!allowEmpty && trimmed.length < min)
     throw new HttpError(400, `${label} must be at least ${min} characters`);
@@ -64,70 +59,39 @@ export async function updateSettings(req) {
       settings.platform.name = name;
     }
     if (p.supportEmail !== undefined) {
-      const email = assertString(p.supportEmail, "Support email", {
-        max: 200,
-        allowEmpty: true,
-      });
+      const email = assertString(p.supportEmail, "Support email", { max: 200, allowEmpty: true });
       if (email && !EMAIL.test(email))
         throw new HttpError(400, "Enter a valid support email address");
       settings.platform.supportEmail = email;
     }
     if (p.timezone !== undefined)
-      settings.platform.timezone = assertString(p.timezone, "Timezone", {
-        min: 2,
-        max: 80,
-      });
+      settings.platform.timezone = assertString(p.timezone, "Timezone", { min: 2, max: 80 });
     assertBoolean(p.maintenanceMode, "Maintenance mode");
-    if (p.maintenanceMode !== undefined)
-      settings.platform.maintenanceMode = p.maintenanceMode;
+    if (p.maintenanceMode !== undefined) settings.platform.maintenanceMode = p.maintenanceMode;
     if (p.maintenanceMessage !== undefined)
-      settings.platform.maintenanceMessage = assertString(
-        p.maintenanceMessage,
-        "Maintenance message",
-        {
-          max: 500,
-          allowEmpty: true,
-        },
-      );
+      settings.platform.maintenanceMessage = assertString(p.maintenanceMessage, "Maintenance message", {
+        max: 500,
+        allowEmpty: true,
+      });
   }
 
   if (payload.jobCategories !== undefined) {
-    if (
-      !Array.isArray(payload.jobCategories) ||
-      payload.jobCategories.length > 100
-    )
-      throw new HttpError(
-        400,
-        "Job categories must be a list of up to 100 items",
-      );
+    if (!Array.isArray(payload.jobCategories) || payload.jobCategories.length > 100)
+      throw new HttpError(400, "Job categories must be a list of up to 100 items");
     const seen = new Set();
     settings.jobCategories = payload.jobCategories.map((item) => {
-      const name = assertString(item?.name, "Category name", {
-        min: 2,
-        max: 80,
-      });
-      const slug = assertString(item?.slug, "Category slug", {
-        min: 2,
-        max: 100,
-      });
+      const name = assertString(item?.name, "Category name", { min: 2, max: 80 });
+      const slug = assertString(item?.slug, "Category slug", { min: 2, max: 100 });
       if (!CATEGORY_SLUG.test(slug))
-        throw new HttpError(
-          400,
-          "Category slugs may contain lowercase letters, numbers and dashes only",
-        );
-      if (seen.has(slug))
-        throw new HttpError(400, "Category slugs must be unique");
+        throw new HttpError(400, "Category slugs may contain lowercase letters, numbers and dashes only");
+      if (seen.has(slug)) throw new HttpError(400, "Category slugs must be unique");
       seen.add(slug);
       return { name, slug, active: item?.active !== false };
     });
   }
 
   if (payload.languages !== undefined) {
-    if (
-      !Array.isArray(payload.languages) ||
-      payload.languages.length < 1 ||
-      payload.languages.length > 20
-    )
+    if (!Array.isArray(payload.languages) || payload.languages.length < 1 || payload.languages.length > 20)
       throw new HttpError(400, "Choose between 1 and 20 languages");
     settings.languages = payload.languages.map((language) =>
       assertString(language, "Language", { min: 2, max: 40 }),
@@ -135,12 +99,7 @@ export async function updateSettings(req) {
   }
 
   if (payload.notifications !== undefined) {
-    for (const key of [
-      "emailEnabled",
-      "smsEnabled",
-      "announcementDigest",
-      "moderationAlerts",
-    ]) {
+    for (const key of ["emailEnabled", "smsEnabled", "announcementDigest", "moderationAlerts"]) {
       assertBoolean(payload.notifications[key], `notifications.${key}`);
       if (payload.notifications[key] !== undefined)
         settings.notifications[key] = payload.notifications[key];
@@ -158,35 +117,22 @@ export async function updateSettings(req) {
         settings.moderation[key] = payload.moderation[key];
     }
     if (payload.moderation.defaultReportPriority !== undefined) {
-      if (
-        !["low", "medium", "high", "critical"].includes(
-          payload.moderation.defaultReportPriority,
-        )
-      )
+      if (!["low", "medium", "high", "critical"].includes(payload.moderation.defaultReportPriority))
         throw new HttpError(400, "Choose a valid default report priority");
-      settings.moderation.defaultReportPriority =
-        payload.moderation.defaultReportPriority;
+      settings.moderation.defaultReportPriority = payload.moderation.defaultReportPriority;
     }
   }
 
   if (payload.jarvis !== undefined) {
     if (payload.jarvis.allowConversationReview === true)
-      throw new HttpError(
-        400,
-        "Conversation-content review is intentionally unavailable in this portal.",
-      );
+      throw new HttpError(400, "Conversation-content review is intentionally unavailable in this portal.");
     assertBoolean(payload.jarvis.enabled, "jarvis.enabled");
     assertBoolean(payload.jarvis.voiceEnabled, "jarvis.voiceEnabled");
-    if (payload.jarvis.enabled !== undefined)
-      settings.jarvis.enabled = payload.jarvis.enabled;
+    if (payload.jarvis.enabled !== undefined) settings.jarvis.enabled = payload.jarvis.enabled;
     if (payload.jarvis.voiceEnabled !== undefined)
       settings.jarvis.voiceEnabled = payload.jarvis.voiceEnabled;
     if (payload.jarvis.languages !== undefined) {
-      if (
-        !Array.isArray(payload.jarvis.languages) ||
-        payload.jarvis.languages.length < 1 ||
-        payload.jarvis.languages.length > 10
-      )
+      if (!Array.isArray(payload.jarvis.languages) || payload.jarvis.languages.length < 1 || payload.jarvis.languages.length > 10)
         throw new HttpError(400, "Choose between 1 and 10 JARVIS languages");
       settings.jarvis.languages = payload.jarvis.languages.map((language) =>
         assertString(language, "JARVIS language", { min: 2, max: 40 }),
@@ -195,10 +141,7 @@ export async function updateSettings(req) {
     if (payload.jarvis.analyticsRetentionDays !== undefined) {
       const days = Number(payload.jarvis.analyticsRetentionDays);
       if (!Number.isInteger(days) || days < 30 || days > 730)
-        throw new HttpError(
-          400,
-          "Telemetry retention must be between 30 and 730 days",
-        );
+        throw new HttpError(400, "Telemetry retention must be between 30 and 730 days");
       settings.jarvis.analyticsRetentionDays = days;
     }
   }
@@ -208,10 +151,7 @@ export async function updateSettings(req) {
     if (s.sessionHours !== undefined) {
       const hours = Number(s.sessionHours);
       if (!Number.isInteger(hours) || hours < 1 || hours > 336)
-        throw new HttpError(
-          400,
-          "Session length must be between 1 and 336 hours",
-        );
+        throw new HttpError(400, "Session length must be between 1 and 336 hours");
       settings.security.sessionHours = hours;
     }
     assertBoolean(s.enforceMfaForAdmins, "security.enforceMfaForAdmins");
@@ -220,19 +160,13 @@ export async function updateSettings(req) {
     if (s.passwordMinLength !== undefined) {
       const length = Number(s.passwordMinLength);
       if (!Number.isInteger(length) || length < 12 || length > 72)
-        throw new HttpError(
-          400,
-          "Password minimum length must be between 12 and 72 characters",
-        );
+        throw new HttpError(400, "Password minimum length must be between 12 and 72 characters");
       settings.security.passwordMinLength = length;
     }
     if (s.maxLoginAttemptsPer15Minutes !== undefined) {
       const attempts = Number(s.maxLoginAttemptsPer15Minutes);
       if (!Number.isInteger(attempts) || attempts < 5 || attempts > 20)
-        throw new HttpError(
-          400,
-          "Failed sign-in attempts before lockout must be between 5 and 20",
-        );
+        throw new HttpError(400, "Failed sign-in attempts before lockout must be between 5 and 20");
       settings.security.maxLoginAttemptsPer15Minutes = attempts;
     }
   }

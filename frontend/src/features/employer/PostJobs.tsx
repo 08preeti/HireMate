@@ -56,6 +56,7 @@ import { ApiError } from "@/services/api";
 import { reversePlace, searchPlaces } from "@/services/location";
 import { fixLeafletIcons } from "@/lib/leaflet";
 import { useAuth } from "@/context/AuthContext";
+import { usePlatformSettings } from "@/context/PlatformSettingsContext";
 import EmployerShell from "@/components/layout/EmployerShell";
 import type { EmployerJobDetail, JobType, LatLng } from "@/types";
 
@@ -561,6 +562,8 @@ const fmt = (n: number) =>
 
 export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   const { employer } = useAuth();
+  // Job categories come from Admin Settings (active ones only); the server enforces the same list.
+  const { jobCategories } = usePlatformSettings();
   const isEdit = Boolean(jobId);
 
   const [trade, setTrade] = useState("Construction Helper");
@@ -608,7 +611,19 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   const [posted, setPosted] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
-  const [category, setCategory] = useState(JOB_GROUPS[0].label);
+  const [category, setCategory] = useState("");
+
+  // A new job starts on the first active category; editing keeps the job's own category.
+  useEffect(() => {
+    if (!isEdit && !category && jobCategories.length) setCategory(jobCategories[0].name);
+  }, [isEdit, category, jobCategories]);
+
+  const suggestCategory = (...hints: (string | undefined)[]) => {
+    const text = hints.join(" ").toLowerCase();
+    return jobCategories.find(
+      (c) => c.slug !== "other" && text.includes(c.name.toLowerCase()),
+    )?.name;
+  };
   const [extraSkills, setExtraSkills] = useState("");
   const [experience, setExperience] = useState("");
   const [summary, setSummary] = useState("");
@@ -704,7 +719,12 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   const pickJob = (label: string) => {
     setTrade(label);
     const group = ALL_JOBS.find((j) => j.label === label)?.group;
-    setCategory(JOB_GROUPS.find((g) => g.key === group)?.label || "Other");
+    // Suggest a matching category when the trade names one; otherwise keep the employer's choice.
+    const suggested = suggestCategory(
+      label,
+      JOB_GROUPS.find((g) => g.key === group)?.label,
+    );
+    if (suggested) setCategory(suggested);
     if (!jobTitle.trim() || jobTitle === lastAutoTitle.current) {
       setJobTitle(label);
       lastAutoTitle.current = label;
@@ -766,11 +786,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     if (main) setTrade(main);
     setGroupKey(hit ? hit.group : "custom");
     setExtraSkills(parts.slice(1).join(", "));
-    setCategory(
-      (typeof j.category === "string" && j.category) ||
-        (hit ? JOB_GROUPS.find((g) => g.key === hit.group)?.label : "") ||
-        "Other",
-    );
+    setCategory((typeof j.category === "string" && j.category) || "");
     setJobTitle(j.jobTitle?.en || "");
     setCompany(j.companyName || "");
     setWorkers(j.vacancies);
@@ -1343,12 +1359,19 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     onChange={(e) => setCategory(e.target.value)}
                     className={`${INPUT} cursor-pointer disabled:bg-slate-50 disabled:text-slate-500`}
                   >
-                    {[...JOB_GROUPS.map((g) => g.label), "Other"].map((c) => (
-                      <option key={c} value={c}>
-                        {c}
+                    {category === "" && <option value="">—</option>}
+                    {jobCategories.map((c) => (
+                      <option key={c.slug} value={c.name}>
+                        {c.name}
                       </option>
                     ))}
+                    {/* A job keeps its category even if it was switched off after the job was posted. */}
+                    {category !== "" &&
+                      !jobCategories.some(
+                        (c) => c.name.toLowerCase() === category.toLowerCase(),
+                      ) && <option value={category}>{category} (current)</option>}
                   </select>
+                  <FieldError message={errors.category} />
                 </div>
                 <div>
                   <label className={LABEL} htmlFor="extraSkills">

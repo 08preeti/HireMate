@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { authenticate } from "../middleware/authenticate.js";
 import {
+  requireJarvisEnabled,
+  requireVoiceEnabled,
+} from "../middleware/featureGuards.js";
+import {
   sendMessage,
   getGreeting,
   getBriefing,
@@ -14,6 +18,12 @@ import {
 } from "../controllers/assistantController.js";
 
 const router = Router();
+
+// Admin Settings → JARVIS: off blocks every assistant endpoint, voice off blocks the speech ones.
+router.use(requireJarvisEnabled);
+
+// Covers both POST /tts and GET /tts/stream, before authentication.
+router.use("/tts", requireVoiceEnabled);
 
 router.get("/tts/stream", streamAudio);
 

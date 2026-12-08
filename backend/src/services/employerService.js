@@ -1,10 +1,15 @@
 import Application from "../models/Application.js";
 import Worker from "../models/Worker.js";
 import { listEmployerJobs } from "./employerJobService.js";
+import { getEmployerAccount } from "./employerApprovalService.js";
 
 export async function getDashboard(employerId) {
-  const { jobs, summary } = await listEmployerJobs(employerId);
+  const [{ jobs, summary }, account] = await Promise.all([
+    listEmployerJobs(employerId),
+    getEmployerAccount(employerId),
+  ]);
   return {
+    account,
     totalJobs: summary.totalJobs,
     totalApplications: summary.totalApplications,
     jobs,

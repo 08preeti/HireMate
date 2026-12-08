@@ -5,15 +5,27 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react";
+import { usePlatformSettings } from "@/context/PlatformSettingsContext";
 import type { Language } from "@/types";
 
 interface LanguageContextValue {
+  /** The language in use: the saved choice, or the first enabled one if that choice was switched off. */
   language: Language;
   setLanguage: (language: Language) => void;
+  /** Languages enabled in Admin Settings (never empty). Language selectors list exactly these. */
+  enabledLanguages: Language[];
 }
+
+/** Display names shared by every language selector. */
+export const LANGUAGE_META: Record<Language, { label: string; short: string }> = {
+  en: { label: "English", short: "EN" },
+  hi: { label: "हिंदी", short: "हिं" },
+  mr: { label: "मराठी", short: "मरा" },
+};
 
 const STORAGE_KEY = "hm_language";
 const DEFAULT_LANGUAGE: Language = "en";
@@ -28,7 +40,13 @@ function isLanguage(value: string | null): value is Language {
 }
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
-  const [language, setLanguageState] = useState<Language>(DEFAULT_LANGUAGE);
+  const [savedLanguage, setLanguageState] = useState<Language>(DEFAULT_LANGUAGE);
+  const { languageCodes } = usePlatformSettings();
+  const enabledLanguages = languageCodes;
+  // The stored choice is kept, so re-enabling a language brings it back; meanwhile the first enabled one is used.
+  const language = enabledLanguages.includes(savedLanguage)
+    ? savedLanguage
+    : (enabledLanguages[0] ?? DEFAULT_LANGUAGE);
 
   useEffect(() => {
     try {
@@ -51,15 +69,20 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   }, [language]);
 
   const setLanguage = useCallback((next: Language) => {
-    if (!SUPPORTED_LANGUAGES.includes(next)) return;
+    if (!SUPPORTED_LANGUAGES.includes(next) || !enabledLanguages.includes(next)) return;
     setLanguageState(next);
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {}
-  }, []);
+  }, [enabledLanguages]);
+
+  const value = useMemo(
+    () => ({ language, setLanguage, enabledLanguages }),
+    [language, setLanguage, enabledLanguages],
+  );
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage }}>
+    <LanguageContext.Provider value={value}>
       {children}
     </LanguageContext.Provider>
   );

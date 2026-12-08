@@ -5,11 +5,7 @@ import { AUDIT_TYPE_LIST, AUDIT_TYPES } from "../constants/auditEvents.js";
 // services/adminAuditService.js; never editable from the UI.
 const auditLogSchema = new mongoose.Schema(
   {
-    adminId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "Admin",
-      index: true,
-    },
+    adminId: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", index: true },
     actorName: { type: String, required: true, maxlength: 120 },
     actorEmail: { type: String, required: true, maxlength: 254 },
     action: { type: String, required: true, index: true, maxlength: 120 },
@@ -33,5 +29,4 @@ const auditLogSchema = new mongoose.Schema(
 auditLogSchema.index({ occurredAt: -1, _id: -1 });
 auditLogSchema.index({ type: 1, occurredAt: -1 });
 
-export default mongoose.models.AuditLog ||
-  mongoose.model("AuditLog", auditLogSchema);
+export default mongoose.models.AuditLog || mongoose.model("AuditLog", auditLogSchema);

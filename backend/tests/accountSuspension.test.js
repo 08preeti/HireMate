@@ -13,16 +13,14 @@ const { default: Worker } = await import("../src/models/Worker.js");
 const { default: Employer } = await import("../src/models/Employer.js");
 const { authenticate } = await import("../src/middleware/authenticate.js");
 const { requireRole } = await import("../src/middleware/requireRole.js");
-const { signWorkerToken, signEmployerToken } = await import(
-  "../src/utils/token.js"
-);
-const { sendWorkerOtp, verifyWorkerOtp, registerWorker } = await import(
-  "../src/services/workerAuthService.js"
-);
-const { loginEmployer } = await import("../src/services/employerAuthService.js");
-const { isAccountBlocked, ACCOUNT_SUSPENDED } = await import(
-  "../src/utils/accountStatus.js"
-);
+const { signWorkerToken, signEmployerToken } =
+  await import("../src/utils/token.js");
+const { sendWorkerOtp, verifyWorkerOtp, registerWorker } =
+  await import("../src/services/workerAuthService.js");
+const { loginEmployer } =
+  await import("../src/services/employerAuthService.js");
+const { isAccountBlocked, ACCOUNT_SUSPENDED } =
+  await import("../src/utils/accountStatus.js");
 const { sendError } = await import("../src/utils/httpError.js");
 const { default: bcrypt } = await import("bcryptjs");
 
@@ -156,7 +154,14 @@ const SUSPENDED_FIELDS = {
 
 // ── status helper ────────────────────────────────────────────────────────────
 test("legacy records without a status are active; suspended/disabled are blocked", () => {
-  for (const legacy of [{}, { status: undefined }, { status: null }, { status: "" }, null, undefined])
+  for (const legacy of [
+    {},
+    { status: undefined },
+    { status: null },
+    { status: "" },
+    null,
+    undefined,
+  ])
     assert.equal(isAccountBlocked(legacy), false, JSON.stringify(legacy));
   assert.equal(isAccountBlocked({ status: "active" }), false);
   assert.equal(isAccountBlocked({ status: "ACTIVE" }), false);
@@ -317,7 +322,10 @@ test("worker can sign in again after reactivation", async () => {
 
   Object.assign(worker, { status: "active", suspensionReason: "" });
   await sendWorkerOtp(worker.phone); // fresh OTP, as the real flow does
-  const result = await verifyWorkerOtp({ phone: worker.phone, otp: worker.otp });
+  const result = await verifyWorkerOtp({
+    phone: worker.phone,
+    otp: worker.otp,
+  });
   assert.equal(result.success, true);
   assert.ok(result.token);
   const { res } = await callApi(result.token);

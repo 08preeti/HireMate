@@ -2,20 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { FiArrowLeft, FiGlobe, FiMail, FiMapPin, FiPhone, FiShieldOff, FiUserCheck } from "react-icons/fi";
+import { useRouter } from "next/navigation";
+import { FiSearch, FiShieldOff, FiUserCheck } from "react-icons/fi";
 import {
   Badge,
   Button,
   Card,
   DataTable,
-  DetailGrid,
-  DetailItem,
-  ErrorState,
   Field,
-  LoadingBlock,
+  Input,
   Modal,
-  SectionCard,
+  PageHeader,
+  Pagination,
+  Select,
   Textarea,
   formatDate,
   formatNumber,
@@ -23,59 +22,68 @@ import {
   titleCase,
   type Column,
 } from "@/components/admin/portal/PortalUI";
+import { BulkBar, BulkDialog, ExportButton, useRowSelection, type BulkActionDef } from "@/components/admin/portal/BulkTools";
+import { refreshAdminBadges } from "@/hooks/useAdminBadges";
 import { useAdminAuth } from "@/context/AdminAuthContext";
-import { useAsyncData } from "@/hooks/usePortalData";
+import { useAsyncData, useDebouncedValue } from "@/hooks/usePortalData";
 import { portalEmployersApi } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
-import type { PortalApplicationSummary, PortalJobSummary } from "@/types/adminPortal";
+import type { BulkActionName, PortalEmployerSummary } from "@/types/adminPortal";
 
-export default function AdminEmployerDetail() {
-  const params = useParams<{ id: string }>();
+const PAGE_SIZE = 20;
+
+type EmployerRow = PortalEmployerSummary & { jobCount?: number; applicationCount?: number };
+
+export default function AdminEmployers() {
+  const router = useRouter();
   const { admin } = useAdminAuth();
   const canManage = admin?.permissions.includes("users.manage");
-  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [verified, setVerified] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [page, setPage] = useState(1);
+  const [target, setTarget] = useState<EmployerRow | null>(null);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
+  const debounced = useDebouncedValue(search);
+  const canExport = admin?.permissions.includes("users.export");
+  const exportQuery = { search: debounced, status, verified, sort };
+  const selection = useRowSelection(JSON.stringify([page, exportQuery]));
+  const [bulkAction, setBulkAction] = useState<BulkActionName | null>(null);
+  const bulkActions: BulkActionDef[] = [
+    { action: "approve", label: "Approve (verify) selected", variant: "success" },
+    { action: "suspend", label: "Suspend selected", variant: "danger" },
+  ];
 
-  const { data: employer, loading, error, reload } = useAsyncData(
-    () => portalEmployersApi.get(params.id).then((response) => response.data),
-    [params.id],
+  const { data, loading, error, reload } = useAsyncData(
+    () => portalEmployersApi.list({ page, limit: PAGE_SIZE, search: debounced, status, verified, sort }),
+    [page, debounced, status, verified, sort],
   );
 
-  if (loading) {
-    return (
-      <Card>
-        <LoadingBlock rows={8} />
-      </Card>
-    );
-  }
-  if (error || !employer) {
-    return (
-      <Card>
-        <ErrorState message={error || "Employer not found"} onRetry={reload} />
-      </Card>
-    );
-  }
-
-  const suspended = employer.status === "suspended";
+  const close = () => {
+    setTarget(null);
+    setReason("");
+  };
 
   const toggle = async () => {
-    if (!suspended && reason.trim().length < 5) {
+    if (!target) return;
+    if (target.status !== "suspended" && reason.trim().length < 5) {
       toast("Provide a clear suspension reason (at least 5 characters).", "error");
       return;
     }
     setSaving(true);
     try {
-      if (suspended) {
-        await portalEmployersApi.reactivate(employer.id);
+      if (target.status === "suspended") {
+        await portalEmployersApi.reactivate(target.id);
         toast("Employer reactivated.");
       } else {
-        await portalEmployersApi.suspend(employer.id, reason.trim());
+        await portalEmployersApi.suspend(target.id, reason.trim());
         toast("Employer suspended.");
       }
-      setOpen(false);
-      setReason("");
+      close();
       await reload();
+      refreshAdminBadges();
     } catch (caught) {
       toast(caught instanceof Error ? caught.message : "Action failed", "error");
     } finally {
@@ -83,168 +91,185 @@ export default function AdminEmployerDetail() {
     }
   };
 
-  const jobColumns: Column<PortalJobSummary>[] = [
+  const columns: Column<EmployerRow>[] = [
     {
-      key: "title",
-      header: "Job",
+      key: "company",
+      header: "Employer",
       render: (row) => (
-        <Link href={`/admin/jobs/${row.id}`} className="font-medium text-slate-900 hover:text-brand-700">
-          {row.title}
-        </Link>
+        <div>
+          <Link href={`/admin/employers/${row.id}`} className="font-medium text-slate-900 hover:text-brand-700">
+            {row.companyName || "Unnamed employer"}
+          </Link>
+          <div className="text-xs text-slate-500">{row.industry || "Industry not set"}</div>
+        </div>
       ),
     },
-    { key: "category", header: "Category", render: (row) => <span className="text-xs text-slate-600">{row.category || "—"}</span> },
-    { key: "lifecycle", header: "Lifecycle", render: (row) => <Badge tone={statusTone(row.lifecycleStatus)}>{titleCase(row.lifecycleStatus)}</Badge> },
-    { key: "moderation", header: "Moderation", render: (row) => <Badge tone={statusTone(row.moderationStatus)}>{titleCase(row.moderationStatus)}</Badge> },
-    { key: "applications", header: "Applications", align: "right", render: (row) => <span className="text-xs text-slate-700">{formatNumber(row.applicationCount)}</span> },
-    { key: "posted", header: "Posted", render: (row) => <span className="text-xs text-slate-500">{formatDate(row.postedAt)}</span> },
-  ];
-
-  const applicationColumns: Column<PortalApplicationSummary>[] = [
     {
-      key: "worker",
-      header: "Worker",
+      key: "contact",
+      header: "Contact",
       render: (row) => (
-        <Link href={`/admin/applications/${row.id}`} className="font-medium text-slate-900 hover:text-brand-700">
-          {row.worker?.fullName || "Worker"}
-        </Link>
+        <div className="text-xs text-slate-600">
+          <div>{row.contactName || "—"}</div>
+          <div className="text-slate-400">{row.email || row.phone || "No contact"}</div>
+        </div>
       ),
     },
-    { key: "job", header: "Job", render: (row) => <span className="text-xs text-slate-600">{row.job?.title || "—"}</span> },
+    {
+      key: "location",
+      header: "Location",
+      render: (row) => <span className="text-xs text-slate-600">{[row.city, row.state].filter(Boolean).join(", ") || "—"}</span>,
+    },
+    { key: "jobs", header: "Jobs", align: "right", render: (row) => <span className="text-xs text-slate-700">{formatNumber(row.jobCount ?? 0)}</span> },
+    {
+      key: "applications",
+      header: "Applications",
+      align: "right",
+      render: (row) => <span className="text-xs text-slate-700">{formatNumber(row.applicationCount ?? 0)}</span>,
+    },
+    {
+      key: "verified",
+      header: "Verified",
+      render: (row) => <Badge tone={row.verified ? "success" : "neutral"}>{row.verified ? "Verified" : "Unverified"}</Badge>,
+    },
     { key: "status", header: "Status", render: (row) => <Badge tone={statusTone(row.status)}>{titleCase(row.status)}</Badge> },
-    { key: "applied", header: "Applied", render: (row) => <span className="text-xs text-slate-500">{formatDate(row.appliedAt)}</span> },
+    { key: "registered", header: "Registered", render: (row) => <span className="text-xs text-slate-500">{formatDate(row.registeredAt)}</span> },
+    {
+      key: "actions",
+      header: "",
+      align: "right",
+      render: (row) =>
+        canManage ? (
+          <Button
+            size="sm"
+            variant={row.status === "suspended" ? "secondary" : "ghost"}
+            icon={row.status === "suspended" ? <FiUserCheck size={13} /> : <FiShieldOff size={13} />}
+            onClick={(event) => {
+              event.stopPropagation();
+              setTarget(row);
+              setReason("");
+            }}
+          >
+            {row.status === "suspended" ? "Reactivate" : "Suspend"}
+          </Button>
+        ) : null,
+    },
   ];
-
-  const jobStats = employer.jobStats || {};
-  const totalApplications = employer.applications?.length ?? 0;
 
   return (
-    <div className="space-y-5">
-      <Link href="/admin/employers" className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800">
-        <FiArrowLeft size={14} /> Back to employers
-      </Link>
+    <div>
+      <PageHeader title="Employers" description="Employer accounts, hiring activity and moderation controls." />
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{employer.companyName || "Unnamed employer"}</h1>
-            <Badge tone={statusTone(employer.status)}>{titleCase(employer.status)}</Badge>
-            <Badge tone={employer.verified ? "success" : "neutral"}>{employer.verified ? "Verified" : "Unverified"}</Badge>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500">
-            {employer.contactName && <span>{employer.contactName}</span>}
-            {employer.email && (
-              <span className="inline-flex items-center gap-1.5">
-                <FiMail size={13} /> {employer.email}
-              </span>
-            )}
-            {employer.phone && (
-              <span className="inline-flex items-center gap-1.5">
-                <FiPhone size={13} /> {employer.phone}
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1.5">
-              <FiMapPin size={13} /> {[employer.city, employer.state].filter(Boolean).join(", ") || "Location not set"}
-            </span>
-            {employer.website && (
-              <a href={employer.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-brand-600 hover:text-brand-700">
-                <FiGlobe size={13} /> Website
-              </a>
-            )}
-          </div>
+      <Card>
+        <div className="flex flex-wrap items-end gap-3 border-b border-slate-100 p-4">
+          <Field label="Search" className="min-w-[220px] flex-1">
+            <div className="relative">
+              <FiSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
+              <Input
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+                placeholder="Company, contact, email, city or industry"
+                className="pl-9"
+              />
+            </div>
+          </Field>
+          <Field label="Status">
+            <Select
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+            </Select>
+          </Field>
+          <Field label="Verification">
+            <Select value={verified} onChange={(event) => setVerified(event.target.value)}>
+              <option value="">Any</option>
+              <option value="true">Verified</option>
+              <option value="false">Unverified</option>
+            </Select>
+          </Field>
+          <Field label="Sort">
+            <Select value={sort} onChange={(event) => setSort(event.target.value)}>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="rating">Highest rated</option>
+              <option value="name">Company A–Z</option>
+            </Select>
+          </Field>
         </div>
+
         {canManage && (
-          <Button
-            variant={suspended ? "success" : "danger"}
-            icon={suspended ? <FiUserCheck size={15} /> : <FiShieldOff size={15} />}
-            onClick={() => setOpen(true)}
-          >
-            {suspended ? "Reactivate employer" : "Suspend employer"}
-          </Button>
-        )}
-      </div>
-
-      {suspended && (
-        <Card className="border-danger-100 bg-danger-50 p-4">
-          <p className="text-sm font-medium text-danger-700">This employer is suspended</p>
-          <p className="mt-1 text-xs text-danger-700/80">
-            {employer.suspensionReason || "No reason recorded"} · {formatDate(employer.suspendedAt)}
-          </p>
-        </Card>
-      )}
-
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card className="p-4">
-          <div className="text-xs uppercase tracking-wide text-slate-500">Jobs</div>
-          <div className="mt-1 text-xl font-semibold text-slate-900">{formatNumber(employer.jobs?.length ?? 0)}</div>
-          <div className="text-[11px] text-slate-400">{jobStats.approved ?? 0} approved</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-xs uppercase tracking-wide text-slate-500">Applications</div>
-          <div className="mt-1 text-xl font-semibold text-slate-900">{formatNumber(totalApplications)}</div>
-          <div className="text-[11px] text-slate-400">Latest 50 shown</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-xs uppercase tracking-wide text-slate-500">Completed work</div>
-          <div className="mt-1 text-xl font-semibold text-slate-900">{formatNumber(employer.completedWork ?? 0)}</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-xs uppercase tracking-wide text-slate-500">Rating</div>
-          <div className="mt-1 text-xl font-semibold text-slate-900">
-            {employer.rating ? employer.rating.toFixed(1) : "—"}
-            <span className="ml-1 text-xs font-normal text-slate-400">({formatNumber(employer.reviewCount)})</span>
-          </div>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <SectionCard title="Company profile" className="lg:col-span-1">
-          <DetailGrid>
-            <DetailItem label="Industry">{employer.industry || "—"}</DetailItem>
-            <DetailItem label="Company size">{employer.companySize || "—"}</DetailItem>
-            <DetailItem label="Registered">{formatDate(employer.registeredAt)}</DetailItem>
-            <DetailItem label="Website">{employer.website || "—"}</DetailItem>
-            <DetailItem label="About">{employer.about || "No description provided"}</DetailItem>
-          </DetailGrid>
-        </SectionCard>
-        <SectionCard title="Recent jobs" className="lg:col-span-2" bodyClassName="p-0">
-          <DataTable
-            columns={jobColumns}
-            rows={employer.jobs ?? []}
-            getKey={(row) => row.id}
-            empty={<p className="px-5 py-8 text-center text-sm text-slate-500">This employer has not posted any jobs.</p>}
+          <BulkBar
+            count={selection.selected.size}
+            actions={bulkActions}
+            onAction={setBulkAction}
+            onClear={selection.clear}
           />
-        </SectionCard>
-      </div>
+        )}
 
-      <SectionCard title="Recent applications" bodyClassName="p-0">
         <DataTable
-          columns={applicationColumns}
-          rows={employer.applications ?? []}
+          selection={
+            canManage
+              ? {
+                  selected: selection.selected,
+                  onToggle: selection.toggle,
+                  onToggleAll: selection.toggleAll,
+                  isSelectable: (row) => row.status !== "suspended",
+                  label: (row) => row.companyName || row.email || row.id,
+                }
+              : undefined
+          }
+          columns={columns}
+          rows={(data?.data ?? []) as EmployerRow[]}
           getKey={(row) => row.id}
-          empty={<p className="px-5 py-8 text-center text-sm text-slate-500">No applications yet.</p>}
+          loading={loading}
+          error={error}
+          onRetry={reload}
+          onRowClick={(row) => router.push(`/admin/employers/${row.id}`)}
+          empty={<p className="px-5 py-12 text-center text-sm text-slate-500">No employers match these filters.</p>}
         />
-      </SectionCard>
+
+        {data && data.pagination.total > 0 && (
+          <Pagination
+            page={data.pagination.page}
+            pages={data.pagination.pages}
+            total={data.pagination.total}
+            limit={data.pagination.limit}
+            onPage={setPage}
+          />
+        )}
+      </Card>
 
       <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title={suspended ? "Reactivate employer" : "Suspend employer"}
-        description={suspended ? "Restore this employer's access to HireMate." : "Jobs and applications are preserved; the employer cannot post or manage jobs while suspended."}
+        open={Boolean(target)}
+        onClose={close}
+        title={target?.status === "suspended" ? "Reactivate employer" : "Suspend employer"}
+        description={
+          target?.status === "suspended"
+            ? `Restore access for ${target.companyName || "this employer"}.`
+            : `Suspend ${target?.companyName || "this employer"}. Existing jobs and applications stay intact.`
+        }
         footer={
           <>
-            <Button variant="secondary" onClick={() => setOpen(false)} disabled={saving}>
+            <Button variant="secondary" onClick={close} disabled={saving}>
               Cancel
             </Button>
-            <Button variant={suspended ? "success" : "danger"} loading={saving} onClick={toggle}>
-              {suspended ? "Reactivate" : "Suspend employer"}
+            <Button variant={target?.status === "suspended" ? "success" : "danger"} loading={saving} onClick={toggle}>
+              {target?.status === "suspended" ? "Reactivate" : "Suspend employer"}
             </Button>
           </>
         }
       >
-        {suspended ? (
+        {target?.status === "suspended" ? (
           <p className="text-sm text-slate-600">
-            Reason on file: <span className="font-medium text-slate-800">{employer.suspensionReason || "No reason recorded"}</span>
+            Reason on file: <span className="font-medium text-slate-800">{target.suspensionReason || "No reason recorded"}</span>
           </p>
         ) : (
           <Field label="Suspension reason" hint="Recorded in the audit log.">
@@ -252,6 +277,18 @@ export default function AdminEmployerDetail() {
           </Field>
         )}
       </Modal>
+
+      <BulkDialog
+        entity="employers"
+        action={bulkAction}
+        ids={[...selection.selected]}
+        labels={Object.fromEntries((data?.data ?? []).map((row) => [row.id, row.companyName || row.email || row.id]))}
+        onClose={() => setBulkAction(null)}
+        onDone={() => {
+          selection.clear();
+          void reload();
+        }}
+      />
     </div>
   );
 }

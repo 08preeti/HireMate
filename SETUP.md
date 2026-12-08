@@ -68,8 +68,10 @@ one-time run. Remove `SUPER_ADMIN_PASSWORD` afterwards.
 Password policy: 12+ characters by default (configurable upward in Admin → Settings), upper-case,
 lower-case, a number and a symbol, max 72 bytes, and it must not contain the email name.
 
-The Super Admin must enrol MFA on first sign-in. If MFA is lost, use the existing recovery codes or
-`npm run admin:unlock` (see `scripts/unlockAdmin.js`).
+The Super Admin must enrol MFA on first sign-in. If MFA is lost, use the existing recovery codes.
+Locked out after failed attempts: `npm run admin:unlock`. Forgot the password: `npm run admin:recover`
+prints a single-use token and the Super Admin finishes at `/admin/recover` (MFA stays enforced, every
+session is signed out; see `PART-8-CHANGELOG.md`).
 
 ## 3. Frontend
 

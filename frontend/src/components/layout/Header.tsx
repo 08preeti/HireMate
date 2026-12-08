@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { useLanguage } from "@/context/LanguageContext";
+import { LANGUAGE_META, useLanguage } from "@/context/LanguageContext";
 import { ROLE_SELECT, isStandalonePath } from "@/config/routes";
 import { translations } from "@/i18n/translations";
 import type { Language } from "@/types";
@@ -16,7 +16,7 @@ const NAV_IDLE = "text-white py-1 px-1.5 text-[14px] no-underline";
 export default function Header() {
   const pathname = usePathname();
   const router = useRouter();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, enabledLanguages } = useLanguage();
   const t = translations[language];
   const L = (en: string, hi: string, mr: string) =>
     language === "mr" ? mr : language === "hi" ? hi : en;
@@ -105,9 +105,11 @@ export default function Header() {
           onChange={(e) => setLanguage(e.target.value as Language)}
           className="py-1 px-2 rounded-md text-[13px] cursor-pointer"
         >
-          <option value="en">English</option>
-          <option value="hi">हिंदी</option>
-          <option value="mr">मराठी</option>
+          {enabledLanguages.map((code) => (
+            <option key={code} value={code}>
+              {LANGUAGE_META[code].label}
+            </option>
+          ))}
         </select>
 
         {/* Sign-in area: nothing until the session has been read (no flashing of the wrong buttons) */}

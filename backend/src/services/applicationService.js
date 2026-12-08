@@ -14,6 +14,7 @@ import {
 } from "../constants/workRules.js";
 import { LOCATION_SHARING_STATUSES } from "../constants/locationRules.js";
 import { publishChanged } from "./trackingHub.js";
+import { assertJobApproved } from "../utils/jobModeration.js";
 import {
   RESERVING_STATUSES,
   assertJobOpen,
@@ -119,6 +120,8 @@ export async function decideApplication(employerId, applicationId, decision) {
     (!job || job.employer.toString() === employerId);
   if (!ownsIt) throw new HttpError(403, "Not authorized");
   if (!job) throw new HttpError(404, "Job not found");
+  // Never confirm a new worker on a job that moderation has taken offline.
+  if (decision === "accepted") assertJobApproved(job);
 
   const pendingFilter = {
     _id: application._id,

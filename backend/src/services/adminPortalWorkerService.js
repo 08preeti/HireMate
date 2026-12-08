@@ -16,16 +16,6 @@ import { jobRef } from "./adminPortalShapers.js";
 import { applicationSummary, workerSummary } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
 
-// What an administrator needs to see in the audit trail for a suspension change: nothing else about
-// the account (no contact details, no credentials) is copied into the log.
-const suspensionState = (worker) => ({
-  status: worker.status || "active",
-  suspensionReason: worker.suspensionReason || "",
-  suspendedAt: worker.suspendedAt
-    ? new Date(worker.suspendedAt).toISOString()
-    : null,
-});
-
 const SORTS = {
   newest: { createdAt: -1, _id: -1 },
   oldest: { createdAt: 1, _id: 1 },
@@ -35,15 +25,13 @@ const SORTS = {
 
 const mapById = (docs) => new Map(docs.map((doc) => [String(doc._id), doc]));
 
-export async function listWorkers(rawQuery = {}) {
-  const { page, limit, skip } = parsePagination(rawQuery);
+/** Shared by the list endpoint and the CSV export so both always apply identical filters. */
+export function buildWorkerFilter(rawQuery = {}) {
   const filter = {};
   if (rawQuery.status === "suspended") filter.status = "suspended";
   else if (rawQuery.status === "active") filter.status = { $ne: "suspended" };
-  if (rawQuery.availability === "available")
-    filter["availability.isAvailable"] = { $ne: false };
-  if (rawQuery.availability === "unavailable")
-    filter["availability.isAvailable"] = false;
+  if (rawQuery.availability === "available") filter["availability.isAvailable"] = { $ne: false };
+  if (rawQuery.availability === "unavailable") filter["availability.isAvailable"] = false;
   if (rawQuery.availability === "busy") filter._id = null; // no stored "busy" flag
   const skill = cleanText(rawQuery.skill, 100);
   if (skill) filter.skills = new RegExp(`^${escapeRegex(skill)}$`, "i");
@@ -76,6 +64,14 @@ export async function listWorkers(rawQuery = {}) {
       },
     ];
   }
+  return filter;
+}
+
+export const WORKER_SORTS = SORTS;
+
+export async function listWorkers(rawQuery = {}) {
+  const { page, limit, skip } = parsePagination(rawQuery);
+  const filter = buildWorkerFilter(rawQuery);
 
   const sort = SORTS[rawQuery.sort] || SORTS.newest;
   const [rows, total] = await Promise.all([
@@ -94,16 +90,11 @@ export async function listWorkers(rawQuery = {}) {
         { $group: { _id: "$worker", count: { $sum: 1 } } },
       ])
     : [];
-  const completedById = new Map(
-    completedCounts.map((row) => [String(row._id), row.count]),
-  );
+  const completedById = new Map(completedCounts.map((row) => [String(row._id), row.count]));
 
   return paginated(
     rows.map((worker) => ({
-      ...workerSummary({
-        ...worker,
-        completedJobs: completedById.get(String(worker._id)) || 0,
-      }),
+      ...workerSummary({ ...worker, completedJobs: completedById.get(String(worker._id)) || 0 }),
     })),
     total,
     page,
@@ -112,8 +103,7 @@ export async function listWorkers(rawQuery = {}) {
 }
 
 export async function getWorkerDetail(id) {
-  if (!mongoose.isValidObjectId(id))
-    throw new HttpError(404, "Worker not found");
+  if (!mongoose.isValidObjectId(id)) throw new HttpError(404, "Worker not found");
   const worker = await Worker.findById(id).lean();
   if (!worker) throw new HttpError(404, "Worker not found");
 
@@ -122,27 +112,11 @@ export async function getWorkerDetail(id) {
     .limit(50)
     .lean();
 
-  const jobIds = [
-    ...new Set(
-      applications
-        .map((a) => a.job)
-        .filter(Boolean)
-        .map(String),
-    ),
-  ];
-  const employerIds = [
-    ...new Set(
-      applications
-        .map((a) => a.employer)
-        .filter(Boolean)
-        .map(String),
-    ),
-  ];
+  const jobIds = [...new Set(applications.map((a) => a.job).filter(Boolean).map(String))];
+  const employerIds = [...new Set(applications.map((a) => a.employer).filter(Boolean).map(String))];
   const [jobs, employers, statusCounts, completed] = await Promise.all([
     jobIds.length ? Job.find({ _id: { $in: jobIds } }).lean() : [],
-    employerIds.length
-      ? Employer.find({ _id: { $in: employerIds } }).lean()
-      : [],
+    employerIds.length ? Employer.find({ _id: { $in: employerIds } }).lean() : [],
     Application.aggregate([
       { $match: { worker: worker._id } },
       { $group: { _id: "$status", count: { $sum: 1 } } },
@@ -152,9 +126,7 @@ export async function getWorkerDetail(id) {
   const jobById = mapById(jobs);
   const employerById = mapById(employers);
 
-  const stats = Object.fromEntries(
-    statusCounts.map((row) => [row._id, row.count]),
-  );
+  const stats = Object.fromEntries(statusCounts.map((row) => [row._id, row.count]));
   const detailed = workerSummary({ ...worker, completedJobs: completed });
 
   return {
@@ -167,15 +139,7 @@ export async function getWorkerDetail(id) {
       }),
     ),
     workHistory: applications
-      .filter((application) =>
-        [
-          "confirmed",
-          "on_the_way",
-          "arrived",
-          "completed",
-          "cancelled",
-        ].includes(application.status),
-      )
+      .filter((application) => ["confirmed", "on_the_way", "arrived", "completed", "cancelled"].includes(application.status))
       .slice(0, 25)
       .map((application) => ({
         id: String(application._id),
@@ -187,16 +151,11 @@ export async function getWorkerDetail(id) {
         workStartedAt: application.workStartedAt || application.updatedAt,
         workCompletedAt: application.completedAt || null,
         appliedAt: application.createdAt,
-        worker: {
-          id: detailed.id,
-          fullName: detailed.fullName,
-          city: detailed.city,
-        },
+        worker: { id: detailed.id, fullName: detailed.fullName, city: detailed.city },
         employer: employerById.get(String(application.employer))
           ? {
               id: String(application.employer),
-              companyName: employerById.get(String(application.employer))
-                .companyName,
+              companyName: employerById.get(String(application.employer)).companyName,
               city: employerById.get(String(application.employer)).city || "",
             }
           : null,
@@ -217,15 +176,11 @@ export async function getWorkerDetail(id) {
 export async function suspendWorker(req) {
   const worker = await Worker.findById(req.params.id);
   if (!worker) throw new HttpError(404, "Worker not found");
-  if (worker.status === "suspended")
-    throw new HttpError(409, "This worker is already suspended.");
+  if (worker.status === "suspended") throw new HttpError(409, "This worker is already suspended.");
   const reason = cleanText(req.body?.reason, 1000);
-  if (reason.length < 5)
-    throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
-  if (req.body?.confirmation !== true)
-    throw new HttpError(400, "Confirm this action before continuing.");
+  if (reason.length < 5) throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
+  if (req.body?.confirmation !== true) throw new HttpError(400, "Confirm this action before continuing.");
 
-  const before = suspensionState(worker);
   worker.status = "suspended";
   worker.suspensionReason = reason;
   worker.suspendedAt = new Date();
@@ -239,8 +194,6 @@ export async function suspendWorker(req) {
     targetId: worker._id,
     targetLabel: worker.name,
     details: { reason },
-    before,
-    after: suspensionState(worker),
   });
 
   return { status: worker.status };
@@ -249,10 +202,8 @@ export async function suspendWorker(req) {
 export async function reactivateWorker(req) {
   const worker = await Worker.findById(req.params.id);
   if (!worker) throw new HttpError(404, "Worker not found");
-  if (worker.status === "active")
-    throw new HttpError(409, "This worker is already active.");
+  if (worker.status === "active") throw new HttpError(409, "This worker is already active.");
   const previousReason = worker.suspensionReason;
-  const before = suspensionState(worker);
 
   worker.status = "active";
   worker.suspensionReason = "";
@@ -266,12 +217,7 @@ export async function reactivateWorker(req) {
     targetType: "worker",
     targetId: worker._id,
     targetLabel: worker.name,
-    details: {
-      reason: cleanText(req.body?.reason, 1000),
-      previousSuspensionReason: previousReason,
-    },
-    before,
-    after: suspensionState(worker),
+    details: { reason: cleanText(req.body?.reason, 1000), previousSuspensionReason: previousReason },
   });
 
   return { status: worker.status };

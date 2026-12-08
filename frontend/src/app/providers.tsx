@@ -3,9 +3,10 @@
 import { useEffect, type ReactNode } from "react";
 import { AuthProvider } from "@/context/AuthContext";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { PlatformSettingsProvider } from "@/context/PlatformSettingsContext";
+import MaintenanceGate from "@/components/platform/MaintenanceGate";
 import { AssistantProvider } from "@/context/AssistantContext";
 import { ToastProvider } from "@/components/ui/Toast";
-import SuspensionNotice from "@/components/ui/SuspensionNotice";
 import { API_URL } from "@/config/env";
 
 export default function Providers({ children }: { children: ReactNode }) {
@@ -48,15 +49,16 @@ export default function Providers({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <AssistantProvider>
-          <ToastProvider>
-            {children}
-            <SuspensionNotice />
-          </ToastProvider>
-        </AssistantProvider>
-      </AuthProvider>
-    </LanguageProvider>
+    <PlatformSettingsProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <AssistantProvider>
+            <ToastProvider>
+              <MaintenanceGate>{children}</MaintenanceGate>
+            </ToastProvider>
+          </AssistantProvider>
+        </AuthProvider>
+      </LanguageProvider>
+    </PlatformSettingsProvider>
   );
 }

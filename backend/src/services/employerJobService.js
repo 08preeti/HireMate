@@ -29,6 +29,7 @@ import {
 } from "./vacancyService.js";
 import { notifyJobClosed, notifyJobUpdated } from "./notificationService.js";
 import { resolvePhotos } from "./jobPhotos.js";
+import { getJobCategories } from "./platformSettings.js";
 
 const everyLanguage = (value) => ({ en: value, hi: value, mr: value });
 const entry = (event, by) => ({ event, by, at: new Date() });
@@ -200,7 +201,12 @@ export async function updateEmployerJob(employerId, jobId, body) {
   if (job.status === "completed")
     throw new HttpError(409, "A completed job cannot be edited");
 
-  const patch = parseJobInput(body, { partial: true });
+  // Existing jobs keep their category; only changing it to a disabled/unknown one is refused.
+  const patch = parseJobInput(body, {
+    partial: true,
+    categories: await getJobCategories(),
+    currentCategory: job.category,
+  });
 
   const photoInput = patch.photos;
   delete patch.photos;

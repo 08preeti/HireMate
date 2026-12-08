@@ -803,6 +803,43 @@ const TEXT = {
   jt_full_time: ["Full time", "फुल टाइम", "पूर्णवेळ"],
   jt_contract: ["Contract", "अनुबंध", "करार"],
   jm_view: ["View details", "विवरण देखें", "तपशील पहा"],
+  mod_pending_title: [
+    "Waiting for review",
+    "समीक्षा की प्रतीक्षा में",
+    "पुनरावलोकनाच्या प्रतीक्षेत",
+  ],
+  mod_pending_body: [
+    "Workers cannot see this job yet. It goes live once HireMate approves it.",
+    "कामगार अभी यह नौकरी नहीं देख सकते। HireMate की मंज़ूरी के बाद यह लाइव होगी।",
+    "कामगारांना ही नोकरी अजून दिसत नाही. HireMate ने मंजूर केल्यावर ती लाइव्ह होईल.",
+  ],
+  mod_rejected_title: ["Job rejected", "नौकरी अस्वीकार की गई", "नोकरी नाकारली"],
+  mod_rejected_body: [
+    "Workers cannot see this job or apply to it.",
+    "कामगार यह नौकरी नहीं देख सकते और न ही आवेदन कर सकते हैं।",
+    "कामगार ही नोकरी पाहू शकत नाहीत आणि अर्जही करू शकत नाहीत.",
+  ],
+  mod_suspended_title: [
+    "Job suspended",
+    "नौकरी निलंबित की गई",
+    "नोकरी निलंबित केली",
+  ],
+  mod_suspended_body: [
+    "Workers cannot see this job or apply to it for now.",
+    "फिलहाल कामगार यह नौकरी नहीं देख सकते और न ही आवेदन कर सकते हैं।",
+    "सध्या कामगार ही नोकरी पाहू शकत नाहीत आणि अर्जही करू शकत नाहीत.",
+  ],
+  mod_reason: ["Reason", "कारण", "कारण"],
+  mod_contact: [
+    "If you think this is a mistake, contact HireMate support.",
+    "अगर आपको लगता है कि यह गलती है, तो HireMate सपोर्ट से संपर्क करें।",
+    "हे चुकीचे वाटत असल्यास HireMate सपोर्टशी संपर्क साधा.",
+  ],
+  mod_posted_pending: [
+    "Your job was sent for review. Workers will see it once HireMate approves it.",
+    "आपकी नौकरी समीक्षा के लिए भेजी गई है। HireMate की मंज़ूरी के बाद कामगार इसे देखेंगे।",
+    "तुमची नोकरी पुनरावलोकनासाठी पाठवली आहे. HireMate ने मंजूर केल्यावर कामगारांना ती दिसेल.",
+  ],
   jm_edit: ["Edit job", "नौकरी बदलें", "नोकरी बदला"],
   jm_apps: ["View applications", "आवेदन देखें", "अर्ज पहा"],
   jm_close: ["Close job", "नौकरी बंद करें", "नोकरी बंद करा"],

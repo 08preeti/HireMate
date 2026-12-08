@@ -6,6 +6,7 @@ import {
   WEEK_DAYS,
 } from "../../validators/workerValidators.js";
 import { validateNewJob } from "../../validators/jobValidators.js";
+import { resolveNewJobCategory } from "../platformSettings.js";
 import {
   JOB_TYPES,
   SALARY_UNITS,
@@ -955,6 +956,8 @@ export function createToolRegistry(deps) {
       },
       async prepare(ctx, args) {
         const fields = buildJob(args, ctx);
+        if (fields.category)
+          fields.category = await resolveNewJobCategory(fields.category);
         const { jobs } = await deps.listEmployerJobs(ctx.auth.id);
         const same = jobs.find(
           (j) =>

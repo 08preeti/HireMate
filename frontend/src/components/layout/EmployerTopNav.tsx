@@ -13,15 +13,13 @@ import {
 import NotificationBell from "@/components/notifications/NotificationBell";
 import { useAuth } from "@/context/AuthContext";
 import { useEmployerData } from "@/context/EmployerDataContext";
-import { useLanguage } from "@/context/LanguageContext";
+import { LANGUAGE_META, useLanguage } from "@/context/LanguageContext";
 import { ROLE_LOGIN } from "@/config/routes";
 import type { Language } from "@/types";
 
-const LANGUAGES: { code: Language; short: string; label: string }[] = [
-  { code: "en", short: "EN", label: "English" },
-  { code: "hi", short: "हिं", label: "हिंदी" },
-  { code: "mr", short: "मरा", label: "मराठी" },
-];
+const LANGUAGES: { code: Language; short: string; label: string }[] = (
+  ["en", "hi", "mr"] as const
+).map((code) => ({ code, ...LANGUAGE_META[code] }));
 
 interface EmployerTopNavProps {
   hasUnread?: boolean;
@@ -37,7 +35,7 @@ export default function EmployerTopNav({
   const router = useRouter();
   const { setUnreadNotifications } = useEmployerData();
   const { employer, logout } = useAuth();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, enabledLanguages } = useLanguage();
   const [menu, setMenu] = useState(false);
   const [langMenu, setLangMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -124,7 +122,7 @@ export default function EmployerTopNav({
               role="menu"
               className="absolute right-0 top-[calc(100%+8px)] w-40 rounded-xl bg-white text-slate-800 border border-slate-200 shadow-lg p-1.5"
             >
-              {LANGUAGES.map((l) => (
+              {LANGUAGES.filter((l) => enabledLanguages.includes(l.code)).map((l) => (
                 <button
                   key={l.code}
                   role="menuitemradio"

@@ -12,6 +12,7 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "./AuthContext";
 import { useLanguage } from "./LanguageContext";
+import { usePlatformSettings } from "./PlatformSettingsContext";
 import { announceAssistantDataChanged } from "@/lib/assistantEvents";
 import {
   fetchGreeting,
@@ -104,6 +105,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { authenticated, role, user } = useAuth();
   const { language } = useLanguage();
+  // Admin Settings → JARVIS: `jarvisEnabled` hides/blocks the assistant, `voiceEnabled` the voice features.
+  const { jarvisEnabled, voiceEnabled } = usePlatformSettings();
 
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -327,7 +330,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
 
   const speakText = useCallback(
     (text: string, options?: { isGreeting?: boolean }) => {
-      if (isMuted || !text) return;
+      if (isMuted || !voiceEnabled || !text) return;
 
       jarvisVoiceService.speak(text, {
         language,
@@ -355,12 +358,13 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         },
       });
     },
-    [isMuted, language, continuousVoice],
+    [isMuted, voiceEnabled, language, continuousVoice],
   );
 
   speakTextRef.current = speakText;
 
   const startListeningInternal = useCallback(() => {
+    if (!voiceEnabled) return;
     const w = window as SpeechWindow;
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!Ctor) return;
@@ -447,7 +451,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     } catch {
       setIsListening(false);
     }
-  }, [language, stopSpeaking, orbState, commitTranscript]);
+  }, [voiceEnabled, language, stopSpeaking, orbState, commitTranscript]);
 
   const startListening = useCallback(() => {
     startListeningInternal();
@@ -538,6 +542,24 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     }
   }, [speakText]);
 
+  // Switched off while in use: close the panel / stop any speech and listening right away.
+  useEffect(() => {
+    if (jarvisEnabled) return;
+    setIsOpen(false);
+    setOrbState("idle");
+  }, [jarvisEnabled]);
+
+  useEffect(() => {
+    if (voiceEnabled) return;
+    jarvisVoiceService.stop();
+    try {
+      recogRef.current?.abort();
+    } catch {}
+    setIsListening(false);
+    setIsSpeaking(false);
+    setAutoplayBlocked(false);
+  }, [voiceEnabled]);
+
   useEffect(() => {
     if (!authenticated || !user) {
       setGreeting(null);
@@ -546,6 +568,9 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       welcomedUserIdRef.current = null;
       return;
     }
+
+    // JARVIS off: no greeting call at all (the backend would answer 503).
+    if (!jarvisEnabled) return;
 
     const currentUserId = (user as any)._id || (user as any).id || role;
     if (welcomedUserIdRef.current === currentUserId) {
@@ -585,7 +610,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     return () => {
       isSubscribed = false;
     };
-  }, [authenticated, user, role, isMuted]);
+  }, [authenticated, user, role, isMuted, jarvisEnabled]);
 
   const startVoiceGreeting = useCallback(() => {
     setAutoplayBlocked(false);

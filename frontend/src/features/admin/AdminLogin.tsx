@@ -177,6 +177,11 @@ export default function AdminLogin() {
               <button type="submit" disabled={busy} className={primaryBtn}>
                 {busy ? "Signing in…" : "Continue"}
               </button>
+              <div className="text-center">
+                <a href="/admin/recover" className={linkBtn}>
+                  Super Admin: lost your password?
+                </a>
+              </div>
             </form>
           )}
 

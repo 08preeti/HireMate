@@ -13,6 +13,7 @@ import {
   revokeSession,
   sessions,
   verifyMfa,
+  recover,
 } from "../controllers/adminAuthController.js";
 import { authenticateAdmin, requireAdminCsrf } from "../middleware/adminAuth.js";
 import {
@@ -29,6 +30,8 @@ router.post("/mfa/verify", adminMfaLimiter, verifyMfa);
 // setup/* accept EITHER a challengeToken (first sign-in) OR a session cookie + CSRF token
 router.post("/mfa/setup/begin", adminMfaLimiter, mfaSetupBegin);
 router.post("/mfa/setup/confirm", adminMfaLimiter, mfaSetupConfirm);
+// Super Admin password recovery: needs the operator-issued token (`npm run admin:recover`).
+router.post("/recover", adminMfaLimiter, recover);
 router.post("/refresh", adminRefreshLimiter, refresh);
 router.post("/logout", logout);
 
