@@ -18,6 +18,12 @@ export const REPORT_CATEGORIES = [
   "other",
 ];
 
+const OPEN_STATUSES = ["open", "under_review"];
+
+/** One open report per reporter + target: this key is unique while the report is open. */
+export const openReportKey = ({ reporterType, reporterId, subjectType, subjectId }) =>
+  [reporterType, reporterId, subjectType, subjectId].map(String).join(":");
+
 const reportNoteSchema = new mongoose.Schema(
   {
     note: { type: String, required: true, maxlength: 2000 },
@@ -59,7 +65,9 @@ const reportSchema = new mongoose.Schema(
     reference: { type: String, required: true, unique: true, index: true },
     category: { type: String, enum: REPORT_CATEGORIES, default: "other" },
     reporterType: { type: String, enum: ["worker", "employer"], required: true },
+    reporterId: { type: mongoose.Schema.Types.ObjectId, index: true },
     reporterName: { type: String, default: "" },
+    reporterPhone: { type: String, default: "" },
     reporterEmail: { type: String, default: "", lowercase: true, trim: true },
     subjectType: {
       type: String,
@@ -81,6 +89,7 @@ const reportSchema = new mongoose.Schema(
     notes: { type: [reportNoteSchema], default: [] },
     timeline: { type: [reportTimelineSchema], default: [] },
     appeal: { type: appealSchema, default: undefined },
+    openKey: { type: String },
     submittedAt: { type: Date, default: Date.now, index: true },
     resolvedAt: Date,
   },
@@ -88,5 +97,25 @@ const reportSchema = new mongoose.Schema(
 );
 
 reportSchema.index({ submittedAt: -1, _id: -1 });
+// Blocks a second open report from the same reporter on the same target (409), even under races.
+reportSchema.index(
+  { openKey: 1 },
+  { unique: true, partialFilterExpression: { openKey: { $type: "string" } } },
+);
+
+// Keep openKey in step with status, so closing a report frees the slot with no extra code elsewhere.
+reportSchema.pre("save", function setOpenKey(next) {
+  const trackable =
+    this.type !== "appeal" && this.reporterId && this.subjectId && OPEN_STATUSES.includes(this.status);
+  this.openKey = trackable
+    ? openReportKey({
+        reporterType: this.reporterType,
+        reporterId: this.reporterId,
+        subjectType: this.subjectType,
+        subjectId: this.subjectId,
+      })
+    : undefined;
+  next();
+});
 
 export default mongoose.models.Report || mongoose.model("Report", reportSchema);

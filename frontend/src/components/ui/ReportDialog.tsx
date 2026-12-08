@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/services/api";
 import { submitReport, type ReportTargetType } from "@/services/reports";
 
@@ -26,6 +28,8 @@ export default function ReportDialog({ open, targetType, targetId, targetName, o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
+  const { role } = useAuth();
+  const myReportsHref = role === "employer" ? "/employer-reports" : "/my-reports";
 
   useEffect(() => {
     if (open) return;
@@ -75,9 +79,14 @@ export default function ReportDialog({ open, targetType, targetId, targetName, o
             <p className="mb-0 mt-2 text-[14.5px] leading-relaxed text-[#5b6a88]">
               Our team will review it. Your reference is <strong>{reference}</strong>. We will notify you when it is closed.
             </p>
-            <button type="button" onClick={onClose} className="mt-5 cursor-pointer rounded-lg bg-[#1f6bff] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#1859d6]">
-              Done
-            </button>
+            <div className="mt-5 flex justify-center gap-3">
+              <button type="button" onClick={onClose} className="cursor-pointer rounded-lg border border-[#dde4f0] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0b1b3d]">
+                Done
+              </button>
+              <Link href={myReportsHref} className="rounded-lg bg-[#1f6bff] px-4 py-2.5 text-[14px] font-semibold text-white no-underline hover:bg-[#1859d6]">
+                View my reports
+              </Link>
+            </div>
           </div>
         ) : (
           <>

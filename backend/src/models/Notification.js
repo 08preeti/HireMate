@@ -24,6 +24,9 @@ export const NOTIFICATION_TYPES = [
   "announcement",
   "appeal_approved",
   "appeal_denied",
+  "report_under_review",
+  "report_resolved",
+  "report_dismissed",
 ];
 
 const notificationSchema = new mongoose.Schema(

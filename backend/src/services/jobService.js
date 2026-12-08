@@ -9,6 +9,7 @@ import { composeDescription } from "../constants/jobRules.js";
 import { loggable } from "../utils/privacy.js";
 import { resolvePhotos } from "./jobPhotos.js";
 import { resolveNewJobCategory } from "./platformSettings.js";
+import { createReport } from "./reportService.js";
 
 const everyLanguage = (value) => ({ en: value, hi: value, mr: value });
 
@@ -96,16 +97,17 @@ export async function reportJob(id, workerId, reasonInput) {
     typeof reasonInput !== "string"
   )
     throw new HttpError(400, "Reason must be text");
-  const reason = loggable(reasonInput, 300);
-  if (reason.length < 3)
-    throw new HttpError(400, "Please tell us why you are reporting this job");
-  // Reports are written to the server log with the verified reporter id; there is no reports collection yet.
-  console.log(
-    `🚨 Job reported: ${id} | Reason: ${reason} | Reporter: ${workerId}`,
-  );
+  // Saved as a real Report so it appears in the Super Admin Reports queue.
+  const result = await createReport({
+    reporter: { id: workerId, role: ROLES.WORKER },
+    targetType: "job",
+    targetId: id,
+    reason: reasonInput ?? "",
+  });
   return {
     success: true,
     message: "Report submitted. We will review this job.",
+    reference: result.reference,
   };
 }
 

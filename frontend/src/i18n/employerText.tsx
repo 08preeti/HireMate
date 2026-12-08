@@ -575,6 +575,7 @@ const TEXT = {
   nav_completed: ["Completed Jobs", "पूरे हुए काम", "पूर्ण झालेली कामे"],
   nav_findWorkers: ["Find Workers", "कामगार खोजें", "कामगार शोधा"],
   nav_notifications: ["Notifications", "सूचनाएं", "सूचना"],
+  nav_reports: ["My Reports", "मेरी रिपोर्ट", "माझ्या तक्रारी"],
   nav_profile: [
     "Profile & Settings",
     "प्रोफ़ाइल और सेटिंग",

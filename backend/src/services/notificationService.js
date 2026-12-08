@@ -755,3 +755,48 @@ export async function notifyAppealDecision({ role, recipient, reference, decisio
     "appeal_decision",
   );
 }
+
+const REPORT_UPDATE_COPY = {
+  under_review: {
+    type: "report_under_review",
+    title: "Your report is being reviewed",
+    message: (ref, label) =>
+      `Our team has started reviewing your report ${ref}${label ? ` about ${label}` : ""}.`,
+  },
+  resolved: {
+    type: "report_resolved",
+    title: "Your report was resolved",
+    message: (ref, label) =>
+      `Your report ${ref}${label ? ` about ${label}` : ""} has been reviewed and resolved. Thank you for helping keep HireMate safe.`,
+  },
+  rejected: {
+    type: "report_dismissed",
+    title: "Your report was closed",
+    message: (ref, label) =>
+      `Your report ${ref}${label ? ` about ${label}` : ""} was reviewed and closed with no action. You can file a new report if something changes.`,
+  },
+};
+
+/**
+ * Tells the reporter that an admin moved their report forward. The text is deliberately generic:
+ * it never contains admin notes, resolution text or admin names. Best effort: a failure here must
+ * never undo the admin's status change. Reports without a reporterId (very old ones) are skipped.
+ */
+export async function notifyReportUpdate(report, status) {
+  const copy = REPORT_UPDATE_COPY[status];
+  if (!copy || !report?.reporterId) return;
+  if (!["worker", "employer"].includes(report.reporterType)) return;
+  await createMany(
+    [
+      {
+        recipient: report.reporterId,
+        role: report.reporterType,
+        type: copy.type,
+        title: copy.title,
+        message: copy.message(report.reference, report.subjectLabel),
+        dedupeKey: `report:${report.reference}:${status}`,
+      },
+    ],
+    "report_update",
+  );
+}
