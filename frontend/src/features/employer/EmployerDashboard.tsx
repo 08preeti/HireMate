@@ -51,8 +51,10 @@ import type {
   ApplicationStatus,
   EmployerJob,
   EmployerJobsSummary,
+  EmployerAccount,
   LiveApplication,
 } from "@/types";
+import EmployerStatusBanner from "@/components/employer/EmployerStatusBanner";
 import { STATUS_LABEL, STATUS_TONE, jobStatusOf } from "./jobs/jobHelpers";
 
 fixLeafletIcons();
@@ -300,6 +302,7 @@ export default function EmployerDashboard() {
   locRef.current = loc;
   const [jobs, setJobs] = useState<EmployerJob[]>([]);
   const [stats, setStats] = useState<EmployerJobsSummary | null>(null);
+  const [account, setAccount] = useState<EmployerAccount | null>(null);
   const [totalApps, setTotalApps] = useState(0);
 
   const [seenApps, setSeenApps] = useState<number | null>(null);
@@ -325,6 +328,7 @@ export default function EmployerDashboard() {
       setJobs(data.jobs || []);
       setTotalApps(data.totalApplications || 0);
       setStats(data.stats ?? null);
+      setAccount(data.account ?? null);
     } catch {
     } finally {
       setLoading(false);
@@ -579,6 +583,7 @@ export default function EmployerDashboard() {
         </div>
       ) : (
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+          <EmployerStatusBanner account={account} />
           {/* Welcome banner */}
           <div className="rounded-xl bg-white border border-slate-200 px-5 py-5 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="min-w-0">

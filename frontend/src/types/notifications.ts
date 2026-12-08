@@ -19,8 +19,8 @@ export type NotificationType =
   | "completion_approved"
   | "completion_rejected"
   | "review_received"
-  | "report_resolved"
-  | "report_dismissed";
+  | "appeal_approved"
+  | "appeal_denied";
 
 export interface AppNotification {
   _id: string;

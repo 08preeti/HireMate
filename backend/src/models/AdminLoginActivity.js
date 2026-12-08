@@ -13,6 +13,11 @@ export const ADMIN_ACTIVITY = Object.freeze({
   LOGOUT: "logout",
   SESSION_REVOKED: "session_revoked",
   SESSIONS_REVOKED_ALL: "sessions_revoked_all",
+  // Part 8: Super Admin password recovery (operator-issued, single-use token).
+  RECOVERY_TOKEN_ISSUED: "password_recovery_issued",
+  RECOVERY_TOKEN_CANCELLED: "password_recovery_cancelled",
+  PASSWORD_RECOVERED: "password_recovered",
+  RECOVERY_FAILED: "password_recovery_failed",
 });
 
 const adminLoginActivitySchema = new mongoose.Schema(

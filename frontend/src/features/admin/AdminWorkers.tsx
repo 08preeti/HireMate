@@ -22,11 +22,13 @@ import {
   titleCase,
   type Column,
 } from "@/components/admin/portal/PortalUI";
+import { BulkBar, BulkDialog, ExportButton, useRowSelection, type BulkActionDef } from "@/components/admin/portal/BulkTools";
+import { refreshAdminBadges } from "@/hooks/useAdminBadges";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useAsyncData, useDebouncedValue } from "@/hooks/usePortalData";
 import { portalWorkersApi } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
-import type { PortalWorkerSummary } from "@/types/adminPortal";
+import type { BulkActionName, PortalWorkerSummary } from "@/types/adminPortal";
 
 const PAGE_SIZE = 20;
 
@@ -43,6 +45,11 @@ export default function AdminWorkers() {
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const debounced = useDebouncedValue(search);
+  const canExport = admin?.permissions.includes("users.export");
+  const exportQuery = { search: debounced, status, availability, sort };
+  const selection = useRowSelection(JSON.stringify([page, exportQuery]));
+  const [bulkAction, setBulkAction] = useState<BulkActionName | null>(null);
+  const bulkActions: BulkActionDef[] = [{ action: "suspend", label: "Suspend selected", variant: "danger" }];
 
   const { data, loading, error, reload } = useAsyncData(
     () =>
@@ -79,6 +86,7 @@ export default function AdminWorkers() {
       }
       closeDialog();
       await reload();
+      refreshAdminBadges();
     } catch (caught) {
       toast(caught instanceof Error ? caught.message : "Action failed", "error");
     } finally {
@@ -179,6 +187,7 @@ export default function AdminWorkers() {
       <PageHeader
         title="Workers"
         description="Every registered worker account, with live application activity and suspension controls."
+        actions={canExport ? <ExportButton entity="workers" query={exportQuery} /> : undefined}
       />
 
       <Card>
@@ -233,7 +242,27 @@ export default function AdminWorkers() {
           </Field>
         </div>
 
+        {canManage && (
+          <BulkBar
+            count={selection.selected.size}
+            actions={bulkActions}
+            onAction={setBulkAction}
+            onClear={selection.clear}
+          />
+        )}
+
         <DataTable
+          selection={
+            canManage
+              ? {
+                  selected: selection.selected,
+                  onToggle: selection.toggle,
+                  onToggleAll: selection.toggleAll,
+                  isSelectable: (row) => row.status !== "suspended",
+                  label: (row) => row.fullName || row.phone || row.id,
+                }
+              : undefined
+          }
           columns={columns}
           rows={data?.data ?? []}
           getKey={(row) => row.id}
@@ -290,6 +319,18 @@ export default function AdminWorkers() {
           </Field>
         )}
       </Modal>
+
+      <BulkDialog
+        entity="workers"
+        action={bulkAction}
+        ids={[...selection.selected]}
+        labels={Object.fromEntries((data?.data ?? []).map((row) => [row.id, row.fullName || row.phone || row.id]))}
+        onClose={() => setBulkAction(null)}
+        onDone={() => {
+          selection.clear();
+          void reload();
+        }}
+      />
     </div>
   );
 }

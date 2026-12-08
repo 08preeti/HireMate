@@ -57,6 +57,7 @@ const NO_AUTO_REFRESH = [
   "/auth/mfa/setup",
   "/auth/refresh",
   "/auth/logout",
+  "/auth/recover",
 ];
 
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
@@ -159,6 +160,10 @@ export const adminAuthApi = {
 
   confirmMfaSetup: (challengeToken: string, code: string) =>
     request<AdminSessionPayload>("POST", "/auth/mfa/setup/confirm", { challengeToken, code }).then(remember),
+
+  /** Super Admin password recovery. Needs the single-use token from `npm run admin:recover`. Never signs in. */
+  recover: (input: { email: string; token: string; newPassword: string; code?: string; recoveryCode?: string }) =>
+    request<{ success: boolean; message: string }>("POST", "/auth/recover", input),
 
   /** Restores the session after a page load (the refresh cookie is the only thing that survives). */
   restore: () => refreshAdminSession(),

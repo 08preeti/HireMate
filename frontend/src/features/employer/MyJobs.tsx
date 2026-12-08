@@ -15,6 +15,7 @@ import { getMyJobs } from "@/services/jobs";
 import { onAssistantDataChanged } from "@/lib/assistantEvents";
 import type { EmployerJob, JobStatus } from "@/types";
 import VacancyMeter from "./jobs/VacancyMeter";
+import JobModerationBanner from "./jobs/JobModerationBanner";
 import {
   JOB_STATUS_ORDER,
   JOB_TYPE_LABEL,
@@ -193,6 +194,8 @@ export default function MyJobs() {
                   </span>
                 </div>
               </div>
+
+              <JobModerationBanner job={j} />
 
               {loc(j.location) && (
                 <p className="m-0 flex items-start gap-1.5 text-[13.5px] text-slate-500">

@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 
 export const REPORT_STATUSES = ["open", "under_review", "resolved", "rejected"];
 export const REPORT_PRIORITIES = ["low", "medium", "high", "critical"];
+// Part 8: a suspended user's appeal is stored as a Report of type "appeal" so admins handle it
+// in the same Reports queue. Documents created before Part 8 have no `type` and are reports.
+export const REPORT_TYPES = ["report", "appeal"];
+export const APPEAL_DECISIONS = ["approved", "denied"];
 export const REPORT_CATEGORIES = [
   "payment",
   "safety",
@@ -10,6 +14,7 @@ export const REPORT_CATEGORIES = [
   "no_show",
   "misconduct",
   "job_content",
+  "appeal",
   "other",
 ];
 
@@ -33,21 +38,29 @@ const reportTimelineSchema = new mongoose.Schema(
   { _id: false },
 );
 
+// Only set on appeals. `decisionNote` is the message the user is shown, so admins must write it
+// for the user; internal discussion goes in the report's private notes instead.
+const appealSchema = new mongoose.Schema(
+  {
+    accountType: { type: String, enum: ["worker", "employer"], required: true },
+    accountId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
+    suspendedAt: Date,
+    decision: { type: String, enum: APPEAL_DECISIONS },
+    decidedAt: Date,
+    decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    decisionNote: { type: String, default: "", maxlength: 1000 },
+  },
+  { _id: false },
+);
+
 const reportSchema = new mongoose.Schema(
   {
+    type: { type: String, enum: REPORT_TYPES, default: "report", index: true },
     reference: { type: String, required: true, unique: true, index: true },
     category: { type: String, enum: REPORT_CATEGORIES, default: "other" },
-    reporterType: {
-      type: String,
-      enum: ["worker", "employer"],
-      required: true,
-    },
-    // Part 3: the verified account behind the report. Optional so reports that
-    // existed before Part 3 (no reporterId) stay valid.
-    reporterId: { type: mongoose.Schema.Types.ObjectId, index: true },
+    reporterType: { type: String, enum: ["worker", "employer"], required: true },
     reporterName: { type: String, default: "" },
     reporterEmail: { type: String, default: "", lowercase: true, trim: true },
-    reporterPhone: { type: String, default: "" },
     subjectType: {
       type: String,
       enum: ["worker", "employer", "job", "application"],
@@ -60,56 +73,18 @@ const reportSchema = new mongoose.Schema(
       type: [{ name: String, url: String }],
       default: [],
     },
-    status: {
-      type: String,
-      enum: REPORT_STATUSES,
-      default: "open",
-      index: true,
-    },
-    priority: {
-      type: String,
-      enum: REPORT_PRIORITIES,
-      default: "medium",
-      index: true,
-    },
+    status: { type: String, enum: REPORT_STATUSES, default: "open", index: true },
+    priority: { type: String, enum: REPORT_PRIORITIES, default: "medium", index: true },
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
     assignedToName: { type: String, default: "" },
     resolution: { type: String, default: "" },
     notes: { type: [reportNoteSchema], default: [] },
     timeline: { type: [reportTimelineSchema], default: [] },
+    appeal: { type: appealSchema, default: undefined },
     submittedAt: { type: Date, default: Date.now, index: true },
     resolvedAt: Date,
-    // Duplicate guard: set only while the report is open / under review, so the
-    // partial unique index below allows one live report per reporter + target.
-    openKey: { type: String },
   },
   { timestamps: true },
-);
-
-const LIVE_STATUSES = ["open", "under_review"];
-
-export const openReportKey = ({
-  reporterType,
-  reporterId,
-  subjectType,
-  subjectId,
-}) =>
-  reporterId && subjectId
-    ? `${reporterType}:${reporterId}:${subjectType}:${subjectId}`
-    : undefined;
-
-// Runs for every save, including the admin status change, so closing a report
-// (resolved / rejected) frees the slot without the admin service knowing.
-reportSchema.pre("save", function syncOpenKey(next) {
-  this.openKey = LIVE_STATUSES.includes(this.status)
-    ? openReportKey(this)
-    : undefined;
-  next();
-});
-
-reportSchema.index(
-  { openKey: 1 },
-  { unique: true, partialFilterExpression: { openKey: { $type: "string" } } },
 );
 
 reportSchema.index({ submittedAt: -1, _id: -1 });

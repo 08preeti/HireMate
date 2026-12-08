@@ -1,4 +1,5 @@
 import Job from "../models/Job.js";
+import { publicJobFilter } from "../utils/jobModeration.js";
 import Application from "../models/Application.js";
 import Worker from "../models/Worker.js";
 import Employer from "../models/Employer.js";
@@ -33,6 +34,7 @@ export async function generateDailyBriefing(
       : ".*";
     const matchingJobs = await Job.find({
       status: "active",
+      ...publicJobFilter(),
       $or: [
         { "jobTitle.en": { $regex: skillRegex, $options: "i" } },
         { "skills.en": { $regex: skillRegex, $options: "i" } },

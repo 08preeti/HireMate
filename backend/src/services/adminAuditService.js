@@ -43,9 +43,18 @@ export async function recordAudit({
   }
 }
 
+/**
+ * `req.auditContext` (an object) is merged into every audit record's `details`. Bulk actions use
+ * it to stamp each per-item entry with the shared `bulkId`, so the items stay separate audit rows
+ * but can still be grouped.
+ */
 export const auditFromRequest = (req, input) =>
   recordAudit({
     ...input,
+    details:
+      req?.auditContext && typeof req.auditContext === "object"
+        ? { ...(input.details || {}), ...req.auditContext }
+        : input.details,
     req,
     adminId: input.adminId ?? req?.admin?._id,
     actorName: input.actorName ?? req?.admin?.name,

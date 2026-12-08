@@ -33,6 +33,10 @@ export interface Job {
   /** Bumped on every edit; used to refresh cached photos. */
   revision?: number;
   status?: JobStatus;
+  /** Admin moderation. Only "approved" (or missing = old jobs) is visible to workers. The owner's own list also returns the others. */
+  moderationStatus?: "pending" | "approved" | "rejected" | "suspended";
+  /** Admin's reason; the API sends it to the owning employer only. */
+  moderationReason?: string;
   // ── Optional employer-supplied details shown on the job page (each section hides when empty) ──
   /** Trade category tag, e.g. "Automobile Repair". */
   category?: string | LocalizedText;
@@ -140,6 +144,9 @@ export interface EmployerJobsSummary {
   reservedVacancies: number;
   totalVacancies: number;
   availableVacancies: number;
+  pendingReviewJobs?: number;
+  rejectedJobs?: number;
+  suspendedJobs?: number;
 }
 
 export type ApplicationStatus = "accepted" | "on_the_way" | "arrived" | "completed";

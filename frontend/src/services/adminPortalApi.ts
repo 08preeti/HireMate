@@ -3,6 +3,10 @@
 import { adminPortalDownload, adminPortalRequest } from "./adminApi";
 import type {
   ApiEnvelope,
+  BulkActionName,
+  BulkEntity,
+  BulkResult,
+  PortalBadges,
   Paginated,
   PortalAccount,
   PortalAdmin,
@@ -36,6 +40,25 @@ export function toQuery(query: Record<string, QueryValue> = {}): string {
 }
 
 const enc = (id: string) => encodeURIComponent(id);
+
+export const portalBadgesApi = {
+  get: () => adminPortalRequest<ApiEnvelope<PortalBadges>>("GET", "/badges"),
+};
+
+/** Bulk approve / suspend. Items succeed or fail independently; read `results`. */
+export const portalBulkApi = {
+  run: (entity: BulkEntity, input: { action: BulkActionName; ids: string[]; reason?: string }) =>
+    adminPortalRequest<ApiEnvelope<BulkResult> & { message: string }>("POST", `/bulk/${entity}`, {
+      ...input,
+      confirmation: true,
+    }),
+};
+
+/** CSV of the current filters (page / limit are ignored by the server). Needs users.export / jobs.export. */
+export const portalExportApi = {
+  download: (entity: BulkEntity, query: Record<string, QueryValue> = {}) =>
+    adminPortalDownload(`/${entity}/export${toQuery(query)}`),
+};
 
 export const portalDashboardApi = {
   overview: (days = 30) =>
@@ -118,6 +141,11 @@ export const portalReportsApi = {
     adminPortalRequest<ApiEnvelope<{ status: string }>>("POST", `/reports/${enc(id)}/status`, input),
   addNote: (id: string, note: string) =>
     adminPortalRequest<ApiEnvelope<{ note: string; authorName: string }>>("POST", `/reports/${enc(id)}/notes`, { note }),
+  decideAppeal: (id: string, input: { decision: "approve" | "deny"; message?: string }) =>
+    adminPortalRequest<ApiEnvelope<{ status: string; decision: string }>>("POST", `/reports/${enc(id)}/appeal-decision`, {
+      ...input,
+      confirmation: true,
+    }),
   assign: (id: string, input: { assignToSelf?: boolean; adminId?: string } = {}) =>
     adminPortalRequest<ApiEnvelope<{ assignedToName: string }>>("POST", `/reports/${enc(id)}/assign`, input),
 };

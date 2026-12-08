@@ -17,10 +17,12 @@ import {
 } from "../services/employerJobService.js";
 import { validateNewJob } from "../validators/jobValidators.js";
 import { sendError } from "../utils/httpError.js";
+import { getJobCategories } from "../services/platformSettings.js";
 
 export async function postJob(req, res) {
   try {
-    const fields = validateNewJob(req.body);
+    const categories = await getJobCategories();
+    const fields = validateNewJob(req.body, { categories });
     res.status(201).json(await createJob(req.auth.id, fields));
   } catch (err) {
     sendError(res, err, "Failed to post job");

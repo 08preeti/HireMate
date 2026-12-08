@@ -26,8 +26,8 @@ const SORTS = {
 
 const mapById = (docs) => new Map(docs.map((doc) => [String(doc._id), doc]));
 
-export async function listEmployers(rawQuery = {}) {
-  const { page, limit, skip } = parsePagination(rawQuery);
+/** Shared by the list endpoint and the CSV export so both always apply identical filters. */
+export function buildEmployerFilter(rawQuery = {}) {
   const filter = {};
   if (rawQuery.status === "suspended") filter.status = "suspended";
   else if (rawQuery.status === "active") filter.status = { $ne: "suspended" };
@@ -48,6 +48,14 @@ export async function listEmployers(rawQuery = {}) {
       { industry: rx },
     ];
   }
+  return filter;
+}
+
+export const EMPLOYER_SORTS = SORTS;
+
+export async function listEmployers(rawQuery = {}) {
+  const { page, limit, skip } = parsePagination(rawQuery);
+  const filter = buildEmployerFilter(rawQuery);
 
   const sort = SORTS[rawQuery.sort] || SORTS.newest;
   const [rows, total] = await Promise.all([
@@ -187,4 +195,31 @@ export async function reactivateEmployer(req) {
   });
 
   return { status: employer.status };
+}
+
+/**
+ * "Approve" for an employer means verifying the company (`verified = true`): it is what clears the
+ * employer from the sidebar's "pending employers" count. A suspended employer must be reactivated
+ * first so approval can never be used to bypass a suspension.
+ */
+export async function approveEmployer(req) {
+  const employer = await Employer.findById(req.params.id);
+  if (!employer) throw new HttpError(404, "Employer not found");
+  if (employer.status === "suspended")
+    throw new HttpError(409, "Reactivate this suspended employer before approving it.");
+  if (employer.verified === true) throw new HttpError(409, "This employer is already approved.");
+
+  employer.verified = true;
+  await employer.save();
+
+  await auditFromRequest(req, {
+    action: "employer.approved",
+    module: "employers",
+    targetType: "employer",
+    targetId: employer._id,
+    targetLabel: employer.companyName,
+    details: { reason: cleanText(req.body?.reason, 1000) },
+  });
+
+  return { verified: true };
 }

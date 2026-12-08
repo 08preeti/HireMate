@@ -2,9 +2,8 @@ import bcrypt from "bcryptjs";
 import Employer from "../models/Employer.js";
 import { HttpError } from "../utils/httpError.js";
 import { signEmployerToken } from "../utils/token.js";
-import { assertAccountActive } from "../utils/accountStatus.js";
-import { ROLES } from "../constants/roles.js";
 import { normalizeEmail } from "../validators/authValidators.js";
+import { newEmployerStatus } from "./employerApprovalService.js";
 
 const CASE_INSENSITIVE = { locale: "en", strength: 2 };
 const findByEmail = (email) =>
@@ -16,6 +15,7 @@ const session = (employer) => ({
     _id: employer._id,
     companyName: employer.companyName,
     email: employer.email,
+    status: employer.status || "active",
   },
 });
 
@@ -35,6 +35,7 @@ export async function registerEmployer({
       companyName: companyName.trim(),
       email,
       password: hashedPassword,
+      status: await newEmployerStatus(),
     });
   } catch (err) {
     if (err.code === 11000)
@@ -51,7 +52,5 @@ export async function loginEmployer({ email: rawEmail, password }) {
   const isMatch = await bcrypt.compare(password, employer.password);
   if (!isMatch) throw new HttpError(401, "Invalid credentials");
 
-  // After the password check, so suspension details are only shown to the account owner.
-  assertAccountActive(employer, ROLES.EMPLOYER);
   return session(employer);
 }

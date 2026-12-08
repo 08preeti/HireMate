@@ -23,11 +23,13 @@ import {
   titleCase,
   type Column,
 } from "@/components/admin/portal/PortalUI";
+import { BulkBar, BulkDialog, ExportButton, useRowSelection, type BulkActionDef } from "@/components/admin/portal/BulkTools";
+import { refreshAdminBadges } from "@/hooks/useAdminBadges";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useAsyncData, useDebouncedValue } from "@/hooks/usePortalData";
 import { portalJobsApi } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
-import type { PortalJobSummary } from "@/types/adminPortal";
+import type { BulkActionName, PortalJobSummary } from "@/types/adminPortal";
 
 const PAGE_SIZE = 20;
 
@@ -47,6 +49,14 @@ export default function AdminJobs() {
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const debounced = useDebouncedValue(search);
+  const canExport = admin?.permissions.includes("jobs.export");
+  const exportQuery = { search: debounced, moderationStatus: moderation, lifecycleStatus: lifecycle, sort };
+  const selection = useRowSelection(JSON.stringify([page, exportQuery]));
+  const [bulkAction, setBulkAction] = useState<BulkActionName | null>(null);
+  const bulkActions: BulkActionDef[] = [
+    { action: "approve", label: "Approve selected", variant: "success" },
+    { action: "suspend", label: "Suspend selected", variant: "danger" },
+  ];
 
   const { data, loading, error, reload } = useAsyncData(
     () =>
@@ -84,6 +94,7 @@ export default function AdminJobs() {
       toast(`Job ${action === "approve" || action === "restore" ? "approved" : action === "reject" ? "rejected" : "suspended"}.`);
       close();
       await reload();
+      refreshAdminBadges();
     } catch (caught) {
       toast(caught instanceof Error ? caught.message : "Moderation failed", "error");
     } finally {
@@ -143,6 +154,7 @@ export default function AdminJobs() {
       <PageHeader
         title="Jobs"
         description="Every job post from the live database. Moderation is separate from the employer's lifecycle status."
+        actions={canExport ? <ExportButton entity="jobs" query={exportQuery} /> : undefined}
       />
 
       <Card>
@@ -199,7 +211,27 @@ export default function AdminJobs() {
           </Field>
         </div>
 
+        {canManage && (
+          <BulkBar
+            count={selection.selected.size}
+            actions={bulkActions}
+            onAction={setBulkAction}
+            onClear={selection.clear}
+          />
+        )}
+
         <DataTable
+          selection={
+            canManage
+              ? {
+                  selected: selection.selected,
+                  onToggle: selection.toggle,
+                  onToggleAll: selection.toggleAll,
+                  isSelectable: (row) => true,
+                  label: (row) => row.title || row.id,
+                }
+              : undefined
+          }
           columns={columns}
           rows={data?.data ?? []}
           getKey={(row) => row.id}
@@ -269,6 +301,18 @@ export default function AdminJobs() {
           )}
         </div>
       </Modal>
+
+      <BulkDialog
+        entity="jobs"
+        action={bulkAction}
+        ids={[...selection.selected]}
+        labels={Object.fromEntries((data?.data ?? []).map((row) => [row.id, row.title || row.id]))}
+        onClose={() => setBulkAction(null)}
+        onDone={() => {
+          selection.clear();
+          void reload();
+        }}
+      />
     </div>
   );
 }

@@ -525,46 +525,6 @@ export async function notifyReviewReceived(application, by) {
   );
 }
 
-const REPORT_CLOSED_EVENTS = {
-  resolved: {
-    type: "report_resolved",
-    title: "Your report was resolved",
-    verb: "reviewed and action was taken",
-  },
-  rejected: {
-    type: "report_dismissed",
-    title: "Your report was reviewed",
-    verb: "reviewed and closed without further action",
-  },
-};
-
-// Tells the reporter, and only the reporter, that their report was closed.
-// Deliberately generic: no admin notes, resolution text or admin names, and the
-// reported person is never notified.
-export async function notifyReportClosed(report) {
-  try {
-    const event = REPORT_CLOSED_EVENTS[report?.status];
-    if (!event || !report.reporterId) return { created: 0, existing: 0 };
-    const about = report.subjectLabel ? ` about ${report.subjectLabel}` : "";
-    return await createMany(
-      [
-        {
-          recipient: report.reporterId,
-          role: report.reporterType,
-          type: event.type,
-          title: event.title,
-          message: `Your report ${report.reference}${about} was ${event.verb}. Thank you for helping keep HireMate safe.`,
-          dedupeKey: `${event.type}:${report._id}`,
-        },
-      ],
-      event.type,
-    );
-  } catch (err) {
-    console.error("[notifications] report closed FAILED:", err.message);
-    return { created: 0, existing: 0, error: err };
-  }
-}
-
 const STOP_COPY = {
   closed: {
     title: "Job closed",
@@ -767,4 +727,31 @@ export async function deleteNotification(auth, id) {
   });
   if (!deleted) throw new HttpError(404, "Notification not found");
   return { success: true };
+}
+
+/**
+ * Tells a suspended user how their appeal was decided. `note` is the admin's message written
+ * for the user. Best effort: a notification failure must never undo the decision.
+ * Note: a user whose appeal is denied stays suspended and cannot open the notification list,
+ * so the same text is also returned by GET /api/appeals/mine (the page they CAN open).
+ */
+export async function notifyAppealDecision({ role, recipient, reference, decision, note }) {
+  if (!recipient || !["worker", "employer"].includes(role)) return;
+  const approved = decision === "approved";
+  const tail = note ? ` Message from the team: ${note}` : "";
+  await createMany(
+    [
+      {
+        recipient,
+        role,
+        type: approved ? "appeal_approved" : "appeal_denied",
+        title: approved ? "Appeal approved" : "Appeal not approved",
+        message: approved
+          ? `Your appeal ${reference} was approved and your account is active again.${tail}`
+          : `Your appeal ${reference} was reviewed and your account stays suspended.${tail}`,
+        dedupeKey: `appeal_decision:${reference}`,
+      },
+    ],
+    "appeal_decision",
+  );
 }

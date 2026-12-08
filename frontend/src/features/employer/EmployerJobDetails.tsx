@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import JobModerationBanner from "./jobs/JobModerationBanner";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
@@ -173,6 +174,7 @@ export default function EmployerJobDetails() {
     body = (
       <>
         <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-col gap-4">
+          <JobModerationBanner job={job} />
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">

@@ -11,7 +11,7 @@ import notificationRoutes from "./notificationRoutes.js";
 import locationRoutes from "./locationRoutes.js";
 import translateRoutes from "./translateRoutes.js";
 import assistantRoutes from "./assistantRoutes.js";
-import reportRoutes from "./reportRoutes.js";
+import appealRoutes from "./appealRoutes.js";
 import adminRoutes from "./adminRoutes.js";
 
 const router = Router();
@@ -28,7 +28,7 @@ router.use("/notifications", notificationRoutes);
 router.use("/location", locationRoutes);
 router.use("/translate", translateRoutes);
 router.use("/assistant", assistantRoutes);
-router.use("/reports", reportRoutes);
+router.use("/appeals", appealRoutes);
 
 // Super Admin portal — separate namespace, separate auth (see routes/adminRoutes.js).
 router.use("/admin", adminRoutes);

@@ -1,11 +1,6 @@
 import mongoose from "mongoose";
 
-export const ANNOUNCEMENT_STATUSES = [
-  "draft",
-  "scheduled",
-  "published",
-  "archived",
-];
+export const ANNOUNCEMENT_STATUSES = ["draft", "scheduled", "published", "archived"];
 export const ANNOUNCEMENT_AUDIENCES = ["workers", "employers", "all"];
 export const ANNOUNCEMENT_PRIORITIES = ["normal", "important", "urgent"];
 

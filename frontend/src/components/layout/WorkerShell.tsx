@@ -28,7 +28,7 @@ import NotificationBell from "@/components/notifications/NotificationBell";
 import { useFocusRecord } from "@/hooks/useFocusRecord";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useAuth } from "@/context/AuthContext";
-import { useLanguage } from "@/context/LanguageContext";
+import { LANGUAGE_META, useLanguage } from "@/context/LanguageContext";
 import { ROLE_SELECT } from "@/config/routes";
 import { groupOf } from "@/lib/workerApplications";
 import { profileCompletion } from "@/lib/profileCompletion";
@@ -136,7 +136,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
   useFocusRecord();
   const router = useRouter();
   const { worker, logout } = useAuth();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, enabledLanguages } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -356,15 +356,11 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
               aria-label={L("Language", "भाषा", "भाषा")}
               className="cursor-pointer appearance-none bg-transparent pr-5 text-[14px] text-[#33415f] outline-none"
             >
-              <option value="en" className="text-black">
-                English
-              </option>
-              <option value="hi" className="text-black">
-                हिंदी
-              </option>
-              <option value="mr" className="text-black">
-                मराठी
-              </option>
+              {enabledLanguages.map((code) => (
+                <option key={code} value={code} className="text-black">
+                  {LANGUAGE_META[code].label}
+                </option>
+              ))}
             </select>
             <FiChevronDown
               size={14}

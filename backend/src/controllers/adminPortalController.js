@@ -26,6 +26,7 @@ import {
 import {
   addReportNote,
   assignReport,
+  decideAppeal,
   getReportDetail,
   listReports,
   updateReportStatus,
@@ -66,6 +67,9 @@ import {
   updateAccount,
 } from "../services/adminPortalAccountService.js";
 import { parseDateRange } from "../utils/adminPortalUtils.js";
+import { getBadgeCounts } from "../services/adminPortalBadgeService.js";
+import { exportCsv } from "../services/adminPortalExportService.js";
+import { runBulkAction } from "../services/adminPortalBulkService.js";
 
 const listResponse = (result) => ({
   success: true,
@@ -551,5 +555,59 @@ export async function accountPassword(req, res) {
     });
   } catch (err) {
     sendError(res, err, "Could not change your password");
+  }
+}
+
+// ── Part 8: admin extras ─────────────────────────────────────────────────────
+
+export async function badges(req, res) {
+  try {
+    res.json(dataResponse(await getBadgeCounts(req.admin)));
+  } catch (err) {
+    sendError(res, err, "Could not load the pending counts");
+  }
+}
+
+const csvExporter = (entity) => async (req, res) => {
+  try {
+    const { csv, filename, rowCount } = await exportCsv(req, entity);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("X-Row-Count", String(rowCount));
+    res.send(csv);
+  } catch (err) {
+    sendError(res, err, `Could not export ${entity}`);
+  }
+};
+
+export const workersExport = csvExporter("workers");
+export const employersExport = csvExporter("employers");
+export const jobsExport = csvExporter("jobs");
+
+export async function bulkAction(req, res) {
+  try {
+    const summary = await runBulkAction(req);
+    res.json({
+      success: true,
+      message:
+        summary.failed === 0
+          ? `${summary.succeeded} item(s) updated.`
+          : `${summary.succeeded} updated, ${summary.failed} could not be changed.`,
+      data: summary,
+    });
+  } catch (err) {
+    sendError(res, err, "Could not run the bulk action");
+  }
+}
+
+export async function appealDecision(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Appeal decided. The user was notified.",
+      data: await decideAppeal(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not decide the appeal");
   }
 }

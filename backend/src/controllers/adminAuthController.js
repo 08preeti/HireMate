@@ -14,6 +14,7 @@ import {
   requestContext,
 } from "../services/adminActivityService.js";
 import { completeAdminLogin, loginAdmin, publicAdmin } from "../services/adminAuthService.js";
+import { recoverSuperAdminPassword } from "../services/adminRecoveryService.js";
 import {
   beginMfaSetup,
   confirmMfaSetup,
@@ -259,5 +260,23 @@ export async function activity(req, res) {
     res.json({ activity: await listAdminActivity(req.admin._id) });
   } catch (err) {
     sendError(res, err, "Could not load activity");
+  }
+}
+
+/**
+ * Public (pre-session) Super Admin password recovery. Needs the single-use token the server operator
+ * generated with `npm run admin:recover`. It never sets cookies or signs anyone in.
+ */
+export async function recover(req, res) {
+  try {
+    const out = await recoverSuperAdminPassword(req.body || {}, requestContext(req));
+    clearAuthCookies(res);
+    res.json({
+      success: true,
+      message: "Password reset. Every session was signed out. Sign in with your new password and your authenticator.",
+      sessionsRevoked: out.sessionsRevoked,
+    });
+  } catch (err) {
+    sendError(res, err, "Could not recover the account");
   }
 }

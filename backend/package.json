@@ -12,7 +12,8 @@
     "test": "node --test tests/*.test.js",
     "check": "node scripts/check.js",
     "admin:create": "node scripts/createSuperAdmin.js",
-    "admin:unlock": "node scripts/unlockAdmin.js"
+    "admin:unlock": "node scripts/unlockAdmin.js",
+    "admin:recover": "node scripts/recoverAdmin.js"
   },
   "keywords": [],
   "author": "",

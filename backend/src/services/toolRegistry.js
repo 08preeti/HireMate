@@ -23,6 +23,7 @@ import { analyzeJobSafety } from "./safetyService.js";
 import { withVacancyCountsFor } from "./vacancyService.js";
 import { searchPlaces } from "./mapProviderService.js";
 import { HttpError } from "../utils/httpError.js";
+import { resolveAssistantJobCategory } from "./platformSettings.js";
 
 export async function executeTool(
   toolName,
@@ -526,6 +527,9 @@ export async function executeTool(
         gateInstructions,
       } = params;
 
+      // Disabled category → refuse before anything is previewed or created.
+      const jobCategory = await resolveAssistantJobCategory(category);
+
       const title =
         jobTitle || (category ? `${category} required` : "Worker required");
       const loc = location || "Nashik";
@@ -547,7 +551,7 @@ export async function executeTool(
           summary: `Publish job '${title}' looking for ${vacNum} worker(s) at ₹${wageNum}/day in ${loc}?`,
           details: {
             jobTitle: title,
-            category: category || "General",
+            category: jobCategory || category || "General",
             dailyWage: wageNum,
             vacancies: vacNum,
             location: loc,
@@ -594,7 +598,7 @@ export async function executeTool(
       const created = await createJob(userId, {
         jobTitle: title,
         skills: category || "General",
-        category: category || "General",
+        category: jobCategory,
         location: loc,
         ...geoCoords,
         salary: wageNum,

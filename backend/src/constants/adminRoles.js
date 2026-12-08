@@ -17,8 +17,11 @@ export const ADMIN_PERMISSIONS = Object.freeze({
   ADMINS_MANAGE: "admins.manage",
   USERS_VIEW: "users.view",
   USERS_MANAGE: "users.manage",
+  // Part 8: exporting personal data is a separate, explicit grant (viewing a list is not enough).
+  USERS_EXPORT: "users.export",
   JOBS_VIEW: "jobs.view",
   JOBS_MANAGE: "jobs.manage",
+  JOBS_EXPORT: "jobs.export",
   APPLICATIONS_VIEW: "applications.view",
   WORK_VIEW: "work.view",
   REPORTS_MANAGE: "reports.manage",

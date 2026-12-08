@@ -20,10 +20,9 @@ export function attachTrackingSocket(httpServer) {
       if (typeof token !== "string" || !token)
         return next(new Error("unauthorized"));
       const identity = await resolveIdentity(token);
-      if (!identity || identity.auth.role !== ROLES.EMPLOYER)
+      if (!identity || identity.suspended || identity.auth.role !== ROLES.EMPLOYER)
         return next(new Error("unauthorized"));
       socket.data.auth = identity.auth;
-      socket.data.token = token;
       socket.data.exp = jwt.decode(token)?.exp ?? 0;
       next();
     } catch {
@@ -54,13 +53,6 @@ export function attachTrackingSocket(httpServer) {
           followed.size >= MAX_FOLLOWED_PER_SOCKET
         )
           return reply({ ok: false, code: "TOO_MANY" });
-        // Re-check the account: a socket opened before a suspension must stop working too.
-        try {
-          await resolveIdentity(socket.data.token);
-        } catch (err) {
-          reply({ ok: false, code: err?.extra?.code || "UNAUTHORIZED" });
-          return socket.disconnect(true);
-        }
         await assertCanFollow(socket.data.auth, applicationId);
         await socket.join(trackingRoom(applicationId));
         followed.add(applicationId);
