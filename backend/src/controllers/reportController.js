@@ -1,4 +1,4 @@
-import { createReport } from "../services/reportService.js";
+import { createReport, getMyReport, listMyReports } from "../services/reportService.js";
 import { sendError } from "../utils/httpError.js";
 
 export async function create(req, res) {
@@ -14,5 +14,30 @@ export async function create(req, res) {
     res.status(201).json(result);
   } catch (err) {
     sendError(res, err, "Could not submit report");
+  }
+}
+
+export async function mine(req, res) {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(
+      await listMyReports(
+        { id: req.auth.id, role: req.auth.role },
+        { page: req.query.page, limit: req.query.limit },
+      ),
+    );
+  } catch (err) {
+    sendError(res, err, "Could not load your reports");
+  }
+}
+
+export async function mineDetail(req, res) {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json({
+      report: await getMyReport({ id: req.auth.id, role: req.auth.role }, req.params.id),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not load the report");
   }
 }

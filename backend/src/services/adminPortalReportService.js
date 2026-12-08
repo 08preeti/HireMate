@@ -13,7 +13,7 @@ import {
 import { auditFromRequest } from "./adminAuditService.js";
 import { reactivateWorker } from "./adminPortalWorkerService.js";
 import { reactivateEmployer } from "./adminPortalEmployerService.js";
-import { notifyAppealDecision } from "./notificationService.js";
+import { notifyAppealDecision, notifyReportUpdate } from "./notificationService.js";
 
 const REPORT_STATUSES = ["open", "under_review", "resolved", "rejected"];
 const PENDING_STATUSES = ["open", "under_review"];
@@ -143,6 +143,15 @@ export async function updateReportStatus(req) {
     });
   }
   await report.save();
+
+  // Let the reporter know (generic text only). Appeals have their own decision notification.
+  if (report.type !== "appeal") {
+    try {
+      await notifyReportUpdate(report, status);
+    } catch (err) {
+      console.error("[reports] could not notify reporter:", err.message);
+    }
+  }
 
   await auditFromRequest(req, {
     action: `report.${status}`,

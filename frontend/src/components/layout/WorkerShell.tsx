@@ -10,6 +10,7 @@ import {
   FiChevronDown,
   FiClock,
   FiFileText,
+  FiFlag,
   FiGift,
   FiGlobe,
   FiHelpCircle,
@@ -100,6 +101,13 @@ const NAV_ITEMS: NavItem[] = [
     hi: "सूचनाएं",
     mr: "सूचना",
     badge: "notifications",
+  },
+  {
+    path: "/my-reports",
+    icon: FiFlag,
+    en: "My Reports",
+    hi: "मेरी रिपोर्ट",
+    mr: "माझ्या तक्रारी",
   },
   {
     path: "/worker-profile",

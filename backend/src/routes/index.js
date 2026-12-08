@@ -13,6 +13,8 @@ import translateRoutes from "./translateRoutes.js";
 import assistantRoutes from "./assistantRoutes.js";
 import appealRoutes from "./appealRoutes.js";
 import adminRoutes from "./adminRoutes.js";
+import publicRoutes from "./publicRoutes.js";
+import reportRoutes from "./reportRoutes.js";
 
 const router = Router();
 
@@ -29,6 +31,10 @@ router.use("/location", locationRoutes);
 router.use("/translate", translateRoutes);
 router.use("/assistant", assistantRoutes);
 router.use("/appeals", appealRoutes);
+router.use("/reports", reportRoutes);
+
+// Public, unauthenticated, read-only platform settings + job categories.
+router.use("/public", publicRoutes);
 
 // Super Admin portal — separate namespace, separate auth (see routes/adminRoutes.js).
 router.use("/admin", adminRoutes);

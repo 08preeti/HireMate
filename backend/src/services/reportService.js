@@ -186,3 +186,85 @@ export async function createReport({
   }
   throw new HttpError(500, "Could not submit report");
 }
+
+// ── Reporter's own view ────────────────────────────────────────────────────────────────────
+// Privacy: a reporter sees only their own reports and a generic status history. Admin notes,
+// resolution text, assignee names and other reporters are never included.
+
+const MY_REPORT_STATUS_LABEL = {
+  open: "Submitted",
+  under_review: "Under review",
+  resolved: "Resolved",
+  rejected: "Closed",
+};
+
+const MY_TIMELINE_LABEL = {
+  submitted: "Report submitted",
+  "status:under_review": "Our team started reviewing your report",
+  "status:resolved": "Your report was reviewed and resolved",
+  "status:rejected": "Your report was reviewed and closed with no action",
+};
+
+const myReportDto = (r, { withTimeline = false } = {}) => ({
+  id: String(r._id),
+  reference: r.reference,
+  status: r.status,
+  statusLabel: MY_REPORT_STATUS_LABEL[r.status] || "Submitted",
+  isClosed: r.status === "resolved" || r.status === "rejected",
+  category: r.category || "other",
+  subjectType: r.subjectType,
+  subjectLabel: r.subjectLabel || "",
+  description: r.description,
+  submittedAt: r.submittedAt || r.createdAt,
+  updatedAt: r.updatedAt,
+  resolvedAt: r.resolvedAt || null,
+  ...(withTimeline
+    ? {
+        updates: (r.timeline || [])
+          .filter((t) => MY_TIMELINE_LABEL[t.action])
+          .map((t) => ({
+            status: t.action === "submitted" ? "open" : t.action.replace("status:", ""),
+            label: MY_TIMELINE_LABEL[t.action],
+            at: t.at,
+          })),
+      }
+    : {}),
+});
+
+const ownReports = (reporter) => ({
+  reporterType: reporter.role,
+  reporterId: reporter.id,
+  type: { $ne: "appeal" },
+});
+
+export async function listMyReports(reporter, { page = 1, limit = 20 } = {}) {
+  if (!mongoose.isValidObjectId(reporter?.id)) throw new HttpError(401, "Invalid account");
+  const safeLimit = Math.min(50, Math.max(1, Number(limit) || 20));
+  const safePage = Math.max(1, Number(page) || 1);
+  const filter = ownReports(reporter);
+  const [rows, total, openCount] = await Promise.all([
+    Report.find(filter)
+      .sort({ submittedAt: -1, _id: -1 })
+      .skip((safePage - 1) * safeLimit)
+      .limit(safeLimit)
+      .lean(),
+    Report.countDocuments(filter),
+    Report.countDocuments({ ...filter, status: { $in: ["open", "under_review"] } }),
+  ]);
+  return {
+    reports: rows.map((r) => myReportDto(r)),
+    total,
+    openCount,
+    page: safePage,
+    hasMore: safePage * safeLimit < total,
+  };
+}
+
+export async function getMyReport(reporter, id) {
+  if (!mongoose.isValidObjectId(reporter?.id)) throw new HttpError(401, "Invalid account");
+  if (!mongoose.isValidObjectId(id)) throw new HttpError(404, "Report not found");
+  const report = await Report.findOne({ _id: id, ...ownReports(reporter) }).lean();
+  // Same answer for "missing" and "someone else's": never confirm that another report exists.
+  if (!report) throw new HttpError(404, "Report not found");
+  return myReportDto(report, { withTimeline: true });
+}

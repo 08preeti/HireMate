@@ -79,6 +79,9 @@ const ICONS: Record<NotificationType, { icon: ReactNode; tone: string }> = {
   review_received: { icon: <FiStar />, tone: "bg-amber-50 text-amber-600" },
   appeal_approved: { icon: <FiCheckCircle />, tone: "bg-emerald-50 text-emerald-600" },
   appeal_denied: { icon: <FiAlertCircle />, tone: "bg-rose-50 text-rose-600" },
+  report_under_review: { icon: <FiAlertCircle />, tone: "bg-amber-50 text-amber-600" },
+  report_resolved: { icon: <FiCheckCircle />, tone: "bg-emerald-50 text-emerald-600" },
+  report_dismissed: { icon: <FiXCircle />, tone: "bg-slate-100 text-slate-600" },
 };
 
 function timeAgo(iso: string): string {
