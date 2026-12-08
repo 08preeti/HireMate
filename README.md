@@ -1,8 +1,10 @@
 # HireMate
 
-This archive contains the HireMate project with the existing language selector and expanded English, Hindi and Marathi labels for common worker job titles, skills, payment methods and job categories.
+HireMate is a Worker + Employer job platform with a built-in JARVIS assistant and a Super Admin
+Portal. This package is the unified application: one Next.js frontend, one Express backend, one
+MongoDB database.
 
-## Run locally
+## Quick start
 
 Frontend:
 ```bash
@@ -18,4 +20,17 @@ npm install
 npm run dev
 ```
 
-See `LANGUAGE-CHANGES.md` for the language update scope and verification notes. Configure environment variables using the existing `.env.example` files.
+Configure environment variables using the existing `.env.example` files. Admin sign-in lives at
+`/admin/login`; the first Super Admin is created once with `cd backend && npm run admin:create`.
+
+Full instructions: [`SETUP.md`](SETUP.md).
+
+## Documentation
+
+- [`SETUP.md`](SETUP.md) — local setup, environment variables, admin provisioning, tests, production notes.
+- [`INTEGRATION-CHANGELOG.md`](INTEGRATION-CHANGELOG.md) — everything added or changed by the Admin Portal integration.
+- [`docs/INTEGRATION-ANALYSIS.md`](docs/INTEGRATION-ANALYSIS.md) — architecture, data mapping, permissions and security decisions.
+
+The existing language selector and expanded English, Hindi and Marathi labels for common worker job
+titles, skills, payment methods and job categories are preserved. See `LANGUAGE-CHANGES.md` for that
+scope and verification notes.

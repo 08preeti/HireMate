@@ -6,7 +6,7 @@ import { withVacancyCounts, withVacancyCountsFor } from "./vacancyService.js";
 import { HttpError } from "../utils/httpError.js";
 import { notifyMatchingWorkers } from "./notificationService.js";
 import { composeDescription } from "../constants/jobRules.js";
-import { loggable } from "../utils/privacy.js";
+import { createReport } from "./reportService.js";
 import { resolvePhotos } from "./jobPhotos.js";
 
 const everyLanguage = (value) => ({ en: value, hi: value, mr: value });
@@ -82,23 +82,16 @@ export async function getJob(id) {
 }
 
 export async function reportJob(id, workerId, reasonInput) {
-  await getJob(id);
-  if (
-    reasonInput !== undefined &&
-    reasonInput !== null &&
-    typeof reasonInput !== "string"
-  )
-    throw new HttpError(400, "Reason must be text");
-  const reason = loggable(reasonInput, 300);
-  if (reason.length < 3)
-    throw new HttpError(400, "Please tell us why you are reporting this job");
-  // Reports are written to the server log with the verified reporter id; there is no reports collection yet.
-  console.log(
-    `🚨 Job reported: ${id} | Reason: ${reason} | Reporter: ${workerId}`,
-  );
+  const { reference } = await createReport({
+    reporter: { id: workerId, role: ROLES.WORKER },
+    targetType: "job",
+    targetId: id,
+    reason: reasonInput,
+  });
   return {
     success: true,
     message: "Report submitted. We will review this job.",
+    reference,
   };
 }
 

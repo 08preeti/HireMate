@@ -5,6 +5,7 @@ import {
   FiAlertCircle,
   FiBriefcase,
   FiCheckCircle,
+  FiFlag,
   FiMapPin,
   FiNavigation,
   FiSend,
@@ -77,6 +78,11 @@ const ICONS: Record<NotificationType, { icon: ReactNode; tone: string }> = {
     tone: "bg-rose-50 text-rose-600",
   },
   review_received: { icon: <FiStar />, tone: "bg-amber-50 text-amber-600" },
+  report_resolved: {
+    icon: <FiCheckCircle />,
+    tone: "bg-emerald-50 text-emerald-600",
+  },
+  report_dismissed: { icon: <FiFlag />, tone: "bg-slate-100 text-slate-600" },
 };
 
 function timeAgo(iso: string): string {

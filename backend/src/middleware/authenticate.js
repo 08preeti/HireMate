@@ -2,6 +2,8 @@ import Employer from "../models/Employer.js";
 import Worker from "../models/Worker.js";
 import { ROLES } from "../constants/roles.js";
 import { verifyToken } from "../utils/token.js";
+import { HttpError } from "../utils/httpError.js";
+import { assertAccountActive } from "../utils/accountStatus.js";
 
 function readBearer(req) {
   const header = req.headers.authorization || "";
@@ -14,20 +16,21 @@ export async function resolveIdentity(token) {
 
   if (role === ROLES.EMPLOYER) {
     const employer = await Employer.findById(id).select("-password");
-    return employer
-      ? { auth: { id: employer._id.toString(), role }, user: employer }
-      : null;
+    if (!employer) return null;
+    // Checked on EVERY request, so a suspension takes effect immediately.
+    assertAccountActive(employer, ROLES.EMPLOYER);
+    return { auth: { id: employer._id.toString(), role }, user: employer };
   }
   if (role === ROLES.WORKER) {
     const worker = await Worker.findById(id).select(
       "-otp -otpExpires -otpAttempts",
     );
-    return worker
-      ? {
-          auth: { id: worker._id.toString(), role, phone: worker.phone },
-          user: worker,
-        }
-      : null;
+    if (!worker) return null;
+    assertAccountActive(worker, ROLES.WORKER);
+    return {
+      auth: { id: worker._id.toString(), role, phone: worker.phone },
+      user: worker,
+    };
   }
   return null;
 }
@@ -43,7 +46,11 @@ export async function authenticate(req, res, next) {
     req.auth = identity.auth;
     req.user = identity.user;
     return next();
-  } catch {
+  } catch (err) {
+    if (err instanceof HttpError)
+      return res
+        .status(err.status)
+        .json({ message: err.message, ...err.extra });
     return res.status(401).json({ message: "Invalid or expired token" });
   }
 }

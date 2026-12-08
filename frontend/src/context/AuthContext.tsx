@@ -16,6 +16,7 @@ import {
   updateSessionWorker,
   writeSession,
 } from "@/lib/session";
+import { subscribeSuspension } from "@/lib/suspension";
 import { setUnauthorizedHandler } from "@/services/api";
 import { fetchVerifiedSession } from "@/services/auth";
 import type {
@@ -98,6 +99,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUnauthorizedHandler(logout);
     return () => setUnauthorizedHandler(null);
   }, [logout]);
+
+  // A 403 ACCOUNT_SUSPENDED on a signed-in request ends the session; the dialog explains why.
+  useEffect(
+    () =>
+      subscribeSuspension((_notice, forceLogout) => {
+        if (forceLogout) logout();
+      }),
+    [logout],
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({

@@ -78,6 +78,20 @@ const applicationSchema = new mongoose.Schema(
       default: false,
     },
 
+    // Admin-portal work lifecycle. All fields are optional and derived from the
+    // existing status/timeline when absent, so old applications keep working.
+    workStatus: {
+      type: String,
+      enum: ["not_started", "active", "completed", "cancelled"],
+      default: "not_started",
+    },
+    appliedAt: { type: Date },
+    workStartedAt: Date,
+    workCompletedAt: Date,
+    workCancelledAt: Date,
+    coverNote: { type: String, default: "" },
+    workNotes: { type: String, default: "" },
+
     timeline: [
       {
         _id: false,

@@ -9,8 +9,12 @@ import {
   getAudioBuffer,
   fetchAudioStream,
 } from "../services/ttsService.js";
+import { recordJarvisEvent } from "../services/adminPortalJarvisService.js";
 
 export async function sendMessage(req, res, next) {
+  const startedAt = Date.now();
+  let observedLanguage = req.body?.context?.preferredLanguage || "en";
+  let observedRole = req.auth?.role;
   try {
     const { message, context = {} } = req.body;
     if (!message || typeof message !== "string") {
@@ -21,6 +25,9 @@ export async function sendMessage(req, res, next) {
 
     const auth = req.auth;
     const userDoc = req.user;
+    observedRole = auth?.role;
+    observedLanguage =
+      context.preferredLanguage || context.language || observedLanguage;
 
     let conv = await AssistantConversation.findOne({
       userId: auth.id,
@@ -76,14 +83,37 @@ export async function sendMessage(req, res, next) {
       conv.pendingContext.preferredLanguage = preferredLanguage;
     }
 
+    observedLanguage =
+      preferredLanguage || conv.preferredLanguage || observedLanguage;
+
     await conv
       .save()
       .catch((err) =>
         console.warn("Failed to persist assistant conversation:", err.message),
       );
 
+    // Privacy-safe telemetry: metadata only, never the message or reply text.
+    recordJarvisEvent({
+      language: observedLanguage,
+      userRole: observedRole,
+      inputMode: context.inputMode || req.body?.inputMode,
+      intent: response.action?.type || response.executedTool || "conversation",
+      success: !response.error,
+      responseTimeMs: Date.now() - startedAt,
+      errorCode: response.error ? "assistant_error" : "",
+    });
+
     return res.json(response);
   } catch (err) {
+    recordJarvisEvent({
+      language: observedLanguage,
+      userRole: observedRole,
+      inputMode: req.body?.context?.inputMode || req.body?.inputMode,
+      intent: "error",
+      success: false,
+      responseTimeMs: Date.now() - startedAt,
+      errorCode: String(err?.code || err?.name || "server_error").slice(0, 80),
+    });
     return next(err);
   }
 }

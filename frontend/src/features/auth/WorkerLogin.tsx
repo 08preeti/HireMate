@@ -20,6 +20,7 @@ import VoiceSearch from "@/components/ui/VoiceSearch";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_HOME } from "@/config/routes";
 import { ApiError } from "@/services/api";
+import { isSuspendedError } from "@/lib/suspension";
 import { workerSendOtp, workerVerifyOtp } from "@/services/auth";
 import { updateWorkerProfile } from "@/services/workers";
 import { HERO_PEOPLE } from "@/features/home/homeAssets";
@@ -228,7 +229,11 @@ export default function WorkerLogin() {
         finishLogin(session);
       }
     } catch (err) {
-      if (
+      if (isSuspendedError(err)) {
+        // the suspension dialog explains it; go back to the phone step
+        setOtp("");
+        setStep(STEPS.PHONE);
+      } else if (
         err instanceof ApiError &&
         err.message === "Name required for new registration"
       ) {

@@ -120,6 +120,18 @@ const jobSchema = new mongoose.Schema(
       default: "active",
     },
 
+    // Admin moderation. Jobs created before the portal existed are approved so
+    // they keep appearing exactly as they did before the integration.
+    moderationStatus: {
+      type: String,
+      enum: ["pending", "approved", "rejected", "suspended"],
+      default: "approved",
+      index: true,
+    },
+    moderationReason: { type: String, default: "" },
+    moderatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    moderatedAt: Date,
+
     vacancies: {
       type: Number,
       default: 1,

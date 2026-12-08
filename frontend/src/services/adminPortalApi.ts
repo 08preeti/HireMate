@@ -1,0 +1,190 @@
+// Typed client for the hybrid Admin portal API (/api/admin/portal).
+// All requests go through adminApi.ts so cookie/CSRF/refresh handling stays in one place.
+import { adminPortalDownload, adminPortalRequest } from "./adminApi";
+import type {
+  ApiEnvelope,
+  Paginated,
+  PortalAccount,
+  PortalAdmin,
+  PortalAnalytics,
+  PortalAnnouncement,
+  PortalAuditLog,
+  PortalAuditOptions,
+  PortalDashboard,
+  PortalEmployerDetail,
+  PortalEmployerSummary,
+  PortalJarvis,
+  PortalJobDetail,
+  PortalJobSummary,
+  PortalReport,
+  PortalSettings,
+  PortalWorkRecord,
+  PortalWorkerDetail,
+  PortalWorkerSummary,
+} from "@/types/adminPortal";
+
+type QueryValue = string | number | boolean | undefined | null;
+
+export function toQuery(query: Record<string, QueryValue> = {}): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null || value === "") continue;
+    params.set(key, String(value));
+  }
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
+
+const enc = (id: string) => encodeURIComponent(id);
+
+export const portalDashboardApi = {
+  overview: (days = 30) =>
+    adminPortalRequest<ApiEnvelope<PortalDashboard>>("GET", `/dashboard${toQuery({ days })}`),
+};
+
+export const portalAnalyticsApi = {
+  get: (query: { from?: string; to?: string; days?: number }) =>
+    adminPortalRequest<ApiEnvelope<PortalAnalytics>>("GET", `/analytics${toQuery(query)}`),
+  download: (type: "workers" | "employers" | "jobs" | "applications", query: { from?: string; to?: string } = {}) =>
+    adminPortalDownload(`/analytics/export${toQuery({ type, ...query })}`),
+};
+
+export const portalWorkersApi = {
+  list: (query: Record<string, QueryValue> = {}) =>
+    adminPortalRequest<Paginated<PortalWorkerSummary>>("GET", `/workers${toQuery(query)}`),
+  get: (id: string) =>
+    adminPortalRequest<ApiEnvelope<PortalWorkerDetail>>("GET", `/workers/${enc(id)}`),
+  suspend: (id: string, reason: string) =>
+    adminPortalRequest<ApiEnvelope<PortalWorkerSummary>>("POST", `/workers/${enc(id)}/suspend`, {
+      reason,
+      confirmation: true,
+    }),
+  reactivate: (id: string) =>
+    adminPortalRequest<ApiEnvelope<PortalWorkerSummary>>("POST", `/workers/${enc(id)}/reactivate`, {}),
+};
+
+export const portalEmployersApi = {
+  list: (query: Record<string, QueryValue> = {}) =>
+    adminPortalRequest<Paginated<PortalEmployerSummary>>("GET", `/employers${toQuery(query)}`),
+  get: (id: string) =>
+    adminPortalRequest<ApiEnvelope<PortalEmployerDetail>>("GET", `/employers/${enc(id)}`),
+  suspend: (id: string, reason: string) =>
+    adminPortalRequest<ApiEnvelope<PortalEmployerSummary>>("POST", `/employers/${enc(id)}/suspend`, {
+      reason,
+      confirmation: true,
+    }),
+  reactivate: (id: string) =>
+    adminPortalRequest<ApiEnvelope<PortalEmployerSummary>>("POST", `/employers/${enc(id)}/reactivate`, {}),
+};
+
+export const portalJobsApi = {
+  list: (query: Record<string, QueryValue> = {}) =>
+    adminPortalRequest<Paginated<PortalJobSummary>>("GET", `/jobs${toQuery(query)}`),
+  get: (id: string) =>
+    adminPortalRequest<ApiEnvelope<PortalJobDetail>>("GET", `/jobs/${enc(id)}`),
+  moderate: (id: string, input: { action: "approve" | "reject" | "suspend" | "restore"; reason?: string }) =>
+    adminPortalRequest<ApiEnvelope<{ moderationStatus: string; lifecycleStatus: string }>>(
+      "POST",
+      `/jobs/${enc(id)}/moderate`,
+      { ...input, confirmation: true },
+    ),
+};
+
+export const portalApplicationsApi = {
+  list: (query: Record<string, QueryValue> = {}) =>
+    adminPortalRequest<Paginated<import("@/types/adminPortal").PortalApplicationSummary>>(
+      "GET",
+      `/applications${toQuery(query)}`,
+    ),
+  get: (id: string) =>
+    adminPortalRequest<ApiEnvelope<import("@/types/adminPortal").PortalApplicationSummary>>(
+      "GET",
+      `/applications/${enc(id)}`,
+    ),
+};
+
+export const portalWorkApi = {
+  list: (query: Record<string, QueryValue> = {}) =>
+    adminPortalRequest<Paginated<PortalWorkRecord>>("GET", `/work${toQuery(query)}`),
+  get: (id: string) =>
+    adminPortalRequest<ApiEnvelope<PortalWorkRecord>>("GET", `/work/${enc(id)}`),
+};
+
+export const portalReportsApi = {
+  list: (query: Record<string, QueryValue> = {}) =>
+    adminPortalRequest<Paginated<PortalReport>>("GET", `/reports${toQuery(query)}`),
+  get: (id: string) => adminPortalRequest<ApiEnvelope<PortalReport>>("GET", `/reports/${enc(id)}`),
+  setStatus: (id: string, input: { status: "under_review" | "resolved" | "rejected"; note?: string; resolution?: string }) =>
+    adminPortalRequest<ApiEnvelope<{ status: string }>>("POST", `/reports/${enc(id)}/status`, input),
+  addNote: (id: string, note: string) =>
+    adminPortalRequest<ApiEnvelope<{ note: string; authorName: string }>>("POST", `/reports/${enc(id)}/notes`, { note }),
+  assign: (id: string, input: { assignToSelf?: boolean; adminId?: string } = {}) =>
+    adminPortalRequest<ApiEnvelope<{ assignedToName: string }>>("POST", `/reports/${enc(id)}/assign`, input),
+};
+
+export const portalAnnouncementsApi = {
+  list: (query: Record<string, QueryValue> = {}) =>
+    adminPortalRequest<Paginated<PortalAnnouncement>>("GET", `/announcements${toQuery(query)}`),
+  get: (id: string) =>
+    adminPortalRequest<ApiEnvelope<PortalAnnouncement>>("GET", `/announcements/${enc(id)}`),
+  create: (input: Partial<PortalAnnouncement> & { status?: string }) =>
+    adminPortalRequest<ApiEnvelope<PortalAnnouncement>>("POST", "/announcements", input),
+  update: (id: string, input: Partial<PortalAnnouncement>) =>
+    adminPortalRequest<ApiEnvelope<PortalAnnouncement>>("PATCH", `/announcements/${enc(id)}`, input),
+  publish: (id: string) =>
+    adminPortalRequest<ApiEnvelope<PortalAnnouncement>>("POST", `/announcements/${enc(id)}/publish`, {}),
+  schedule: (id: string, scheduledAt: string) =>
+    adminPortalRequest<ApiEnvelope<PortalAnnouncement>>("POST", `/announcements/${enc(id)}/schedule`, { scheduledAt }),
+  archive: (id: string) =>
+    adminPortalRequest<ApiEnvelope<{ status: string }>>("POST", `/announcements/${enc(id)}/archive`, {}),
+  remove: (id: string) =>
+    adminPortalRequest<ApiEnvelope<{ deleted: boolean }>>("DELETE", `/announcements/${enc(id)}`),
+};
+
+export const portalSettingsApi = {
+  get: () => adminPortalRequest<ApiEnvelope<PortalSettings>>("GET", "/settings"),
+  update: (input: Record<string, unknown>) =>
+    adminPortalRequest<ApiEnvelope<PortalSettings>>("PUT", "/settings", input),
+};
+
+export const portalAuditApi = {
+  list: (query: Record<string, QueryValue> = {}) =>
+    adminPortalRequest<Paginated<PortalAuditLog>>("GET", `/audit${toQuery(query)}`),
+  get: (id: string) =>
+    adminPortalRequest<ApiEnvelope<PortalAuditLog>>("GET", `/audit/${enc(id)}`),
+  options: () => adminPortalRequest<ApiEnvelope<PortalAuditOptions>>("GET", "/audit/options"),
+};
+
+export const portalJarvisApi = {
+  overview: (days = 30) =>
+    adminPortalRequest<ApiEnvelope<PortalJarvis>>("GET", `/jarvis${toQuery({ days })}`),
+};
+
+export const portalAdminsApi = {
+  list: (query: Record<string, QueryValue> = {}) =>
+    adminPortalRequest<Paginated<PortalAdmin>>("GET", `/admins${toQuery(query)}`),
+  permissions: () => adminPortalRequest<ApiEnvelope<string[]>>("GET", "/admins/permissions"),
+  create: (input: { name: string; email: string; password: string; permissions: string[] }) =>
+    adminPortalRequest<ApiEnvelope<PortalAdmin>>("POST", "/admins", input),
+  update: (id: string, input: { name?: string; email?: string; permissions?: string[] }) =>
+    adminPortalRequest<ApiEnvelope<PortalAdmin>>("PATCH", `/admins/${enc(id)}`, input),
+  toggle: (id: string) =>
+    adminPortalRequest<ApiEnvelope<{ status: string }>>("POST", `/admins/${enc(id)}/toggle`, {}),
+  revokeSessions: (id: string) =>
+    adminPortalRequest<ApiEnvelope<{ revoked: boolean }>>("POST", `/admins/${enc(id)}/revoke-sessions`, {}),
+  resetPassword: (id: string, newPassword: string) =>
+    adminPortalRequest<ApiEnvelope<{ reset: boolean }>>("POST", `/admins/${enc(id)}/reset-password`, { newPassword }),
+  activity: (id: string, query: Record<string, QueryValue> = {}) =>
+    adminPortalRequest<{ success: true; admin: PortalAdmin; data: PortalAuditLog[]; pagination: import("@/types/adminPortal").Pagination }>(
+      "GET",
+      `/admins/${enc(id)}/activity${toQuery(query)}`,
+    ),
+};
+
+export const portalAccountApi = {
+  get: () => adminPortalRequest<ApiEnvelope<PortalAccount>>("GET", "/account"),
+  update: (input: { name?: string; email?: string }) =>
+    adminPortalRequest<ApiEnvelope<PortalAccount>>("PATCH", "/account", input),
+  changePassword: (input: { currentPassword: string; newPassword: string }) =>
+    adminPortalRequest<ApiEnvelope<{ changed: boolean }>>("POST", "/account/password", input),
+};

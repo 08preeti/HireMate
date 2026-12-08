@@ -1,6 +1,8 @@
-import { FiMapPin, FiPhone, FiStar } from "react-icons/fi";
+import { useState } from "react";
+import { FiFlag, FiMapPin, FiPhone, FiStar } from "react-icons/fi";
 import { useEmployerT } from "@/i18n/employerText";
 import type { Application } from "@/types";
+import ReportDialog from "@/components/ui/ReportDialog";
 import WorkerAvatar from "./WorkerAvatar";
 import {
   displayPhone,
@@ -25,6 +27,7 @@ export default function ApplicantProfile({
   stage,
 }: ApplicantProfileProps) {
   const { tr } = useEmployerT();
+  const [reporting, setReporting] = useState(false);
   const worker = a.worker;
   const phone = phoneOf(a);
   const rating = workerRating(a);
@@ -174,6 +177,25 @@ export default function ApplicantProfile({
             ))}
           </div>
         </section>
+      )}
+
+      {worker?._id && (
+        <>
+          <button
+            type="button"
+            onClick={() => setReporting(true)}
+            className="self-start inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium text-rose-700 hover:bg-rose-50 cursor-pointer"
+          >
+            <FiFlag /> Report this worker
+          </button>
+          <ReportDialog
+            open={reporting}
+            targetType="worker"
+            targetId={worker._id}
+            targetName={nameOf(a)}
+            onClose={() => setReporting(false)}
+          />
+        </>
       )}
     </div>
   );

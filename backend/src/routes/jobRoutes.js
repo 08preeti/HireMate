@@ -19,6 +19,7 @@ import {
   optionalAuthenticate,
 } from "../middleware/authenticate.js";
 import { requireRole, allowVisitorOr } from "../middleware/requireRole.js";
+import { reportLimiter } from "../middleware/rateLimiter.js";
 import { ROLES } from "../constants/roles.js";
 
 const router = Router();
@@ -35,7 +36,13 @@ router.put("/:id/complete", ...employerOnly, completeJob);
 router.put("/:id", ...employerOnly, editJob);
 router.delete("/:id", ...employerOnly, removeJob);
 
-router.post("/report/:id", authenticate, requireRole(ROLES.WORKER), report);
+router.post(
+  "/report/:id",
+  authenticate,
+  requireRole(ROLES.WORKER),
+  reportLimiter,
+  report,
+);
 
 router.get("/", optionalAuthenticate, allowVisitorOr(ROLES.WORKER), listJobs);
 

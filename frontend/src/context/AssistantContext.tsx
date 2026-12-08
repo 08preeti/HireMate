@@ -189,7 +189,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, [orbState]);
 
   const sendMessageInternal = useCallback(
-    async (text: string) => {
+    async (text: string, inputMode: "text" | "voice" = "text") => {
       if (!text.trim()) return;
 
       const userMsg: AssistantMessage = {
@@ -209,6 +209,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             currentRoute: pathname,
             latitude: coordsRef.current.latitude,
             longitude: coordsRef.current.longitude,
+            inputMode,
+            preferredLanguage: language,
           },
         });
 
@@ -269,12 +271,12 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         setTimeout(() => setOrbState("idle"), 3000);
       }
     },
-    [pathname, router],
+    [pathname, router, language],
   );
 
   const sendMessage = useCallback(
     async (text: string) => {
-      await sendMessageInternal(text);
+      await sendMessageInternal(text, "text");
     },
     [sendMessageInternal],
   );
@@ -297,7 +299,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         } catch {}
         setIsListening(false);
         setOrbState("thinking");
-        sendMessageInternal(toSend);
+        sendMessageInternal(toSend, "voice");
       }
     },
     [sendMessageInternal],
