@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Report from "../models/Report.js";
 import Worker from "../models/Worker.js";
 import Employer from "../models/Employer.js";
+import Job from "../models/Job.js";
 import { ADMIN_PERMISSIONS, hasAdminPermission } from "../constants/adminRoles.js";
 import { HttpError } from "../utils/httpError.js";
 import {
@@ -11,9 +12,10 @@ import {
   parsePagination,
 } from "../utils/adminPortalUtils.js";
 import { auditFromRequest } from "./adminAuditService.js";
-import { reactivateWorker } from "./adminPortalWorkerService.js";
-import { reactivateEmployer } from "./adminPortalEmployerService.js";
-import { notifyAppealDecision, notifyReportUpdate } from "./notificationService.js";
+import { reactivateWorker, suspendWorker } from "./adminPortalWorkerService.js";
+import { reactivateEmployer, suspendEmployer } from "./adminPortalEmployerService.js";
+import { moderateJob } from "./adminPortalJobService.js";
+import { notifyAppealDecision, notifyReportSubject, notifyReportUpdate } from "./notificationService.js";
 
 const REPORT_STATUSES = ["open", "under_review", "resolved", "rejected"];
 const PENDING_STATUSES = ["open", "under_review"];
@@ -36,8 +38,12 @@ const reportDto = (report) => ({
   reference: report.reference,
   category: report.category,
   reporterType: report.reporterType,
+  reporterId: report.reporterId ? String(report.reporterId) : "",
   reporterName: report.reporterName || "",
   reporterEmail: report.reporterEmail || "",
+  reporterPhone: report.reporterPhone || "",
+  targetAccountType: report.targetAccountType || "",
+  targetAccountId: report.targetAccountId ? String(report.targetAccountId) : "",
   subjectType: report.subjectType,
   subjectId: report.subjectId ? String(report.subjectId) : "",
   subjectLabel: report.subjectLabel || "",
@@ -91,11 +97,121 @@ export async function listReports(rawQuery = {}) {
   return paginated(rows.map(reportDto), total, page, limit);
 }
 
+// ── The reported party: profile + history, and who an action would land on ──────────────────
+
+/** The ACCOUNT a report is about. A job report lands on the job's owner. */
+async function resolveTargetAccount(report) {
+  if (report.targetAccountType && report.targetAccountId)
+    return { type: report.targetAccountType, id: String(report.targetAccountId) };
+  if (["worker", "employer"].includes(report.subjectType) && report.subjectId)
+    return { type: report.subjectType, id: String(report.subjectId) };
+  if (report.subjectType === "job" && report.subjectId) {
+    const job = await Job.findById(report.subjectId).select("employer").lean();
+    if (job?.employer) return { type: "employer", id: String(job.employer) };
+  }
+  return null;
+}
+
+const againstAccountFilter = (account) => ({
+  type: { $ne: "appeal" },
+  $or: [
+    { targetAccountType: account.type, targetAccountId: account.id },
+    { targetAccountId: { $exists: false }, subjectType: account.type, subjectId: account.id },
+  ],
+});
+
+async function subjectProfile(report) {
+  const account = await resolveTargetAccount(report);
+  const profile = { kind: report.subjectType, account: null, job: null, history: [], totalOtherReports: 0 };
+
+  if (account?.type === "worker") {
+    const w = await Worker.findById(account.id).lean();
+    if (w)
+      profile.account = {
+        type: "worker",
+        id: String(w._id),
+        name: w.name || "",
+        phone: w.phone || "",
+        email: w.email || "",
+        location: [w.city, w.state].filter(Boolean).join(", ") || w.location || "",
+        status: w.status || "active",
+        suspensionReason: w.suspensionReason || "",
+        suspendedAt: w.suspendedAt || null,
+        rating: w.rating || 0,
+        completedJobs: w.completedJobs || 0,
+        joinedAt: w.createdAt,
+        profilePath: `/admin/workers/${w._id}`,
+      };
+  } else if (account?.type === "employer") {
+    const e = await Employer.findById(account.id).lean();
+    if (e)
+      profile.account = {
+        type: "employer",
+        id: String(e._id),
+        name: e.companyName || "",
+        contactName: e.contactName || "",
+        phone: e.phone || "",
+        email: e.email || "",
+        location: [e.city, e.state].filter(Boolean).join(", "),
+        status: e.status || "active",
+        suspensionReason: e.suspensionReason || "",
+        suspendedAt: e.suspendedAt || null,
+        verified: Boolean(e.verified),
+        rating: e.rating || 0,
+        joinedAt: e.createdAt,
+        profilePath: `/admin/employers/${e._id}`,
+      };
+  }
+
+  if (report.subjectType === "job" && mongoose.isValidObjectId(report.subjectId)) {
+    const job = await Job.findById(report.subjectId).lean();
+    if (job)
+      profile.job = {
+        id: String(job._id),
+        title: job.jobTitle?.en || job.jobTitle?.hi || job.jobTitle?.mr || "",
+        moderationStatus: job.moderationStatus || "approved",
+        lifecycleStatus: job.status || "active",
+        postedAt: job.createdAt,
+        profilePath: `/admin/jobs/${job._id}`,
+      };
+  }
+
+  if (account) {
+    const filter = { ...againstAccountFilter(account), _id: { $ne: report._id } };
+    const [history, total] = await Promise.all([
+      Report.find(filter)
+        .sort({ submittedAt: -1, _id: -1 })
+        .limit(5)
+        .select("reference status category subjectType subjectLabel submittedAt")
+        .lean(),
+      Report.countDocuments(filter),
+    ]);
+    profile.totalOtherReports = total;
+    profile.history = history.map((h) => ({
+      id: String(h._id),
+      reference: h.reference,
+      status: h.status,
+      category: h.category,
+      subjectType: h.subjectType,
+      subjectLabel: h.subjectLabel || "",
+      submittedAt: h.submittedAt,
+    }));
+  }
+  return profile;
+}
+
 export async function getReportDetail(id) {
   if (!mongoose.isValidObjectId(id)) throw new HttpError(404, "Report not found");
   const report = await Report.findById(id).populate("assignedTo", "name email").lean();
   if (!report) throw new HttpError(404, "Report not found");
-  return reportDto(report);
+  const dto = reportDto(report);
+  if (report.type === "appeal") return dto;
+  try {
+    return { ...dto, subject: await subjectProfile(report) };
+  } catch (err) {
+    console.error("[reports] could not load the reported party:", err.message);
+    return dto;
+  }
 }
 
 export async function updateReportStatus(req) {
@@ -128,6 +244,16 @@ export async function updateReportStatus(req) {
     report.resolution = resolution;
   }
   if (resolution) report.resolution = resolution;
+  if (report.type !== "appeal" && (status === "resolved" || status === "rejected")) {
+    report.subjectNotices.push({
+      kind: "outcome",
+      message:
+        status === "resolved"
+          ? "Our team reviewed this report and closed it as resolved."
+          : "Our team reviewed this report and closed it with no action against you.",
+      at: new Date(),
+    });
+  }
   report.timeline.push({
     action: `status:${status}`,
     detail: note || resolution,
@@ -148,6 +274,8 @@ export async function updateReportStatus(req) {
   if (report.type !== "appeal") {
     try {
       await notifyReportUpdate(report, status);
+      if (status === "resolved" || status === "rejected")
+        await notifyReportSubject(report, "outcome", await resolveTargetAccount(report));
     } catch (err) {
       console.error("[reports] could not notify reporter:", err.message);
     }
@@ -316,4 +444,94 @@ export async function decideAppeal(req) {
   }
 
   return { status: report.status, decision: report.appeal.decision };
+}
+
+const REPORT_ACTIONS = ["warn", "suspend_account", "suspend_job"];
+
+/**
+ * Admin action on the REPORTED party, taken from a report.
+ *  - warn: sends the reported party a warning (needs a message they will read);
+ *  - suspend_account: suspends the worker / employer (a job report suspends the job's owner);
+ *  - suspend_job: takes the reported job off the platform (moderation "suspend").
+ * Suspending needs the same permission as the Workers / Employers / Jobs screens. Closing the
+ * report is a separate step ("Update status"), so one report can carry several actions.
+ */
+export async function actOnReport(req) {
+  const report = await Report.findById(req.params.id);
+  if (!report || report.type === "appeal") throw new HttpError(404, "Report not found");
+  if (report.status === "resolved" || report.status === "rejected")
+    throw new HttpError(409, "This report is closed. Actions can only be taken on open reports.");
+
+  const action = req.body?.action;
+  if (!REPORT_ACTIONS.includes(action)) throw new HttpError(400, "Choose a valid action.");
+  const account = await resolveTargetAccount(report);
+  if (!account) throw new HttpError(404, "The reported account no longer exists.");
+
+  const adminName = req.admin?.name || "Admin";
+  const message = cleanText(req.body?.message, 1000);
+  const reason = cleanText(req.body?.reason, 1000);
+  let timelineDetail = "";
+  let notice;
+  let notifyText = "";
+
+  if (action === "warn") {
+    if (message.length < 5) throw new HttpError(400, "Write a short warning the user will read (at least 5 characters).");
+    notice = { kind: "warning", message };
+    notifyText = message;
+    timelineDetail = message;
+  } else if (action === "suspend_account") {
+    if (!hasAdminPermission(req.admin, ADMIN_PERMISSIONS.USERS_MANAGE))
+      throw new HttpError(403, "Suspending an account needs the users.manage permission.");
+    if (reason.length < 5) throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
+    if (req.body?.confirmation !== true) throw new HttpError(400, "Confirm this action before continuing.");
+    const shim = Object.create(req, {
+      params: { value: { id: account.id } },
+      body: { value: { reason, confirmation: true } },
+      auditContext: { value: { viaReport: report.reference } },
+    });
+    await (account.type === "employer" ? suspendEmployer(shim) : suspendWorker(shim));
+    notice = { kind: "suspended", message: `Your account was suspended after our team reviewed report ${report.reference}. You can appeal from the account status page.` };
+    timelineDetail = reason;
+  } else {
+    if (report.subjectType !== "job" || !report.subjectId)
+      throw new HttpError(400, "This report is not about a job.");
+    if (!hasAdminPermission(req.admin, ADMIN_PERMISSIONS.JOBS_MANAGE))
+      throw new HttpError(403, "Suspending a job needs the jobs.manage permission.");
+    const shim = Object.create(req, {
+      params: { value: { id: String(report.subjectId) } },
+      body: { value: { action: "suspend", reason, confirmation: req.body?.confirmation } },
+      auditContext: { value: { viaReport: report.reference } },
+    });
+    await moderateJob(shim);
+    notice = { kind: "job_suspended", message: `Your job${report.subjectLabel ? ` “${report.subjectLabel}”` : ""} was suspended after our team reviewed report ${report.reference}.` };
+    notifyText = notice.message;
+    timelineDetail = reason;
+  }
+
+  report.subjectNotices.push({ ...notice, at: new Date() });
+  report.timeline.push({ action: `action:${action}`, detail: timelineDetail, actor: adminName, at: new Date() });
+  if (!report.assignedTo) {
+    report.assignedTo = req.admin?._id;
+    report.assignedToName = adminName;
+  }
+  if (report.status === "open") report.status = "under_review";
+  await report.save();
+
+  await auditFromRequest(req, {
+    action: `report.action.${action}`,
+    module: "reports",
+    targetType: "report",
+    targetId: report._id,
+    targetLabel: report.reference,
+    details: { action, accountType: account.type, accountId: account.id, reason: reason || undefined, message: message || undefined },
+  });
+
+  if (notifyText) {
+    try {
+      await notifyReportSubject(report, "warning", account, notifyText);
+    } catch (err) {
+      console.error("[reports] could not notify the reported party:", err.message);
+    }
+  }
+  return { action, status: report.status };
 }

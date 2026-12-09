@@ -24,6 +24,7 @@ import {
   listWork,
 } from "../services/adminPortalApplicationService.js";
 import {
+  actOnReport,
   addReportNote,
   assignReport,
   decideAppeal,
@@ -609,5 +610,17 @@ export async function appealDecision(req, res) {
     });
   } catch (err) {
     sendError(res, err, "Could not decide the appeal");
+  }
+}
+
+export async function reportAction(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Action recorded.",
+      data: await actOnReport(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not complete the action");
   }
 }

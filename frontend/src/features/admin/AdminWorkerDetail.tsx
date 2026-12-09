@@ -24,6 +24,7 @@ import {
   titleCase,
   type Column,
 } from "@/components/admin/portal/PortalUI";
+import AccountReportsCard from "@/components/admin/portal/AccountReportsCard";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useAsyncData } from "@/hooks/usePortalData";
 import { portalWorkersApi } from "@/services/adminPortalApi";
@@ -226,6 +227,8 @@ export default function AdminWorkerDetail() {
           />
         </SectionCard>
       </div>
+
+      <AccountReportsCard reports={worker.reports} />
 
       <SectionCard title="Work history" description="Applications that reached the confirmed stage or later" bodyClassName="p-0">
         <DataTable

@@ -24,6 +24,17 @@ const OPEN_STATUSES = ["open", "under_review"];
 export const openReportKey = ({ reporterType, reporterId, subjectType, subjectId }) =>
   [reporterType, reporterId, subjectType, subjectId].map(String).join(":");
 
+// Visible to the REPORTED party (never the reporter's identity): admin warnings, actions and outcome.
+export const SUBJECT_NOTICE_KINDS = ["warning", "suspended", "job_suspended", "outcome"];
+const subjectNoticeSchema = new mongoose.Schema(
+  {
+    kind: { type: String, enum: SUBJECT_NOTICE_KINDS, required: true },
+    message: { type: String, required: true, maxlength: 1000 },
+    at: { type: Date, default: Date.now },
+  },
+  { _id: false },
+);
+
 const reportNoteSchema = new mongoose.Schema(
   {
     note: { type: String, required: true, maxlength: 2000 },
@@ -76,6 +87,10 @@ const reportSchema = new mongoose.Schema(
     },
     subjectId: { type: mongoose.Schema.Types.ObjectId },
     subjectLabel: { type: String, default: "" },
+    // The ACCOUNT affected by the report: the worker / employer themselves, or the owner of a reported job.
+    targetAccountType: { type: String, enum: ["worker", "employer"] },
+    targetAccountId: { type: mongoose.Schema.Types.ObjectId, index: true },
+    subjectNotices: { type: [subjectNoticeSchema], default: [] },
     description: { type: String, required: true, maxlength: 5000 },
     attachments: {
       type: [{ name: String, url: String }],

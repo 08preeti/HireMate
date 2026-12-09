@@ -51,3 +51,31 @@ export const getMyReports = (page = 1, limit = 20): Promise<MyReportsResponse> =
 
 export const getMyReport = (id: string): Promise<{ report: MyReport }> =>
   api.get<{ report: MyReport }>(`/api/reports/mine/${encodeURIComponent(id)}`, true);
+
+export interface ReportAboutMe {
+  id: string;
+  reference: string;
+  status: MyReportStatus;
+  statusLabel: string;
+  isClosed: boolean;
+  /** "job" = one of your jobs was reported; otherwise your own account. */
+  subjectType: ReportTargetType | "application";
+  subjectLabel: string;
+  /** What the reporter wrote. The reporter's identity is never included. */
+  reason: string;
+  submittedAt: string;
+  resolvedAt: string | null;
+  notices: { kind: "warning" | "suspended" | "job_suspended" | "outcome"; message: string; at: string }[];
+}
+
+export interface ReportsAboutMeResponse {
+  reports: ReportAboutMe[];
+  total: number;
+  openCount: number;
+  page: number;
+  hasMore: boolean;
+}
+
+/** Reports other people filed about the signed-in account (or one of its jobs). */
+export const getReportsAboutMe = (page = 1, limit = 20): Promise<ReportsAboutMeResponse> =>
+  api.get<ReportsAboutMeResponse>(`/api/reports/about-me?page=${page}&limit=${limit}`, true);

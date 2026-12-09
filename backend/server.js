@@ -5,9 +5,20 @@ import mongoose from "mongoose";
 import { startLocationCleanup } from "./src/services/locationService.js";
 import { attachTrackingSocket } from "./src/services/trackingSocket.js";
 import { startScheduler } from "./src/services/scheduler.js";
+import { backfillReportTargets } from "./src/services/reportBackfill.js";
 
 connectDB()
-  .then(() => {
+  .then(async () => {
+    // Link older reports to the account they are about (needed for "Reports about me"). Never blocks startup.
+    try {
+      const fixed = await backfillReportTargets();
+      if (fixed)
+        console.log(
+          `🔗 Linked ${fixed} older report(s) to the reported account`,
+        );
+    } catch (err) {
+      console.error("[reports] backfill skipped:", err.message);
+    }
     startLocationCleanup();
     // Scheduled announcements + JARVIS telemetry retention. Returns null in tests / when disabled.
     const scheduler = startScheduler();
