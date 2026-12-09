@@ -533,6 +533,7 @@ export function DataTable<T>({
   onRetry,
   empty,
   onRowClick,
+  selection,
 }: {
   columns: Column<T>[];
   rows: T[];
@@ -542,16 +543,43 @@ export function DataTable<T>({
   onRetry?: () => void;
   empty?: ReactNode;
   onRowClick?: (row: T) => void;
+  /** Adds a checkbox column. Rows where `isSelectable` is false get a disabled checkbox. */
+  selection?: {
+    selected: Set<string>;
+    onToggle: (key: string) => void;
+    onToggleAll: (keys: string[], select: boolean) => void;
+    isSelectable: (row: T) => boolean;
+    label: (row: T) => string;
+  };
 }) {
   if (loading) return <LoadingBlock rows={6} />;
   if (error) return <ErrorState message={error} onRetry={onRetry} />;
   if (!rows.length) return <>{empty ?? <EmptyState title="Nothing here yet" />}</>;
+
+  const selectableKeys = selection ? rows.filter(selection.isSelectable).map(getKey) : [];
+  const allSelected = selectableKeys.length > 0 && selectableKeys.every((key) => selection?.selected.has(key));
+  const someSelected = !allSelected && selectableKeys.some((key) => selection?.selected.has(key));
 
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>
           <tr className="border-b border-slate-100 text-[11px] uppercase tracking-wide text-slate-500">
+            {selection && (
+              <th className="w-10 px-5 py-3">
+                <input
+                  type="checkbox"
+                  aria-label="Select all rows on this page"
+                  className="h-4 w-4 rounded border-slate-300"
+                  checked={allSelected}
+                  disabled={selectableKeys.length === 0}
+                  ref={(element) => {
+                    if (element) element.indeterminate = someSelected;
+                  }}
+                  onChange={(event) => selection.onToggleAll(selectableKeys, event.target.checked)}
+                />
+              </th>
+            )}
             {columns.map((column) => (
               <th
                 key={column.key}
@@ -574,6 +602,18 @@ export function DataTable<T>({
               onClick={onRowClick ? () => onRowClick(row) : undefined}
               className={cn("transition-colors", onRowClick && "cursor-pointer hover:bg-slate-25")}
             >
+              {selection && (
+                <td className="w-10 px-5 py-3 align-middle" onClick={(event) => event.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${selection.label(row)}`}
+                    className="h-4 w-4 rounded border-slate-300"
+                    checked={selection.selected.has(getKey(row))}
+                    disabled={!selection.isSelectable(row)}
+                    onChange={() => selection.onToggle(getKey(row))}
+                  />
+                </td>
+              )}
               {columns.map((column) => (
                 <td
                   key={column.key}

@@ -41,6 +41,8 @@ router.get("/employers", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.employers
 router.get("/employers/:id", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.employerDetail);
 router.post("/employers/:id/suspend", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerSuspend);
 router.post("/employers/:id/reactivate", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerReactivate);
+router.post("/employers/:id/approve", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerApprove);
+router.post("/employers/:id/reject", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerReject);
 
 // ── Jobs ─────────────────────────────────────────────────────────────────────
 router.get("/jobs/export", can(ADMIN_PERMISSIONS.JOBS_VIEW, ADMIN_PERMISSIONS.JOBS_EXPORT), controller.jobsExport);

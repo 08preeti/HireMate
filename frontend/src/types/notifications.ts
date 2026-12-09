@@ -19,6 +19,9 @@ export type NotificationType =
   | "completion_approved"
   | "completion_rejected"
   | "review_received"
+  | "announcement"
+  | "job_moderated"
+  | "job_unavailable"
   | "appeal_approved"
   | "appeal_denied"
   | "report_under_review"
@@ -35,6 +38,12 @@ export interface AppNotification {
   message: string;
   job?: string;
   application?: string;
+  /** Structured data the UI uses to build a translated message (see i18n/notifications.ts). */
+  meta?: {
+    moderationStatus?: string;
+    outcome?: string;
+    reason?: string;
+  };
   isRead: boolean;
   createdAt: string;
 }

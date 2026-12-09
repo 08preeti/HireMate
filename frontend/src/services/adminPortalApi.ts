@@ -16,6 +16,7 @@ import type {
   PortalAuditOptions,
   PortalDashboard,
   PortalEmployerDetail,
+  PortalEmployerStatus,
   PortalEmployerSummary,
   PortalJarvis,
   PortalJobDetail,
@@ -99,6 +100,16 @@ export const portalEmployersApi = {
     }),
   reactivate: (id: string) =>
     adminPortalRequest<ApiEnvelope<PortalEmployerSummary>>("POST", `/employers/${enc(id)}/reactivate`, {}),
+  approve: (id: string) =>
+    adminPortalRequest<ApiEnvelope<{ status: PortalEmployerStatus; verified: boolean }>>(
+      "POST",
+      `/employers/${enc(id)}/approve`,
+      {},
+    ),
+  reject: (id: string, reason: string) =>
+    adminPortalRequest<ApiEnvelope<{ status: PortalEmployerStatus }>>("POST", `/employers/${enc(id)}/reject`, {
+      reason,
+    }),
 };
 
 export const portalJobsApi = {

@@ -104,7 +104,7 @@ export default function JobDetails() {
   const [showApply, setShowApply] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [form, setForm] = useState({ name: "", contact: "", message: "" });
-  const [reportForm, setReportForm] = useState({ reason: "", phone: "" });
+  const [reportForm, setReportForm] = useState({ reason: "", category: "", phone: "" });
   const [submitting, setSubmitting] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [reportDone, setReportDone] = useState(false);
@@ -206,6 +206,7 @@ export default function JobDetails() {
     try {
       await reportJob(job._id, {
         reason: reportForm.reason,
+        category: reportForm.category || undefined,
         reporterPhone: reportForm.phone,
       });
       setReportDone(true);
@@ -258,6 +259,8 @@ export default function JobDetails() {
       "Employer not responding",
       "Job already filled",
       "Inappropriate content",
+      "Asked for money or a fee",
+      "Unsafe work",
     ],
     hi: [
       "फर्जी नौकरी / धोखा",
@@ -265,6 +268,8 @@ export default function JobDetails() {
       "नियोक्ता जवाब नहीं दे रहा",
       "नौकरी पहले ही भर गई",
       "अनुचित सामग्री",
+      "पैसे या फीस माँगी",
+      "असुरक्षित काम",
     ],
     mr: [
       "बनावट नोकरी / फसवणूक",
@@ -272,8 +277,13 @@ export default function JobDetails() {
       "नियोक्ता प्रतिसाद देत नाही",
       "नोकरी आधीच भरली",
       "अयोग्य सामग्री",
+      "पैसे किंवा फी मागितली",
+      "असुरक्षित काम",
     ],
   };
+  // Same order as the reason lists above. The server turns this into the report's category,
+  // which sets its priority and review deadline.
+  const REPORT_REASON_CATEGORIES = ["fake_job", "wrong_info", "other", "wrong_info", "job_content", "asking_for_money", "safety"];
   const reasons = REPORT_REASONS[language] || REPORT_REASONS.en;
 
   const phoneDigits = digits(job.contactInfo);
@@ -1182,7 +1192,7 @@ export default function JobDetails() {
                 {reasons.map((r, i) => (
                   <button
                     key={i}
-                    onClick={() => setReportForm({ ...reportForm, reason: r })}
+                    onClick={() => setReportForm({ ...reportForm, reason: r, category: REPORT_REASON_CATEGORIES[i] })}
                     className={`w-full py-2.5 px-3.5 rounded-[10px] text-[14px] cursor-pointer text-left mb-2 border-[1.5px] ${reportForm.reason === r ? "bg-red-100 border-danger text-danger font-semibold" : "bg-gray-50 border-gray-200 text-gray-700 font-normal"}`}
                   >
                     {reportForm.reason === r ? "● " : "○ "}

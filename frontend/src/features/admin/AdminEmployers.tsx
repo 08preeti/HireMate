@@ -61,7 +61,7 @@ export default function AdminEmployers() {
   const approve = async (row: EmployerRow) => {
     try {
       await portalEmployersApi.approve(row.id);
-      toast("Employer approved and verified. They have been notified.");
+      toast("Employer approved and verified.");
       await reload();
     } catch (caught) {
       toast(caught instanceof Error ? caught.message : "Action failed", "error");
@@ -77,7 +77,7 @@ export default function AdminEmployers() {
     setSaving(true);
     try {
       await portalEmployersApi.reject(rejecting.id, rejectReason.trim());
-      toast("Employer rejected. They have been notified.");
+      toast("Employer rejected.");
       setRejecting(null);
       setRejectReason("");
       await reload();
