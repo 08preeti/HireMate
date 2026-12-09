@@ -37,6 +37,7 @@ before(async () => {
     reportSvc,
     jobSvc,
     adminReportSvc,
+    backfillSvc,
   ] = await Promise.all([
     import("../src/models/Report.js"),
     import("../src/models/Notification.js"),
@@ -47,8 +48,9 @@ before(async () => {
     import("../src/services/reportService.js"),
     import("../src/services/jobService.js"),
     import("../src/services/adminPortalReportService.js"),
+    import("../src/services/reportBackfill.js"),
   ]);
-  m = { Report, Notification, Setting, Employer, Worker, Job, ...reportSvc, ...jobSvc, ...adminReportSvc };
+  m = { Report, Notification, Setting, Employer, Worker, Job, ...reportSvc, ...jobSvc, ...adminReportSvc, ...backfillSvc };
   // The duplicate guard is a unique index; make sure it exists before racing.
   await Report.init();
   ready = true;
@@ -104,7 +106,7 @@ const adminReq = (id, body) => ({
   admin: { _id: new mongoose.Types.ObjectId(), name: "Asha Admin", email: "asha@admin.test" },
 });
 
-test("a worker's job report is stored with reporter, target, reason and default priority", async (t) => {
+test("a worker's job report is stored with reporter, target, reason and category priority", async (t) => {
   if (!ready) return t.skip(skipReason);
   const { w, worker, job } = await setup();
   await m.Setting.findOneAndUpdate(
@@ -127,15 +129,45 @@ test("a worker's job report is stored with reporter, target, reason and default 
   assert.equal(String(saved.subjectId), String(job._id));
   assert.equal(saved.subjectLabel, "Mason");
   assert.equal(saved.description, "Asked me to pay a fee first");
-  assert.equal(saved.priority, "high");
+  // A job report is "job_content": medium by category, whatever the platform default says.
+  assert.equal(saved.category, "job_content");
+  assert.equal(saved.priority, "medium");
   assert.equal(saved.status, "open");
+  // Review deadline: 3 days after filing for a medium report.
+  assert.equal(Math.round((saved.dueAt - saved.submittedAt) / 3600000), 72);
 
-  // Setting changes apply to the next report, not the stored one.
+  // The platform default only applies to "other" reports, and changes affect the next report only.
+  const first = await setup();
+  const r1 = await m.createReport({ reporter: first.e, targetType: "worker", targetId: String(first.worker._id), reason: "Rude on site" });
+  assert.equal((await m.Report.findOne({ reference: r1.reference }).lean()).priority, "high");
   await m.Setting.updateOne({ key: "platform" }, { $set: { "moderation.defaultReportPriority": "low" } });
-  const other = await setup();
-  const second = await m.reportJob(String(other.job._id), other.w.id, "Fake job posting");
-  assert.equal((await m.Report.findOne({ reference: second.reference }).lean()).priority, "low");
-  assert.equal((await m.Report.findById(saved._id).lean()).priority, "high");
+  const second = await setup();
+  const r2 = await m.createReport({ reporter: second.e, targetType: "worker", targetId: String(second.worker._id), reason: "Rude on site" });
+  const saved2 = await m.Report.findOne({ reference: r2.reference }).lean();
+  assert.equal(saved2.priority, "low");
+  assert.equal(Math.round((saved2.dueAt - saved2.submittedAt) / 3600000), 168);
+  assert.equal((await m.Report.findOne({ reference: r1.reference }).lean()).priority, "high");
+});
+
+test("safety and harassment reports start critical with a 24 hour deadline, and show as overdue after it", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const { e, worker } = await setup();
+  const res = await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Threatened me", category: "harassment" });
+  const doc = await m.Report.findOne({ reference: res.reference });
+  assert.equal(doc.priority, "critical");
+  assert.equal(Math.round((doc.dueAt - doc.submittedAt) / 3600000), 24);
+  assert.equal(m.reportDto(doc.toObject()).isOverdue, false);
+
+  // Push the deadline into the past: flagged in the admin list and in the overdue filter.
+  await m.Report.updateOne({ _id: doc._id }, { $set: { dueAt: new Date(Date.now() - 60000) } });
+  assert.equal(m.reportDto(await m.Report.findById(doc._id).lean()).isOverdue, true);
+  const overdue = await m.listReports({ overdue: "true" });
+  assert.ok(overdue.data.some((r) => r.reference === res.reference));
+
+  // Closing it clears the flag.
+  await m.updateReportStatus(adminReq(doc._id, { status: "rejected", note: "No action needed" }));
+  assert.equal(m.reportDto(await m.Report.findById(doc._id).lean()).isOverdue, false);
+  assert.ok(!(await m.listReports({ overdue: "true" })).data.some((r) => r.reference === res.reference));
 });
 
 test("an employer can report a worker and another employer's job, but not their own job", async (t) => {
@@ -217,8 +249,12 @@ test("reporter identity is visible to admins only; the reported user is never to
   const res = await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Rude on site" });
   // The reporter's own receipt carries no identity fields at all.
   assert.deepEqual(Object.keys(res).sort(), ["message", "reference", "success"]);
-  // Nothing was sent to the reported worker.
-  assert.equal(await m.Notification.countDocuments({ recipient: worker._id }), 0);
+  // A normal report tells the reported worker that one exists: once, and never who filed it.
+  const told = await m.Notification.find({ recipient: worker._id }).lean();
+  assert.equal(told.length, 1);
+  assert.equal(told[0].type, "report_received");
+  for (const secret of [employer.companyName, employer.email, employer.phone, "Rude on site"])
+    assert.ok(!told[0].message.includes(secret) && !told[0].title.includes(secret), `notification leaks "${secret}"`);
 
   // Admin shape shows who reported.
   const admin = m.reportDto(await m.Report.findOne({ reference: res.reference }).lean());
@@ -227,10 +263,14 @@ test("reporter identity is visible to admins only; the reported user is never to
   assert.equal(admin.reporterEmail, employer.email);
   assert.equal(admin.reporterType, "employer");
 
-  // Closing it still tells nobody but the reporter (see next test for the reporter's copy).
+  // Closing it adds one outcome notice for the reported worker, with no admin text and no reporter details.
   const doc = await m.Report.findOne({ reference: res.reference });
   await m.updateReportStatus(adminReq(doc._id, { status: "resolved", resolution: "Worker warned" }));
-  assert.equal(await m.Notification.countDocuments({ recipient: worker._id }), 0);
+  const after = await m.Notification.find({ recipient: worker._id }).sort({ createdAt: 1 }).lean();
+  assert.deepEqual(after.map((n) => n.type).sort(), ["report_outcome", "report_received"]);
+  for (const n of after)
+    for (const secret of [employer.companyName, employer.email, employer.phone, "Worker warned", "Asha"])
+      assert.ok(!n.message.includes(secret), `notification leaks "${secret}"`);
 });
 
 test("resolving or dismissing a report notifies the reporter once, with no admin details", async (t) => {
@@ -260,12 +300,20 @@ test("resolving or dismissing a report notifies the reporter once, with no admin
   assert.equal(n2.length, 1);
   assert.doesNotMatch(n2[0].message, /No policy was broken|Asha/);
 
-  // The reporter is the only recipient; the reported employer got nothing.
-  assert.equal(await m.Notification.countDocuments({ recipient: a.employer._id, type: /^report_/ }), 0);
+  // The reported employer is told about the report and its closing, but never gets the reporter's
+  // notifications (under review / resolved / dismissed) or any admin text.
+  const employerNotes = await m.Notification.find({ recipient: a.employer._id, type: /^report_/ }).lean();
+  assert.deepEqual(employerNotes.map((n) => n.type).sort(), ["report_outcome", "report_received"]);
+  for (const n of employerNotes) assert.doesNotMatch(n.message, /Internal|called the employer|removed the fee|Asha|Ravi/);
 
-  // A closed report cannot be closed again, so no second notification.
+  // A closed report cannot be closed again, so no second notification for anyone.
+  const reporterBefore = await m.Notification.countDocuments({ recipient: a.worker._id, type: /^report_/ });
+  const employerBefore = await m.Notification.countDocuments({ recipient: a.employer._id, type: /^report_/ });
   await rejectsWith(m.updateReportStatus(adminReq(d1._id, { status: "rejected", note: "Changed my mind" })), 409);
-  assert.equal(await m.Notification.countDocuments({ recipient: a.worker._id, type: /^report_/ }), 1);
+  assert.equal(await m.Notification.countDocuments({ recipient: a.worker._id, type: /^report_/ }), reporterBefore);
+  assert.equal(await m.Notification.countDocuments({ recipient: a.employer._id, type: /^report_/ }), employerBefore);
+  // Under review + resolved: two updates for the reporter, nothing else.
+  assert.equal(reporterBefore, 2);
 });
 
 test("reports from before Part 3 (no reporterId) can still be closed without error", async (t) => {
@@ -278,4 +326,123 @@ test("reports from before Part 3 (no reporterId) can still be closed without err
   });
   await assert.doesNotReject(m.updateReportStatus(adminReq(legacy._id, { status: "resolved", resolution: "Handled earlier" })));
   assert.equal((await m.Report.findById(legacy._id).lean()).status, "resolved");
+});
+
+// ── Phase 1: categories, disclosure, lifecycle, backfill ───────────────────────────────────
+
+test("the reporter's category is checked: unknown, internal and wrong-for-the-target are refused", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const { e, worker } = await setup();
+  const target = { reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Something happened" };
+  await rejectsWith(m.createReport({ ...target, category: "appeal" }), 400);
+  await rejectsWith(m.createReport({ ...target, category: "no_such_category" }), 400);
+  await rejectsWith(m.createReport({ ...target, category: ["safety"] }), 400);
+  await rejectsWith(m.createReport({ ...target, category: "payment" }), 400); // an employer cannot report a worker for non-payment
+  assert.equal(await m.Report.countDocuments({ reporterId: e.id }), 0);
+
+  // A valid one is stored and sets the priority and deadline.
+  const ok = await m.createReport({ ...target, category: "asking_for_money" });
+  const saved = await m.Report.findOne({ reference: ok.reference }).lean();
+  assert.equal(saved.category, "asking_for_money");
+  assert.equal(saved.priority, "high");
+  assert.equal(Math.round((saved.dueAt - saved.submittedAt) / 3600000), 48);
+});
+
+test("job reports take a category from the worker's reason; the job endpoint refuses ones that do not fit", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const a = await setup();
+  const b = await setup();
+  const c = await setup();
+  const r1 = await m.reportJob(String(a.job._id), a.w.id, "Wanted a fee before starting", "asking_for_money");
+  const r2 = await m.reportJob(String(b.job._id), b.w.id, "Salary shown is wrong", "wrong_info");
+  assert.equal((await m.Report.findOne({ reference: r1.reference }).lean()).priority, "high");
+  const low = await m.Report.findOne({ reference: r2.reference }).lean();
+  assert.equal(low.category, "wrong_info");
+  assert.equal(low.priority, "low");
+  assert.equal(Math.round((low.dueAt - low.submittedAt) / 3600000), 168);
+  // "payment" is for employers, not jobs; and no category still works (older clients).
+  await rejectsWith(m.reportJob(String(c.job._id), c.w.id, "Did not pay me", "payment"), 400);
+  const legacy = await m.reportJob(String(c.job._id), c.w.id, "Looks fake");
+  assert.equal((await m.Report.findOne({ reference: legacy.reference }).lean()).category, "job_content");
+});
+
+test("safety and harassment reports stay hidden from the reported person until an admin warns them", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const { e, worker } = await setup();
+  const res = await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "He threatened me", category: "harassment" });
+  const wAccount = { id: String(worker._id), role: "worker" };
+
+  // Filing tells the reported worker nothing, and the report is not in their list.
+  assert.equal(await m.Notification.countDocuments({ recipient: worker._id }), 0);
+  assert.equal((await m.listReportsAboutMe(wAccount)).total, 0);
+
+  // Closing a report they were never told about stays silent too.
+  const doc = await m.Report.findOne({ reference: res.reference });
+  await m.updateReportStatus(adminReq(doc._id, { status: "rejected", note: "Not enough to act on" }));
+  assert.equal(await m.Notification.countDocuments({ recipient: worker._id }), 0);
+  assert.equal((await m.listReportsAboutMe(wAccount)).total, 0);
+  assert.equal((await m.Report.findById(doc._id).lean()).subjectNotices.length, 0);
+
+  // A second report is warned about: now the worker is told, and can see it (without the reporter's words).
+  const e2 = (await setup()).e;
+  const res2 = await m.createReport({ reporter: e2, targetType: "worker", targetId: String(worker._id), reason: "He threatened me again", category: "harassment" });
+  const doc2 = await m.Report.findOne({ reference: res2.reference });
+  await m.actOnReport(adminReq(doc2._id, { action: "warn", message: "Keep conversations respectful." }));
+  assert.equal(await m.Notification.countDocuments({ recipient: worker._id, type: "report_warning" }), 1);
+  const seen = await m.listReportsAboutMe(wAccount);
+  assert.equal(seen.total, 1);
+  assert.equal(seen.reports[0].category, "harassment");
+  assert.equal(seen.reports[0].notices[0].kind, "warning");
+});
+
+test("the reported person's list never carries the reporter's words or identity", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const { e, worker, employer } = await setup();
+  await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Ravi stole my tools at the Gangapur site", category: "misconduct" });
+  const seen = await m.listReportsAboutMe({ id: String(worker._id), role: "worker" });
+  assert.equal(seen.total, 1);
+  const json = JSON.stringify(seen);
+  for (const secret of ["stole my tools", "Gangapur", employer.companyName, employer.email, employer.phone, e.id])
+    assert.ok(!json.includes(secret), `leaks "${secret}"`);
+  assert.equal(seen.reports[0].category, "misconduct");
+  assert.ok(!("reason" in seen.reports[0]));
+});
+
+test("deciding a report opens a 14 day appeal window, then it is closed", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const { e, worker } = await setup();
+  const res = await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Did not turn up", category: "no_show" });
+  const doc = await m.Report.findOne({ reference: res.reference });
+  assert.equal(m.reportDto(doc.toObject()).stage, "submitted");
+  await m.updateReportStatus(adminReq(doc._id, { status: "under_review" }));
+  assert.equal(m.reportDto(await m.Report.findById(doc._id).lean()).stage, "under_review");
+
+  await m.updateReportStatus(adminReq(doc._id, { status: "resolved", resolution: "Warned" }));
+  const closed = await m.Report.findById(doc._id).lean();
+  assert.ok(closed.closedAt && closed.appealDeadline);
+  assert.equal(Math.round((closed.appealDeadline - closed.closedAt) / 86400000), 14);
+  assert.equal(m.reportDto(closed).stage, "appeal_window");
+
+  // Once the window has passed it is closed for good.
+  await m.Report.updateOne({ _id: doc._id }, { $set: { appealDeadline: new Date(Date.now() - 1000) } });
+  assert.equal(m.reportDto(await m.Report.findById(doc._id).lean()).stage, "closed");
+});
+
+test("older open reports get a review deadline at startup, once", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const submittedAt = new Date(Date.now() - 5 * 86400000);
+  const mk = (extra) => ({ reference: `RPT-OLD-${uniq()}`, reporterType: "worker", subjectType: "job", description: "Filed before deadlines existed", submittedAt, ...extra });
+  const open = await m.Report.create(mk({ priority: "high" }));
+  const done = await m.Report.create(mk({ priority: "high", status: "resolved" }));
+  const hasDue = await m.Report.create(mk({ priority: "low", dueAt: new Date("2030-01-01T00:00:00Z") }));
+  // Create may have been given no dueAt; make sure of it.
+  await m.Report.updateMany({ _id: { $in: [open._id, done._id] } }, { $unset: { dueAt: 1 } });
+
+  assert.ok((await m.backfillReportDueDates()) >= 1);
+  const o = await m.Report.findById(open._id).lean();
+  assert.equal(Math.round((o.dueAt - submittedAt) / 3600000), 48); // high
+  assert.equal(m.reportDto(o).isOverdue, true); // 5 days old, 48h deadline
+  assert.equal((await m.Report.findById(done._id).lean()).dueAt, undefined); // closed reports are left alone
+  assert.equal((await m.Report.findById(hasDue._id).lean()).dueAt.toISOString(), "2030-01-01T00:00:00.000Z");
+  assert.equal(await m.backfillReportDueDates(), 0); // safe to run again
 });

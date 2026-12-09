@@ -4,12 +4,48 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/services/api";
-import { submitReport, type ReportTargetType } from "@/services/reports";
+import { useL } from "@/hooks/useL";
+import { REPORT_REASON_MAX, submitReport, type ReportCategory, type ReportTargetType } from "@/services/reports";
 
-const REASONS: Record<ReportTargetType, string[]> = {
-  worker: ["Did not show up", "Rude or unsafe behaviour", "Asked for money or advance", "Fake or misleading profile", "Other"],
-  employer: ["Did not pay", "Unsafe work conditions", "Asked for money or advance", "Fake or misleading company", "Other"],
-  job: ["Fake or misleading job", "Asked for money or advance", "Wrong pay or details", "Unsafe work", "Other"],
+interface ReasonOption {
+  /** English text saved with the report, so the review team always reads one language. */
+  en: string;
+  hi: string;
+  mr: string;
+  /** Sets the report's priority and review deadline on the server. */
+  category: ReportCategory;
+}
+
+const MONEY: ReasonOption = { en: "Asked for money or advance", hi: "पैसे या एडवांस माँगा", mr: "पैसे किंवा आगाऊ रक्कम मागितली", category: "asking_for_money" };
+const HARASSMENT: ReasonOption = { en: "Harassment or abusive behaviour", hi: "उत्पीड़न या अपमानजनक व्यवहार", mr: "छळ किंवा अपमानास्पद वर्तन", category: "harassment" };
+const OTHER: ReasonOption = { en: "Other", hi: "अन्य", mr: "इतर", category: "other" };
+
+// Each reason is tied to a category the server accepts for that kind of target.
+const REASONS: Record<ReportTargetType, ReasonOption[]> = {
+  worker: [
+    { en: "Did not show up", hi: "आए नहीं", mr: "आले नाहीत", category: "no_show" },
+    HARASSMENT,
+    { en: "Unsafe behaviour", hi: "असुरक्षित व्यवहार", mr: "असुरक्षित वर्तन", category: "safety" },
+    MONEY,
+    { en: "Fake or misleading profile", hi: "फर्जी या भ्रामक प्रोफ़ाइल", mr: "बनावट किंवा दिशाभूल करणारे प्रोफाइल", category: "fraud" },
+    OTHER,
+  ],
+  employer: [
+    { en: "Did not pay", hi: "भुगतान नहीं किया", mr: "पैसे दिले नाहीत", category: "payment" },
+    { en: "Unsafe work conditions", hi: "असुरक्षित काम की स्थिति", mr: "असुरक्षित कामाची परिस्थिती", category: "safety" },
+    HARASSMENT,
+    MONEY,
+    { en: "Fake or misleading company", hi: "फर्जी या भ्रामक कंपनी", mr: "बनावट किंवा दिशाभूल करणारी कंपनी", category: "fraud" },
+    OTHER,
+  ],
+  job: [
+    { en: "Fake or misleading job", hi: "फर्जी या भ्रामक नौकरी", mr: "बनावट किंवा दिशाभूल करणारी नोकरी", category: "fake_job" },
+    MONEY,
+    { en: "Wrong pay or details", hi: "गलत वेतन या जानकारी", mr: "चुकीचा पगार किंवा माहिती", category: "wrong_info" },
+    { en: "Unsafe work", hi: "असुरक्षित काम", mr: "असुरक्षित काम", category: "safety" },
+    { en: "Spam or duplicate posting", hi: "स्पैम या दोहराई गई पोस्टिंग", mr: "स्पॅम किंवा पुनरावृत्त पोस्टिंग", category: "spam" },
+    OTHER,
+  ],
 };
 
 interface ReportDialogProps {
@@ -23,7 +59,8 @@ interface ReportDialogProps {
 
 /** One report form for any target. The person reported is never told who reported them. */
 export default function ReportDialog({ open, targetType, targetId, targetName, onClose }: ReportDialogProps) {
-  const [reason, setReason] = useState("");
+  const { L } = useL();
+  const [reason, setReason] = useState<ReasonOption | null>(null);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -33,7 +70,7 @@ export default function ReportDialog({ open, targetType, targetId, targetName, o
 
   useEffect(() => {
     if (open) return;
-    setReason("");
+    setReason(null);
     setDetails("");
     setError("");
     setReference("");
@@ -48,17 +85,22 @@ export default function ReportDialog({ open, targetType, targetId, targetName, o
 
   if (!open) return null;
 
+  // The saved text is "<reason>: <details>", so the details get what is left of the server's limit.
+  const detailsMax = Math.max(0, REPORT_REASON_MAX - (reason ? reason.en.length + 2 : 0));
+
   const submit = async () => {
-    if (!reason) return setError("Please choose a reason.");
+    if (!reason) return setError(L("Please choose a reason.", "कृपया कारण चुनें।", "कृपया कारण निवडा."));
     setBusy(true);
     setError("");
     try {
-      const text = details.trim() ? `${reason}: ${details.trim()}` : reason;
-      const receipt = await submitReport({ targetType, targetId, reason: text });
+      // Switching to a longer reason after typing could push the text past the limit, so trim to fit.
+      const extra = details.trim().slice(0, Math.max(0, REPORT_REASON_MAX - reason.en.length - 2)).trim();
+      const text = extra ? `${reason.en}: ${extra}` : reason.en;
+      const receipt = await submitReport({ targetType, targetId, reason: text, category: reason.category });
       setReference(receipt.reference);
     } catch (err) {
       // 409 (already reported) and 429 (too many) carry a readable message from the server.
-      setError(err instanceof ApiError ? err.message : "Could not submit the report. Please try again.");
+      setError(err instanceof ApiError ? err.message : L("Could not submit the report. Please try again.", "रिपोर्ट नहीं भेजी जा सकी। कृपया फिर कोशिश करें।", "तक्रार पाठवता आली नाही. कृपया पुन्हा प्रयत्न करा."));
     } finally {
       setBusy(false);
     }
@@ -75,51 +117,56 @@ export default function ReportDialog({ open, targetType, targetId, targetName, o
       >
         {reference ? (
           <div className="text-center">
-            <h3 id="report-title" className="m-0 text-[18px] font-bold text-[#0b1b3d]">Report submitted</h3>
+            <h3 id="report-title" className="m-0 text-[18px] font-bold text-[#0b1b3d]">{L("Report submitted", "रिपोर्ट भेज दी गई", "तक्रार पाठवली")}</h3>
             <p className="mb-0 mt-2 text-[14.5px] leading-relaxed text-[#5b6a88]">
-              Our team will review it. Your reference is <strong>{reference}</strong>. We will notify you when it is closed.
+              {L("Our team will review it. Your reference is", "हमारी टीम इसकी समीक्षा करेगी। आपका संदर्भ नंबर है", "आमची टीम तिचे पुनरावलोकन करेल. तुमचा संदर्भ क्रमांक")} <strong>{reference}</strong>.{" "}
+              {L("We will notify you when it is closed.", "बंद होने पर हम आपको बताएँगे।", "बंद झाल्यावर आम्ही तुम्हाला कळवू.")}
             </p>
             <div className="mt-5 flex justify-center gap-3">
               <button type="button" onClick={onClose} className="cursor-pointer rounded-lg border border-[#dde4f0] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0b1b3d]">
-                Done
+                {L("Done", "ठीक है", "ठीक आहे")}
               </button>
               <Link href={myReportsHref} className="rounded-lg bg-[#1f6bff] px-4 py-2.5 text-[14px] font-semibold text-white no-underline hover:bg-[#1859d6]">
-                View my reports
+                {L("View my reports", "मेरी रिपोर्ट देखें", "माझ्या तक्रारी पहा")}
               </Link>
             </div>
           </div>
         ) : (
           <>
-            <h3 id="report-title" className="m-0 text-[18px] font-bold text-[#0b1b3d]">Report {targetName}</h3>
-            <p className="mb-3 mt-1 text-[13px] text-[#5b6a88]">Only our review team sees your report. They are not told who reported them.</p>
+            <h3 id="report-title" className="m-0 text-[18px] font-bold text-[#0b1b3d]">{L("Report", "रिपोर्ट करें:", "तक्रार करा:")} {targetName}</h3>
+            <p className="mb-3 mt-1 text-[13px] text-[#5b6a88]">{L("Only our review team sees your report. They are not told who reported them.", "आपकी रिपोर्ट सिर्फ़ हमारी समीक्षा टीम देखती है। जिनकी रिपोर्ट की गई है उन्हें नहीं बताया जाता कि किसने की।", "तुमची तक्रार फक्त आमची पुनरावलोकन टीम पाहते. ज्यांची तक्रार केली त्यांना कोणी केली हे सांगितले जात नाही.")}</p>
             <div className="flex flex-col gap-2">
               {REASONS[targetType].map((r) => (
                 <button
-                  key={r}
+                  key={r.en}
                   type="button"
                   onClick={() => setReason(r)}
-                  className={`cursor-pointer rounded-[10px] border-[1.5px] px-3.5 py-2.5 text-left text-[14px] ${reason === r ? "border-[#d6203a] bg-red-50 font-semibold text-[#d6203a]" : "border-[#dde4f0] bg-white text-[#0b1b3d]"}`}
+                  aria-pressed={reason?.en === r.en}
+                  className={`cursor-pointer rounded-[10px] border-[1.5px] px-3.5 py-2.5 text-left text-[14px] ${reason?.en === r.en ? "border-[#d6203a] bg-red-50 font-semibold text-[#d6203a]" : "border-[#dde4f0] bg-white text-[#0b1b3d]"}`}
                 >
-                  {reason === r ? "● " : "○ "}
-                  {r}
+                  {reason?.en === r.en ? "● " : "○ "}
+                  {L(r.en, r.hi, r.mr)}
                 </button>
               ))}
             </div>
             <textarea
               value={details}
               onChange={(e) => setDetails(e.target.value)}
-              maxLength={800}
+              maxLength={detailsMax}
               rows={3}
-              placeholder="Add details (optional)"
+              placeholder={L("Add details (optional)", "विवरण जोड़ें (वैकल्पिक)", "तपशील जोडा (पर्यायी)")}
               className="mt-3 box-border w-full rounded-[10px] border-[1.5px] border-[#dde4f0] p-3 text-[14px]"
             />
+            <p className="mb-0 mt-1 text-right text-[12px] text-[#8a96ae]" aria-live="polite">
+              {details.length}/{detailsMax}
+            </p>
             {error && <p role="alert" className="mb-0 mt-2 text-[13px] font-medium text-[#d6203a]">{error}</p>}
             <div className="mt-5 flex justify-end gap-3">
               <button type="button" onClick={onClose} disabled={busy} className="cursor-pointer rounded-lg border border-[#dde4f0] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0b1b3d] disabled:opacity-50">
-                Cancel
+                {L("Cancel", "रद्द करें", "रद्द करा")}
               </button>
               <button type="button" onClick={submit} disabled={busy || !reason} className="cursor-pointer rounded-lg bg-[#d6203a] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#b4233a] disabled:cursor-not-allowed disabled:opacity-60">
-                {busy ? "…" : "Submit report"}
+                {busy ? "…" : L("Submit report", "रिपोर्ट भेजें", "तक्रार पाठवा")}
               </button>
             </div>
           </>

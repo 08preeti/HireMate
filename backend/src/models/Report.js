@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { REPORTABLE_CATEGORIES, REPORT_DESCRIPTION_MAX } from "../utils/reportRules.js";
 
 export const REPORT_STATUSES = ["open", "under_review", "resolved", "rejected"];
 export const REPORT_PRIORITIES = ["low", "medium", "high", "critical"];
@@ -6,17 +7,11 @@ export const REPORT_PRIORITIES = ["low", "medium", "high", "critical"];
 // in the same Reports queue. Documents created before Part 8 have no `type` and are reports.
 export const REPORT_TYPES = ["report", "appeal"];
 export const APPEAL_DECISIONS = ["approved", "denied"];
-export const REPORT_CATEGORIES = [
-  "payment",
-  "safety",
-  "harassment",
-  "fraud",
-  "no_show",
-  "misconduct",
-  "job_content",
-  "appeal",
-  "other",
-];
+// Everything a person can file under, plus "appeal", which only the appeal flow sets.
+// Lifecycle (see lifecycleStage in utils/reportRules.js):
+//   Submitted (open) -> Under review -> Action taken (resolved) or Dismissed (rejected)
+//   -> Appeal window (closedAt .. appealDeadline) -> Closed.
+export const REPORT_CATEGORIES = [...REPORTABLE_CATEGORIES, "appeal"];
 
 const OPEN_STATUSES = ["open", "under_review"];
 
@@ -91,7 +86,7 @@ const reportSchema = new mongoose.Schema(
     targetAccountType: { type: String, enum: ["worker", "employer"] },
     targetAccountId: { type: mongoose.Schema.Types.ObjectId, index: true },
     subjectNotices: { type: [subjectNoticeSchema], default: [] },
-    description: { type: String, required: true, maxlength: 5000 },
+    description: { type: String, required: true, maxlength: REPORT_DESCRIPTION_MAX },
     attachments: {
       type: [{ name: String, url: String }],
       default: [],
@@ -104,6 +99,11 @@ const reportSchema = new mongoose.Schema(
     notes: { type: [reportNoteSchema], default: [] },
     timeline: { type: [reportTimelineSchema], default: [] },
     appeal: { type: appealSchema, default: undefined },
+    // When an admin must have reviewed it by (set from the priority when the report is filed).
+    dueAt: { type: Date, index: true },
+    // Set when the report is decided (resolved or rejected). The appeal window runs until appealDeadline.
+    closedAt: Date,
+    appealDeadline: Date,
     openKey: { type: String },
     submittedAt: { type: Date, default: Date.now, index: true },
     resolvedAt: Date,

@@ -1,11 +1,23 @@
 import api from "./api";
-import type { ApiErrorBody, EmployerJobDetail, EmployerJobsResponse, Job, JobChangeResponse, JobType, ShiftKey } from "@/types";
+import type {
+  ApiErrorBody,
+  EmployerJobDetail,
+  EmployerJobsResponse,
+  Job,
+  JobChangeResponse,
+  JobType,
+  ShiftKey,
+} from "@/types";
 
 export const getJobs = (): Promise<Job[]> => api.get<Job[]>("/api/jobs");
 
-export const getJob = (id: string): Promise<Job> => api.get<Job>(`/api/jobs/${id}`);
+export const getJob = (id: string): Promise<Job> =>
+  api.get<Job>(`/api/jobs/${id}`);
 
-export const reportJob = (id: string, body: { reason: string; reporterPhone?: string }): Promise<ApiErrorBody> =>
+export const reportJob = (
+  id: string,
+  body: { reason: string; category?: string; reporterPhone?: string },
+): Promise<ApiErrorBody> =>
   api.post<ApiErrorBody>(`/api/jobs/report/${id}`, body, true);
 
 export interface NewJobPayload {
@@ -46,23 +58,41 @@ export interface NewJobPayload {
 }
 
 /** Employer-only. */
-export const postJob = (payload: NewJobPayload): Promise<Job> => api.post<Job>("/api/jobs", payload, true);
+export const postJob = (payload: NewJobPayload): Promise<Job> =>
+  api.post<Job>("/api/jobs", payload, true);
 
 export type UpdateJobPayload = Partial<NewJobPayload>;
 
 /** Employer-only: every job of the signed-in employer with vacancy counts, application stats and allowed actions. */
-export const getMyJobs = (): Promise<EmployerJobsResponse> => api.get<EmployerJobsResponse>("/api/jobs/mine", true);
+export const getMyJobs = (): Promise<EmployerJobsResponse> =>
+  api.get<EmployerJobsResponse>("/api/jobs/mine", true);
 
-export const getMyJob = (id: string): Promise<EmployerJobDetail> => api.get<EmployerJobDetail>(`/api/jobs/mine/${id}`, true);
+export const getMyJob = (id: string): Promise<EmployerJobDetail> =>
+  api.get<EmployerJobDetail>(`/api/jobs/mine/${id}`, true);
 
-export const updateJob = (id: string, payload: UpdateJobPayload): Promise<EmployerJobDetail> => api.put<EmployerJobDetail>(`/api/jobs/${id}`, payload, true);
+export const updateJob = (
+  id: string,
+  payload: UpdateJobPayload,
+): Promise<EmployerJobDetail> =>
+  api.put<EmployerJobDetail>(`/api/jobs/${id}`, payload, true);
 
-export const closeJob = (id: string, declinePending: boolean): Promise<JobChangeResponse> => api.put<JobChangeResponse>(`/api/jobs/${id}/close`, { declinePending }, true);
+export const closeJob = (
+  id: string,
+  declinePending: boolean,
+): Promise<JobChangeResponse> =>
+  api.put<JobChangeResponse>(`/api/jobs/${id}/close`, { declinePending }, true);
 
-export const reopenJob = (id: string): Promise<EmployerJobDetail> => api.put<EmployerJobDetail>(`/api/jobs/${id}/reopen`, {}, true);
+export const reopenJob = (id: string): Promise<EmployerJobDetail> =>
+  api.put<EmployerJobDetail>(`/api/jobs/${id}/reopen`, {}, true);
 
-export const fillJob = (id: string, declinePending: boolean): Promise<JobChangeResponse> => api.put<JobChangeResponse>(`/api/jobs/${id}/fill`, { declinePending }, true);
+export const fillJob = (
+  id: string,
+  declinePending: boolean,
+): Promise<JobChangeResponse> =>
+  api.put<JobChangeResponse>(`/api/jobs/${id}/fill`, { declinePending }, true);
 
-export const completeJob = (id: string): Promise<JobChangeResponse> => api.put<JobChangeResponse>(`/api/jobs/${id}/complete`, {}, true);
+export const completeJob = (id: string): Promise<JobChangeResponse> =>
+  api.put<JobChangeResponse>(`/api/jobs/${id}/complete`, {}, true);
 
-export const deleteJob = (id: string): Promise<ApiErrorBody> => api.delete<ApiErrorBody>(`/api/jobs/${id}`, true);
+export const deleteJob = (id: string): Promise<ApiErrorBody> =>
+  api.delete<ApiErrorBody>(`/api/jobs/${id}`, true);

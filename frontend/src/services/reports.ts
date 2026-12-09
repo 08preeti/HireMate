@@ -8,8 +8,26 @@ export interface ReportReceipt {
   reference: string;
 }
 
+/** What a person can file a report under. The server checks the category fits the target. */
+export type ReportCategory =
+  | "payment"
+  | "safety"
+  | "harassment"
+  | "fraud"
+  | "asking_for_money"
+  | "fake_job"
+  | "wrong_info"
+  | "spam"
+  | "no_show"
+  | "misconduct"
+  | "job_content"
+  | "other";
+
+/** Longest report text the server accepts. Keep equal to REPORT_REASON_MAX in backend/src/utils/reportRules.js. */
+export const REPORT_REASON_MAX = 1000;
+
 /** Workers report a job or employer; employers report a worker or job. The server enforces this. */
-export const submitReport = (body: { targetType: ReportTargetType; targetId: string; reason: string }): Promise<ReportReceipt> =>
+export const submitReport = (body: { targetType: ReportTargetType; targetId: string; reason: string; category?: ReportCategory }): Promise<ReportReceipt> =>
   api.post<ReportReceipt>("/api/reports", body, true);
 
 export type MyReportStatus = "open" | "under_review" | "resolved" | "rejected";
@@ -61,8 +79,8 @@ export interface ReportAboutMe {
   /** "job" = one of your jobs was reported; otherwise your own account. */
   subjectType: ReportTargetType | "application";
   subjectLabel: string;
-  /** What the reporter wrote. The reporter's identity is never included. */
-  reason: string;
+  /** Category of the report. The reporter's own words and identity are never included. */
+  category: string;
   submittedAt: string;
   resolvedAt: string | null;
   notices: { kind: "warning" | "suspended" | "job_suspended" | "outcome"; message: string; at: string }[];

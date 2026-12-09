@@ -1,5 +1,6 @@
 import Report from "../models/Report.js";
 import Job from "../models/Job.js";
+import { dueAtFor } from "../utils/reportRules.js";
 
 /**
  * Reports filed before the "reported account" link existed have no targetAccountType/Id, so they
@@ -43,6 +44,32 @@ export async function backfillReportTargets() {
       });
   }
   if (!ops.length) return 0;
+  const result = await Report.bulkWrite(ops, { ordered: false });
+  return result.modifiedCount ?? 0;
+}
+
+/**
+ * Reports filed before review deadlines existed have no dueAt. This gives every still-open report
+ * its deadline (from the day it was filed and its priority), so the "overdue" filter and flag treat
+ * old and new reports the same way. Safe to run on every start: it only touches reports without one.
+ */
+export async function backfillReportDueDates() {
+  const missing = await Report.find({
+    dueAt: { $exists: false },
+    type: { $ne: "appeal" },
+    status: { $in: ["open", "under_review"] },
+  })
+    .select("priority submittedAt createdAt")
+    .limit(5000)
+    .lean();
+  if (!missing.length) return 0;
+
+  const ops = missing.map((r) => ({
+    updateOne: {
+      filter: { _id: r._id, dueAt: { $exists: false } },
+      update: { $set: { dueAt: dueAtFor(r.priority, r.submittedAt || r.createdAt || new Date()) } },
+    },
+  }));
   const result = await Report.bulkWrite(ops, { ordered: false });
   return result.modifiedCount ?? 0;
 }

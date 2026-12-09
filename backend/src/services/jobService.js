@@ -89,7 +89,7 @@ export async function getJob(id) {
   return job;
 }
 
-export async function reportJob(id, workerId, reasonInput) {
+export async function reportJob(id, workerId, reasonInput, category) {
   await getJob(id);
   if (
     reasonInput !== undefined &&
@@ -103,6 +103,7 @@ export async function reportJob(id, workerId, reasonInput) {
     targetType: "job",
     targetId: id,
     reason: reasonInput ?? "",
+    category,
   });
   return {
     success: true,

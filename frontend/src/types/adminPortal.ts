@@ -319,6 +319,14 @@ export interface PortalReport {
   attachments: { name: string; url: string }[];
   status: PortalReportStatus;
   priority: PortalReportPriority;
+  /** Review deadline (24h critical, 48h high, 3 days medium, 7 days low). */
+  dueAt?: string | null;
+  /** Still open or under review after its deadline. */
+  isOverdue?: boolean;
+  /** Where it is in its life: submitted, under_review, appeal_window or closed. */
+  stage?: "submitted" | "under_review" | "appeal_window" | "closed";
+  closedAt?: string | null;
+  appealDeadline?: string | null;
   assignedTo?: { name: string; email: string };
   assignedToName: string;
   resolution: string;
