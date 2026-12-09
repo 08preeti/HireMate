@@ -137,6 +137,17 @@ export default function AdminEmployerDetail() {
             <Badge tone={statusTone(employer.status)}>{titleCase(employer.status)}</Badge>
             {employer.verified ? <Badge tone="success">Verified</Badge> : <Badge tone="neutral">Unverified</Badge>}
             {employer.reports && employer.reports.open > 0 && <Badge tone="warning">{employer.reports.open} open report{employer.reports.open === 1 ? "" : "s"}</Badge>}
+            {employer.strikes && employer.strikes.activeCount > 0 && (
+              <Badge tone={employer.strikes.reviewFlag ? "danger" : "warning"}>
+                {employer.strikes.activeCount} strike{employer.strikes.activeCount === 1 ? "" : "s"} (90d)
+                {employer.strikes.reviewFlag ? " · review needed" : ""}
+              </Badge>
+            )}
+            {employer.reportingActivity?.serialReporterFlag && (
+              <Badge tone="warning">
+                Serial reporter ({employer.reportingActivity.dismissed90d}/{employer.reportingActivity.total90d} dismissed in 90d)
+              </Badge>
+            )}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500">
             {employer.phone && (
@@ -175,6 +186,7 @@ export default function AdminEmployerDetail() {
           <p className="text-sm font-medium text-danger-700">This account is suspended</p>
           <p className="mt-1 text-xs text-danger-700/80">
             {employer.suspensionReason || "No reason recorded"} · {formatDateTime(employer.suspendedAt)}
+            {employer.suspendedUntil ? ` · until ${formatDateTime(employer.suspendedUntil)}` : " · permanent"}
           </p>
         </Card>
       )}

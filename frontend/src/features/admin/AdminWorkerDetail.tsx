@@ -132,6 +132,17 @@ export default function AdminWorkerDetail() {
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{worker.fullName || "Unnamed worker"}</h1>
             <Badge tone={statusTone(worker.status)}>{titleCase(worker.status)}</Badge>
             {worker.availability === "available" ? <Badge tone="success">Available</Badge> : <Badge tone="neutral">Unavailable</Badge>}
+            {worker.strikes && worker.strikes.activeCount > 0 && (
+              <Badge tone={worker.strikes.reviewFlag ? "danger" : "warning"}>
+                {worker.strikes.activeCount} strike{worker.strikes.activeCount === 1 ? "" : "s"} (90d)
+                {worker.strikes.reviewFlag ? " · review needed" : ""}
+              </Badge>
+            )}
+            {worker.reportingActivity?.serialReporterFlag && (
+              <Badge tone="warning">
+                Serial reporter ({worker.reportingActivity.dismissed90d}/{worker.reportingActivity.total90d} dismissed in 90d)
+              </Badge>
+            )}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500">
             {worker.phone && (
@@ -165,6 +176,7 @@ export default function AdminWorkerDetail() {
           <p className="text-sm font-medium text-danger-700">This account is suspended</p>
           <p className="mt-1 text-xs text-danger-700/80">
             {worker.suspensionReason || "No reason recorded"} · {formatDateTime(worker.suspendedAt)}
+            {worker.suspendedUntil ? ` · until ${formatDateTime(worker.suspendedUntil)}` : " · permanent"}
           </p>
         </Card>
       )}

@@ -16,8 +16,9 @@ import {
   jobSummary,
 } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
-import { reportsAgainstAccount } from "./adminAccountReports.js";
+import { reportsAgainstAccount, reporterStandingForAccount, strikesForAccount } from "./adminAccountReports.js";
 import { cleanRejectionReason } from "../utils/employerApproval.js";
+import { suspendedUntilFor } from "../utils/reportRules.js";
 
 const SORTS = {
   newest: { createdAt: -1, _id: -1 },
@@ -129,8 +130,17 @@ export async function getEmployerDetail(id) {
     : [];
   const appCountByJob = new Map(applicationCounts.map((row) => [String(row._id), row.count]));
 
+  const [reports, strikes, reportingActivity] = await Promise.all([
+    reportsAgainstAccount("employer", employer._id),
+    strikesForAccount("employer", employer._id),
+    reporterStandingForAccount("employer", employer._id),
+  ]);
+
   return {
     ...employerSummary(employer),
+    suspendedUntil: employer.suspendedUntil || null,
+    strikes,
+    reportingActivity,
     jobs: jobs.map((job) =>
       jobSummary(job, {
         employer,
@@ -146,7 +156,7 @@ export async function getEmployerDetail(id) {
     ),
     completedWork,
     jobStats: Object.fromEntries(jobStats.map((row) => [row._id || "approved", row.count])),
-    reports: await reportsAgainstAccount("employer", employer._id),
+    reports,
   };
 }
 
@@ -159,9 +169,13 @@ export async function suspendEmployer(req) {
   if (reason.length < 5) throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
   if (req.body?.confirmation !== true) throw new HttpError(400, "Confirm this action before continuing.");
 
+  const duration = req.body?.duration || "permanent";
+  const suspendedUntil = suspendedUntilFor(duration);
+
   employer.status = "suspended";
   employer.suspensionReason = reason;
   employer.suspendedAt = new Date();
+  employer.suspendedUntil = suspendedUntil;
   employer.suspendedBy = req.admin?._id;
   await employer.save();
 
@@ -171,10 +185,10 @@ export async function suspendEmployer(req) {
     targetType: "employer",
     targetId: employer._id,
     targetLabel: employer.companyName,
-    details: { reason },
+    details: { reason, duration, suspendedUntil },
   });
 
-  return { status: employer.status };
+  return { status: employer.status, suspendedUntil };
 }
 
 export async function reactivateEmployer(req) {
@@ -186,6 +200,7 @@ export async function reactivateEmployer(req) {
   employer.status = "active";
   employer.suspensionReason = "";
   employer.suspendedAt = undefined;
+  employer.suspendedUntil = undefined;
   employer.suspendedBy = undefined;
   await employer.save();
 

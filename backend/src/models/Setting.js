@@ -51,6 +51,15 @@ const settingSchema = new mongoose.Schema(
         enum: ["low", "medium", "high", "critical"],
         default: "medium",
       },
+      reportDeadlineHours: {
+        critical: { type: Number, default: 24, min: 1, max: 720 },
+        high: { type: Number, default: 48, min: 1, max: 720 },
+        medium: { type: Number, default: 72, min: 1, max: 720 },
+        low: { type: Number, default: 168, min: 1, max: 720 },
+      },
+      appealWindowDays: { type: Number, default: 14, min: 1, max: 90 },
+      serialReporterMinReports: { type: Number, default: 5, min: 1, max: 100 },
+      serialReporterDismissedPct: { type: Number, default: 70, min: 1, max: 100 },
     },
     jarvis: {
       enabled: { type: Boolean, default: true },

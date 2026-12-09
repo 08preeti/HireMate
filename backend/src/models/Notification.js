@@ -32,12 +32,21 @@ export const NOTIFICATION_TYPES = [
   "report_received",
   "report_warning",
   "report_outcome",
+  "report_escalated",
+  "report_overdue",
+  "report_reporter_details",
+  "report_withdrawn",
+  "report_rereview_requested",
+  "report_subject_reply",
+  "report_job_fixed",
+  "account_three_strikes",
+  "suspension_expired",
 ];
 
 const notificationSchema = new mongoose.Schema(
   {
     recipient: { type: mongoose.Schema.Types.ObjectId, required: true },
-    role: { type: String, enum: ["worker", "employer"], required: true },
+    role: { type: String, enum: ["worker", "employer", "admin"], required: true },
     type: { type: String, enum: NOTIFICATION_TYPES, required: true },
     title: { type: String, required: true },
     message: { type: String, default: "" },

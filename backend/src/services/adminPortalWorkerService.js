@@ -15,7 +15,8 @@ import {
 import { jobRef } from "./adminPortalShapers.js";
 import { applicationSummary, workerSummary } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
-import { reportsAgainstAccount } from "./adminAccountReports.js";
+import { reportsAgainstAccount, reporterStandingForAccount, strikesForAccount } from "./adminAccountReports.js";
+import { suspendedUntilFor } from "../utils/reportRules.js";
 
 const SORTS = {
   newest: { createdAt: -1, _id: -1 },
@@ -130,9 +131,18 @@ export async function getWorkerDetail(id) {
   const stats = Object.fromEntries(statusCounts.map((row) => [row._id, row.count]));
   const detailed = workerSummary({ ...worker, completedJobs: completed });
 
+  const [reports, strikes, reportingActivity] = await Promise.all([
+    reportsAgainstAccount("worker", worker._id),
+    strikesForAccount("worker", worker._id),
+    reporterStandingForAccount("worker", worker._id),
+  ]);
+
   return {
     ...detailed,
-    reports: await reportsAgainstAccount("worker", worker._id),
+    suspendedUntil: worker.suspendedUntil || null,
+    strikes,
+    reportingActivity,
+    reports,
     applications: applications.map((application) =>
       applicationSummary(application, {
         worker,
@@ -183,9 +193,13 @@ export async function suspendWorker(req) {
   if (reason.length < 5) throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
   if (req.body?.confirmation !== true) throw new HttpError(400, "Confirm this action before continuing.");
 
+  const duration = req.body?.duration || "permanent";
+  const suspendedUntil = suspendedUntilFor(duration);
+
   worker.status = "suspended";
   worker.suspensionReason = reason;
   worker.suspendedAt = new Date();
+  worker.suspendedUntil = suspendedUntil;
   worker.suspendedBy = req.admin?._id;
   await worker.save();
 
@@ -195,10 +209,10 @@ export async function suspendWorker(req) {
     targetType: "worker",
     targetId: worker._id,
     targetLabel: worker.name,
-    details: { reason },
+    details: { reason, duration, suspendedUntil },
   });
 
-  return { status: worker.status };
+  return { status: worker.status, suspendedUntil };
 }
 
 export async function reactivateWorker(req) {
@@ -210,6 +224,7 @@ export async function reactivateWorker(req) {
   worker.status = "active";
   worker.suspensionReason = "";
   worker.suspendedAt = undefined;
+  worker.suspendedUntil = undefined;
   worker.suspendedBy = undefined;
   await worker.save();
 

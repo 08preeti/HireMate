@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 // can start (e.g. offline first run), the tests skip instead of failing.
 process.env.MONGODB_URI ||= "mongodb://127.0.0.1:27017/hiremate-test";
 process.env.JWT_SECRET ||= "test-only-secret-that-is-long-enough-for-unit-tests";
+process.env.ADMIN_JWT_SECRET ||= "test-admin-jwt-secret-with-more-than-32-chars";
 
 let mongoose;
 let memory;
@@ -29,28 +30,60 @@ before(async () => {
   }
   const [
     { default: Report },
+    { default: Strike },
+    { default: Admin },
+    { default: AuditLog },
     { default: Notification },
     { default: Setting },
     { default: Employer },
     { default: Worker },
     { default: Job },
     reportSvc,
+    appealSvc,
     jobSvc,
     adminReportSvc,
+    adminWorkerSvc,
+    adminAdminSvc,
+    adminSettingsSvc,
     backfillSvc,
   ] = await Promise.all([
     import("../src/models/Report.js"),
+    import("../src/models/Strike.js"),
+    import("../src/models/Admin.js"),
+    import("../src/models/AuditLog.js"),
     import("../src/models/Notification.js"),
     import("../src/models/Setting.js"),
     import("../src/models/Employer.js"),
     import("../src/models/Worker.js"),
     import("../src/models/Job.js"),
     import("../src/services/reportService.js"),
+    import("../src/services/appealService.js"),
     import("../src/services/jobService.js"),
     import("../src/services/adminPortalReportService.js"),
+    import("../src/services/adminPortalWorkerService.js"),
+    import("../src/services/adminPortalAdminService.js"),
+    import("../src/services/adminPortalSettingsService.js"),
     import("../src/services/reportBackfill.js"),
   ]);
-  m = { Report, Notification, Setting, Employer, Worker, Job, ...reportSvc, ...jobSvc, ...adminReportSvc, ...backfillSvc };
+  m = {
+    Report,
+    Strike,
+    Admin,
+    AuditLog,
+    Notification,
+    Setting,
+    Employer,
+    Worker,
+    Job,
+    ...reportSvc,
+    ...appealSvc,
+    ...jobSvc,
+    ...adminReportSvc,
+    ...adminWorkerSvc,
+    ...adminAdminSvc,
+    ...adminSettingsSvc,
+    ...backfillSvc,
+  };
   // The duplicate guard is a unique index; make sure it exists before racing.
   await Report.init();
   ready = true;
@@ -99,11 +132,20 @@ const rejectsWith = async (promise, status) => {
   });
 };
 
-const adminReq = (id, body) => ({
+const adminReq = (id, body, adminOverrides = {}) => ({
   params: { id: String(id) },
   body,
   ip: "127.0.0.1",
-  admin: { _id: new mongoose.Types.ObjectId(), name: "Asha Admin", email: "asha@admin.test" },
+  get: () => "test-agent",
+  admin: {
+    _id: new mongoose.Types.ObjectId(),
+    name: "Asha Admin",
+    email: "asha@admin.test",
+    accountType: "super_admin",
+    status: "active",
+    permissions: [],
+    ...adminOverrides,
+  },
 });
 
 test("a worker's job report is stored with reporter, target, reason and category priority", async (t) => {
@@ -165,7 +207,7 @@ test("safety and harassment reports start critical with a 24 hour deadline, and 
   assert.ok(overdue.data.some((r) => r.reference === res.reference));
 
   // Closing it clears the flag.
-  await m.updateReportStatus(adminReq(doc._id, { status: "rejected", note: "No action needed" }));
+  await m.updateReportStatus(adminReq(doc._id, { status: "rejected", note: "No action needed", reporterMessage: "We reviewed this report and closed it." }));
   assert.equal(m.reportDto(await m.Report.findById(doc._id).lean()).isOverdue, false);
   assert.ok(!(await m.listReports({ overdue: "true" })).data.some((r) => r.reference === res.reference));
 });
@@ -265,7 +307,14 @@ test("reporter identity is visible to admins only; the reported user is never to
 
   // Closing it adds one outcome notice for the reported worker, with no admin text and no reporter details.
   const doc = await m.Report.findOne({ reference: res.reference });
-  await m.updateReportStatus(adminReq(doc._id, { status: "resolved", resolution: "Worker warned" }));
+  await m.updateReportStatus(
+    adminReq(doc._id, {
+      status: "resolved",
+      resolution: "Worker warned",
+      reporterMessage: "Thank you, we took appropriate action.",
+      subjectMessage: "Please follow our conduct rules going forward.",
+    }),
+  );
   const after = await m.Notification.find({ recipient: worker._id }).sort({ createdAt: 1 }).lean();
   assert.deepEqual(after.map((n) => n.type).sort(), ["report_outcome", "report_received"]);
   for (const n of after)
@@ -287,13 +336,28 @@ test("resolving or dismissing a report notifies the reporter once, with no admin
   await m.updateReportStatus(adminReq(d1._id, { status: "under_review" }));
   assert.equal(await m.Notification.countDocuments({ recipient: a.worker._id, type: { $in: ["report_resolved", "report_dismissed"] } }), 0);
 
-  await m.updateReportStatus(adminReq(d1._id, { status: "resolved", resolution: "Employer removed the fee", note: "Internal: called the employer" }));
-  await m.updateReportStatus(adminReq(d2._id, { status: "rejected", note: "No policy was broken" }));
+  await m.updateReportStatus(
+    adminReq(d1._id, {
+      status: "resolved",
+      resolution: "Employer removed the fee",
+      note: "Internal: called the employer",
+      reporterMessage: "Thank you, we addressed the issue with the employer.",
+      subjectMessage: "We reviewed the listing and resolved this report.",
+    }),
+  );
+  await m.updateReportStatus(
+    adminReq(d2._id, {
+      status: "rejected",
+      note: "No policy was broken",
+      reporterMessage: "We reviewed this report and found no policy violation.",
+      subjectMessage: "This report was closed with no action needed.",
+    }),
+  );
 
   const n1 = await m.Notification.find({ recipient: a.worker._id, type: "report_resolved" }).lean();
   assert.equal(n1.length, 1);
   assert.equal(n1[0].role, "worker");
-  assert.match(n1[0].message, new RegExp(r1.reference));
+  assert.equal(n1[0].message, "Thank you, we addressed the issue with the employer.");
   assert.doesNotMatch(n1[0].message, /Internal|called the employer|removed the fee|Asha/);
 
   const n2 = await m.Notification.find({ recipient: b.worker._id, type: "report_dismissed" }).lean();
@@ -309,7 +373,7 @@ test("resolving or dismissing a report notifies the reporter once, with no admin
   // A closed report cannot be closed again, so no second notification for anyone.
   const reporterBefore = await m.Notification.countDocuments({ recipient: a.worker._id, type: /^report_/ });
   const employerBefore = await m.Notification.countDocuments({ recipient: a.employer._id, type: /^report_/ });
-  await rejectsWith(m.updateReportStatus(adminReq(d1._id, { status: "rejected", note: "Changed my mind" })), 409);
+  await rejectsWith(m.updateReportStatus(adminReq(d1._id, { status: "rejected", note: "Changed my mind", reporterMessage: "Closed", subjectMessage: "Closed" })), 409);
   assert.equal(await m.Notification.countDocuments({ recipient: a.worker._id, type: /^report_/ }), reporterBefore);
   assert.equal(await m.Notification.countDocuments({ recipient: a.employer._id, type: /^report_/ }), employerBefore);
   // Under review + resolved: two updates for the reporter, nothing else.
@@ -324,7 +388,16 @@ test("reports from before Part 3 (no reporterId) can still be closed without err
     subjectType: "job",
     description: "Old report",
   });
-  await assert.doesNotReject(m.updateReportStatus(adminReq(legacy._id, { status: "resolved", resolution: "Handled earlier" })));
+  await assert.doesNotReject(
+    m.updateReportStatus(
+      adminReq(legacy._id, {
+        status: "resolved",
+        resolution: "Handled earlier",
+        reporterMessage: "Resolved earlier.",
+        subjectMessage: "Closed earlier.",
+      }),
+    ),
+  );
   assert.equal((await m.Report.findById(legacy._id).lean()).status, "resolved");
 });
 
@@ -378,7 +451,7 @@ test("safety and harassment reports stay hidden from the reported person until a
 
   // Closing a report they were never told about stays silent too.
   const doc = await m.Report.findOne({ reference: res.reference });
-  await m.updateReportStatus(adminReq(doc._id, { status: "rejected", note: "Not enough to act on" }));
+  await m.updateReportStatus(adminReq(doc._id, { status: "rejected", note: "Not enough to act on", reporterMessage: "We reviewed this report and could not take action." }));
   assert.equal(await m.Notification.countDocuments({ recipient: worker._id }), 0);
   assert.equal((await m.listReportsAboutMe(wAccount)).total, 0);
   assert.equal((await m.Report.findById(doc._id).lean()).subjectNotices.length, 0);
@@ -417,7 +490,14 @@ test("deciding a report opens a 14 day appeal window, then it is closed", async 
   await m.updateReportStatus(adminReq(doc._id, { status: "under_review" }));
   assert.equal(m.reportDto(await m.Report.findById(doc._id).lean()).stage, "under_review");
 
-  await m.updateReportStatus(adminReq(doc._id, { status: "resolved", resolution: "Warned" }));
+  await m.updateReportStatus(
+    adminReq(doc._id, {
+      status: "resolved",
+      resolution: "Warned",
+      reporterMessage: "Thank you, the worker was warned.",
+      subjectMessage: "Please arrive on time for confirmed jobs.",
+    }),
+  );
   const closed = await m.Report.findById(doc._id).lean();
   assert.ok(closed.closedAt && closed.appealDeadline);
   assert.equal(Math.round((closed.appealDeadline - closed.closedAt) / 86400000), 14);
@@ -445,4 +525,632 @@ test("older open reports get a review deadline at startup, once", async (t) => {
   assert.equal((await m.Report.findById(done._id).lean()).dueAt, undefined); // closed reports are left alone
   assert.equal((await m.Report.findById(hasDue._id).lean()).dueAt.toISOString(), "2030-01-01T00:00:00.000Z");
   assert.equal(await m.backfillReportDueDates(), 0); // safe to run again
+});
+
+// ── Stage 1: roles, escalation, closing messages, super admin extras, disclosure, overdue ──
+
+test("Stage 1: moderator preset can warn/dismiss/escalate but cannot suspend; admin preset can suspend", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  process.env.ADMIN_JWT_SECRET ||= "test-admin-jwt-secret-with-more-than-32-chars";
+  const modCreated = await m.createStaffAdmin(
+    adminReq("new", { name: "Mod One", email: `mod-${uniq()}@admin.test`, password: "StrongPassword!123", preset: "moderator" }),
+  );
+  const admCreated = await m.createStaffAdmin(
+    adminReq("new", { name: "Adm One", email: `adm-${uniq()}@admin.test`, password: "StrongPassword!123", preset: "admin" }),
+  );
+  assert.deepEqual(modCreated.permissions, ["reports.manage"]);
+  assert.deepEqual(admCreated.permissions.sort(), ["jobs.manage", "reports.manage", "users.manage"]);
+
+  const modActor = { _id: modCreated.id, name: modCreated.name, email: modCreated.email, accountType: "staff_admin", status: "active", permissions: modCreated.permissions };
+  const admActor = { _id: admCreated.id, name: admCreated.name, email: admCreated.email, accountType: "staff_admin", status: "active", permissions: admCreated.permissions };
+
+  const { w, job } = await setup();
+  const r = await m.reportJob(String(job._id), w.id, "Unsafe workplace", "safety");
+  const doc = await m.Report.findOne({ reference: r.reference });
+
+  // Moderator cannot suspend account or job.
+  await rejectsWith(m.actOnReport(adminReq(doc._id, { action: "suspend_account", reason: "Dangerous behavior", confirmation: true }, modActor)), 403);
+  await rejectsWith(m.actOnReport(adminReq(doc._id, { action: "suspend_job", reason: "Dangerous job", confirmation: true }, modActor)), 403);
+
+  // Moderator CAN warn and escalate.
+  await assert.doesNotReject(m.actOnReport(adminReq(doc._id, { action: "warn", message: "Please fix safety gear immediately." }, modActor)));
+  await assert.doesNotReject(m.escalateReport(adminReq(doc._id, { reason: "Needs suspension review" }, modActor)));
+
+  // Escalation notifies admins with users.manage / jobs.manage.
+  const seniorNotes = await m.Notification.find({ recipient: admCreated.id, role: "admin", type: "report_escalated" }).lean();
+  assert.equal(seniorNotes.length, 1);
+
+  // Escalated report rises to top of listReports.
+  const other = await setup();
+  await m.reportJob(String(other.job._id), other.w.id, "Later report", "spam");
+  const list = await m.listReports({});
+  assert.equal(list.data[0].reference, r.reference);
+  assert.equal(list.data[0].isEscalated, true);
+
+  // Admin preset CAN suspend the job.
+  await assert.doesNotReject(m.actOnReport(adminReq(doc._id, { action: "suspend_job", reason: "Confirmed unsafe", confirmation: true }, admActor)));
+});
+
+test("Stage 1: closing messages are required appropriately and never leak internal notes", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const { e, worker } = await setup();
+  const res = await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Abused me", category: "harassment" });
+  const doc = await m.Report.findOne({ reference: res.reference });
+
+  // Missing reporterMessage is rejected.
+  await rejectsWith(m.updateReportStatus(adminReq(doc._id, { status: "rejected", note: "INTERNAL: unverified claim" })), 400);
+
+  // Undisclosed harassment report does NOT require subjectMessage.
+  await assert.doesNotReject(
+    m.updateReportStatus(
+      adminReq(doc._id, {
+        status: "rejected",
+        note: "INTERNAL: spoke to witnesses privately",
+        reporterMessage: "We reviewed your report carefully and closed it.",
+      }),
+    ),
+  );
+  const reporterView = await m.getMyReport(e, String(doc._id));
+  assert.equal(reporterView.outcomeMessage, "We reviewed your report carefully and closed it.");
+  assert.ok(!JSON.stringify(reporterView).includes("INTERNAL"));
+  assert.equal((await m.listReportsAboutMe({ id: String(worker._id), role: "worker" })).total, 0);
+
+  // Disclosed report DOES require subjectMessage.
+  const s2 = await setup();
+  const r2 = await m.createReport({ reporter: s2.e, targetType: "worker", targetId: String(s2.worker._id), reason: "No show", category: "no_show" });
+  const doc2 = await m.Report.findOne({ reference: r2.reference });
+  await rejectsWith(m.updateReportStatus(adminReq(doc2._id, { status: "resolved", resolution: "INTERNAL: warned worker", reporterMessage: "Resolved." })), 400);
+  await assert.doesNotReject(
+    m.updateReportStatus(
+      adminReq(doc2._id, {
+        status: "resolved",
+        resolution: "INTERNAL: called worker",
+        reporterMessage: "Thank you, we followed up with the worker.",
+        subjectMessage: "Please confirm attendance before accepting work.",
+      }),
+    ),
+  );
+  const aboutMe = await m.listReportsAboutMe({ id: String(s2.worker._id), role: "worker" });
+  assert.equal(aboutMe.reports[0].notices[0].message, "Please confirm attendance before accepting work.");
+  assert.ok(!JSON.stringify(aboutMe).includes("INTERNAL"));
+});
+
+test("Stage 1: super admin can reopen, change category, and edit deadline hours; disclosure override works", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const { e, worker } = await setup();
+  const staffActor = { _id: new mongoose.Types.ObjectId(), name: "Mod", email: "mod@t.test", accountType: "staff_admin", status: "active", permissions: ["reports.manage"] };
+
+  // Super admin edits deadline hours in Setting.
+  await m.updateSettings(
+    adminReq("platform", {
+      moderation: { reportDeadlineHours: { critical: 12, high: 24, medium: 48, low: 96 } },
+    }),
+  );
+
+  const res = await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Unsafe behaviour", category: "safety" });
+  const doc = await m.Report.findOne({ reference: res.reference });
+  assert.equal(Math.round((doc.dueAt - doc.submittedAt) / 3600000), 12);
+
+  // Disclosure override reveals safety report with message.
+  await m.discloseReport(adminReq(doc._id, { message: "We received a safety concern and want to hear from you." }));
+  const about = await m.listReportsAboutMe({ id: String(worker._id), role: "worker" });
+  assert.equal(about.total, 1);
+  assert.equal(about.reports[0].notices[0].kind, "disclosure");
+
+  // Staff admin cannot change category or reopen.
+  await rejectsWith(m.changeReportCategory(adminReq(doc._id, { category: "spam" }, staffActor)), 403);
+
+  // Super admin changes category to spam -> low priority, 96h deadline from submittedAt.
+  const changed = await m.changeReportCategory(adminReq(doc._id, { category: "spam" }));
+  assert.equal(changed.category, "spam");
+  assert.equal(changed.priority, "low");
+  assert.equal(Math.round((new Date(changed.dueAt) - doc.submittedAt) / 3600000), 96);
+
+  // Close and reopen.
+  await m.updateReportStatus(
+    adminReq(doc._id, {
+      status: "rejected",
+      note: "Closed first",
+      reporterMessage: "Closed.",
+      subjectMessage: "Closed.",
+    }),
+  );
+  await rejectsWith(m.reopenReport(adminReq(doc._id, { reason: "New evidence" }, staffActor)), 403);
+  const reopened = await m.reopenReport(adminReq(doc._id, { reason: "New evidence received from user" }));
+  assert.equal(reopened.status, "under_review");
+  assert.ok(new Date(reopened.dueAt).getTime() > Date.now());
+  assert.ok(await m.AuditLog.exists({ action: "report.reopened", targetId: doc._id }));
+  assert.ok(await m.AuditLog.exists({ action: "report.category_changed", targetId: doc._id }));
+  assert.ok(await m.AuditLog.exists({ action: "report.disclosed", targetId: doc._id }));
+});
+
+test("Stage 1: overdue alert job notifies admins once per report and keeps isOverdue flag", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const adminDoc = await m.Admin.create({
+    name: "Alert Mod",
+    email: `alert-${uniq()}@admin.test`,
+    passwordHash: "x",
+    accountType: "staff_admin",
+    status: "active",
+    permissions: ["reports.manage"],
+  });
+  const { w, job } = await setup();
+  const r = await m.reportJob(String(job._id), w.id, "Overdue check", "fraud");
+  const doc = await m.Report.findOne({ reference: r.reference });
+  await m.Report.updateOne({ _id: doc._id }, { $set: { dueAt: new Date(Date.now() - 3600_000) } });
+
+  const firstRun = await m.processOverdueReportAlerts();
+  assert.ok(firstRun.alerted >= 1);
+  const secondRun = await m.processOverdueReportAlerts();
+  assert.equal(secondRun.alerted, 0);
+
+  const notes = await m.Notification.find({ recipient: adminDoc._id, role: "admin", type: "report_overdue" }).lean();
+  assert.equal(notes.filter((n) => n.message.includes(r.reference)).length, 1);
+  assert.equal(m.reportDto(await m.Report.findById(doc._id).lean()).isOverdue, true);
+});
+
+// ── Stage 2: reporter & reported-person actions + security checks ────────────────────────
+
+test("Stage 2: reporter add details, withdraw, and single re-review to a different admin", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const adm1 = await m.Admin.create({
+    name: "Dismiss Admin",
+    email: `d1-${uniq()}@admin.test`,
+    passwordHash: "x",
+    accountType: "staff_admin",
+    status: "active",
+    permissions: ["reports.manage"],
+  });
+  const adm2 = await m.Admin.create({
+    name: "Second Admin",
+    email: `d2-${uniq()}@admin.test`,
+    passwordHash: "x",
+    accountType: "staff_admin",
+    status: "active",
+    permissions: ["reports.manage"],
+  });
+  const { w, e, job } = await setup();
+  const r = await m.reportJob(String(job._id), w.id, "Misleading pay");
+  const doc = await m.Report.findOne({ reference: r.reference });
+
+  // Another user cannot add details or withdraw someone else's report (404).
+  await rejectsWith(m.addMyReportDetails(e, String(doc._id), { text: "Trying to hijack" }), 404);
+  await rejectsWith(m.withdrawMyReport(e, String(doc._id), {}), 404);
+
+  // Reporter adds details (visible to admins only, not in reporter updates).
+  const det = await m.addMyReportDetails(w, String(doc._id), { text: "He asked for 500 upfront on phone" });
+  assert.ok(!det.report.updates.some((u) => JSON.stringify(u).includes("500 upfront")));
+  const adminView = await m.getReportDetail(String(doc._id));
+  assert.ok(adminView.timeline.some((entry) => entry.action === "reporter_details" && entry.detail.includes("500 upfront")));
+
+  // Dismiss by adm1, then reporter requests re-review once -> goes to adm2 and blocks adm1.
+  await m.updateReportStatus(
+    adminReq(doc._id, {
+      status: "rejected",
+      note: "Not enough proof",
+      reporterMessage: "Closed for now.",
+      subjectMessage: "Closed.",
+    }, { _id: adm1._id, name: adm1.name, email: adm1.email, accountType: "staff_admin", permissions: ["reports.manage"] }),
+  );
+  const reRev = await m.requestReportReReview(w, String(doc._id), { reason: "Please check my added details" });
+  assert.equal(reRev.report.status, "under_review");
+  assert.equal(reRev.report.canRequestReReview, false);
+
+  // Second re-review returns 409.
+  await rejectsWith(m.requestReportReReview(w, String(doc._id), { reason: "Again" }), 409);
+
+  // Dismissing admin (adm1) cannot handle the re-review (403); adm2 can.
+  await rejectsWith(
+    m.updateReportStatus(
+      adminReq(doc._id, { status: "resolved", resolution: "Reviewed", reporterMessage: "Resolved.", subjectMessage: "Resolved." },
+        { _id: adm1._id, name: adm1.name, email: adm1.email, accountType: "staff_admin", permissions: ["reports.manage"] }),
+    ),
+    403,
+  );
+  // Reporter withdraws while open -> frees openKey, keeps report, notifies disclosed subject.
+  const withdrawn = await m.withdrawMyReport(w, String(doc._id), { reason: "Resolved directly" });
+  assert.equal(withdrawn.report.status, "rejected");
+  assert.equal(withdrawn.report.outcome, "withdrawn");
+  assert.equal((await m.Report.findById(doc._id).lean()).openKey, undefined);
+  await rejectsWith(m.addMyReportDetails(w, String(doc._id), { text: "Too late" }), 409);
+  await rejectsWith(m.withdrawMyReport(w, String(doc._id), {}), 409);
+});
+
+test("Stage 2: reported person reply (disclosed + under review, 1 edit/24h, never visible to reporter) and job fixed", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const { w, e, worker, employer, job } = await setup();
+  // Undisclosed harassment report: reported worker cannot reply (404).
+  const har = await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Verbal threats", category: "harassment" });
+  const harDoc = await m.Report.findOne({ reference: har.reference });
+  await rejectsWith(m.replyToReportAboutMe(w, String(harDoc._id), { text: "That did not happen" }), 404);
+
+  // Admin "ask for their side" discloses and moves to under_review.
+  await m.askSubjectSide(adminReq(harDoc._id, { message: "Please share your side of this report." }));
+  const workerNotifiedBefore = await m.Notification.countDocuments({ recipient: employer._id });
+
+  // Worker replies once and edits once within 24h; second edit -> 409.
+  const r1 = await m.replyToReportAboutMe(w, String(harDoc._id), { text: "I left the site because safety gear was missing." });
+  assert.equal(r1.report.reply.canEdit, true);
+  const r2 = await m.replyToReportAboutMe(w, String(harDoc._id), { text: "Edited: I left early after informing the supervisor." });
+  assert.equal(r2.report.reply.canEdit, false);
+  await rejectsWith(m.replyToReportAboutMe(w, String(harDoc._id), { text: "Third edit should fail" }), 409);
+
+  // Reporter NEVER sees the reply and gets NO notification for it.
+  const reporterDetail = await m.getMyReport(e, String(harDoc._id));
+  const reporterList = await m.listMyReports(e);
+  assert.ok(!JSON.stringify(reporterDetail).includes("informing the supervisor"));
+  assert.ok(!JSON.stringify(reporterList).includes("informing the supervisor"));
+  assert.equal("reply" in reporterDetail, false);
+  assert.equal("subjectReply" in reporterDetail, false);
+  assert.equal(await m.Notification.countDocuments({ recipient: employer._id }), workerNotifiedBefore);
+
+  // Admin detail DOES see the reply.
+  const admDetail = await m.getReportDetail(String(harDoc._id));
+  assert.equal(admDetail.subjectReply.text, "Edited: I left early after informing the supervisor.");
+
+  // Job report: employer marks fixed -> stays open (no auto-close), admins see it; non-job report -> 400.
+  await rejectsWith(m.markReportedJobFixed(w, String(harDoc._id), { note: "Not a job" }), 400);
+  const jobRep = await m.reportJob(String(job._id), w.id, "Wrong salary posted", "wrong_info");
+  const jobDoc = await m.Report.findOne({ reference: jobRep.reference });
+  // Cannot reply while status is still "open" (must be under_review -> 409).
+  await rejectsWith(m.replyToReportAboutMe(e, String(jobDoc._id), { text: "Too early to reply" }), 409);
+  const fixed = await m.markReportedJobFixed(e, String(jobDoc._id), { note: "Updated salary to 800/day." });
+  assert.equal(fixed.report.status, "open");
+  assert.equal(fixed.report.jobFixedNote, "Updated salary to 800/day.");
+
+  // Closing blocks reply, mark-fixed, and add-details with 409.
+  await m.updateReportStatus(
+    adminReq(jobDoc._id, { status: "resolved", resolution: "Verified fix", reporterMessage: "Salary fixed.", subjectMessage: "Thanks for fixing." }),
+  );
+  await rejectsWith(m.replyToReportAboutMe(e, String(jobDoc._id), { text: "After close" }), 409);
+  await rejectsWith(m.markReportedJobFixed(e, String(jobDoc._id), { note: "After close" }), 409);
+});
+
+// ── Stage 3: evidence uploads, EXIF strip, access control ────────────────────────────────
+
+test("Stage 3: evidence upload limits, wrong type rejected, absent from reported view, access-controlled URLs", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const [{ default: app }, { signWorkerToken, signEmployerToken }, { signAdminAccessToken }, { default: AdminSession }] = await Promise.all([
+    import("../src/app.js"),
+    import("../src/utils/token.js"),
+    import("../src/utils/adminToken.js"),
+    import("../src/models/AdminSession.js"),
+  ]);
+
+  const exif = Buffer.from("Exif\x00\x00GPS=19.99,73.78", "latin1");
+  const app1 = Buffer.alloc(4 + exif.length);
+  app1[0] = 0xff;
+  app1[1] = 0xe1;
+  app1.writeUInt16BE(2 + exif.length, 2);
+  exif.copy(app1, 4);
+  const jpegBytes = Buffer.concat([
+    Buffer.from([0xff, 0xd8]),
+    app1,
+    Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0xaa, 0xff, 0xd9]),
+  ]);
+  const jpegDataUrl = `data:image/jpeg;base64,${jpegBytes.toString("base64")}`;
+
+  const { w, e, worker, employer, job } = await setup();
+
+  // Wrong type rejected on create
+  await rejectsWith(
+    m.createReport({
+      reporter: w,
+      targetType: "job",
+      targetId: String(job._id),
+      reason: "Fake job",
+      attachments: [{ name: "evil.svg", dataUrl: `data:image/svg+xml;base64,${Buffer.from("<svg/>").toString("base64")}` }],
+    }),
+    400,
+  );
+
+  // Create with 2 photos, add 1 more on details, reject 4th
+  const created = await m.createReport({
+    reporter: w,
+    targetType: "job",
+    targetId: String(job._id),
+    reason: "Fake photo on job",
+    attachments: [
+      { name: "one.jpg", dataUrl: jpegDataUrl },
+      { name: "two.jpg", dataUrl: jpegDataUrl },
+    ],
+  });
+  const doc = await m.Report.findOne({ reference: created.reference }).lean();
+  assert.equal(doc.attachments.length, 2);
+
+  await m.addMyReportDetails(w, String(doc._id), {
+    text: "Third photo attached",
+    attachments: [{ name: "three.jpg", dataUrl: jpegDataUrl }],
+  });
+  await rejectsWith(
+    m.addMyReportDetails(w, String(doc._id), {
+      text: "Fourth photo should fail",
+      attachments: [{ name: "four.jpg", dataUrl: jpegDataUrl }],
+    }),
+    400,
+  );
+
+  // Reporter's own view has attachments; reported person's view has NO attachments or urls.
+  const myView = await m.getMyReport(w, String(doc._id));
+  assert.equal(myView.attachments.length, 3);
+  const about = await m.listReportsAboutMe(e);
+  assert.equal(about.total, 1);
+  assert.equal("attachments" in about.reports[0], false);
+  assert.ok(!JSON.stringify(about).includes("/evidence/"));
+
+  // Access control over HTTP
+  const reportsAdmin = await m.Admin.create({
+    name: "Mod Viewer",
+    email: `modview-${uniq()}@admin.test`,
+    passwordHash: "x",
+    accountType: "staff_admin",
+    status: "active",
+    permissions: ["reports.manage"],
+  });
+  const jobsOnlyAdmin = await m.Admin.create({
+    name: "Jobs Only",
+    email: `jobs-${uniq()}@admin.test`,
+    passwordHash: "x",
+    accountType: "staff_admin",
+    status: "active",
+    permissions: ["jobs.manage"],
+  });
+  const s1 = await AdminSession.create({
+    admin: reportsAdmin._id,
+    refreshTokenHash: uniq() + uniq(),
+    csrfHash: uniq() + uniq(),
+    tokenVersion: 0,
+    expiresAt: new Date(Date.now() + 3600_000),
+    absoluteExpiresAt: new Date(Date.now() + 3600_000),
+  });
+  const s2 = await AdminSession.create({
+    admin: jobsOnlyAdmin._id,
+    refreshTokenHash: uniq() + uniq(),
+    csrfHash: uniq() + uniq(),
+    tokenVersion: 0,
+    expiresAt: new Date(Date.now() + 3600_000),
+    absoluteExpiresAt: new Date(Date.now() + 3600_000),
+  });
+
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const reporterUrl = myView.attachments[0].url;
+    const adminUrl = m.reportDto(await m.Report.findById(doc._id).lean()).attachments[0].url;
+
+    // Unauthenticated -> 401
+    assert.equal((await fetch(base + reporterUrl)).status, 401);
+    assert.equal((await fetch(base + adminUrl)).status, 401);
+
+    // Reported employer cannot access reporter's evidence URL -> 404
+    const empToken = signEmployerToken(employer);
+    assert.equal((await fetch(base + reporterUrl, { headers: { Authorization: `Bearer ${empToken}` } })).status, 404);
+
+    // Reporter can access their own evidence URL -> 200 with EXIF stripped
+    const wToken = signWorkerToken(worker);
+    const okUser = await fetch(base + reporterUrl, { headers: { Authorization: `Bearer ${wToken}` } });
+    assert.equal(okUser.status, 200);
+    assert.equal(okUser.headers.get("x-content-type-options"), "nosniff");
+    const bodyBuf = Buffer.from(await okUser.arrayBuffer());
+    assert.ok(!bodyBuf.includes(Buffer.from("GPS=19.99")));
+
+    // Admin without reports.manage -> 403
+    const jobsToken = signAdminAccessToken({ adminId: jobsOnlyAdmin._id, sessionId: s2._id, tokenVersion: 0 });
+    assert.equal((await fetch(base + adminUrl, { headers: { Cookie: `hm_admin_at=${jobsToken}` } })).status, 403);
+
+    // Admin with reports.manage -> 200
+    const modToken = signAdminAccessToken({ adminId: reportsAdmin._id, sessionId: s1._id, tokenVersion: 0 });
+    const okAdmin = await fetch(base + adminUrl, { headers: { Cookie: `hm_admin_at=${modToken}` } });
+    assert.equal(okAdmin.status, 200);
+  } finally {
+    server.close();
+  }
+});
+
+// ── Stage 4: strikes, temporary suspensions, enforcement ladder & appeals ─────────────────
+
+test("Stage 4: 3 strikes in 90 days flags for review without auto-suspending; expired strikes do not count", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const adm = await m.Admin.create({
+    name: "Strike Admin",
+    email: `str-${uniq()}@admin.test`,
+    passwordHash: "x",
+    accountType: "staff_admin",
+    status: "active",
+    permissions: ["reports.manage", "users.manage"],
+  });
+  const { worker } = await setup();
+  // One already-expired strike should not count toward the 3 active strikes.
+  await m.Strike.create({
+    accountType: "worker",
+    accountId: worker._id,
+    reportRef: "RPT-OLD-EXP",
+    createdAt: new Date(Date.now() - 100 * 86400_000),
+    expiresAt: new Date(Date.now() - 10 * 86400_000),
+  });
+
+  for (let i = 1; i <= 3; i += 1) {
+    const emp = (await setup()).e;
+    const rep = await m.createReport({ reporter: emp, targetType: "worker", targetId: String(worker._id), reason: `Issue ${i}` });
+    const doc = await m.Report.findOne({ reference: rep.reference });
+    await m.actOnReport(adminReq(doc._id, { action: "warn", message: `Warning number ${i} for conduct.` }, { _id: adm._id, accountType: "staff_admin", permissions: ["reports.manage"] }));
+  }
+
+  const freshWorker = await m.Worker.findById(worker._id).lean();
+  assert.equal(freshWorker.status, "active", "3 strikes must NEVER auto-suspend");
+  const workerProfile = await m.getWorkerDetail(String(worker._id));
+  assert.equal(workerProfile.strikes.activeCount, 3);
+  assert.equal(workerProfile.strikes.reviewFlag, true);
+  assert.ok(await m.Notification.exists({ recipient: adm._id, role: "admin", type: "account_three_strikes" }));
+});
+
+test("Stage 4: temporary suspension auto-expires and guard respects suspendedUntil directly", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const [{ resolveIdentity }, { signWorkerToken }] = await Promise.all([
+    import("../src/middleware/authenticate.js"),
+    import("../src/utils/token.js"),
+  ]);
+  const { e, worker } = await setup();
+  const rep = await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Repeated no-show" });
+  const doc = await m.Report.findOne({ reference: rep.reference });
+
+  await m.actOnReport(adminReq(doc._id, { action: "suspend_account", duration: "7d", reason: "7 day timeout for no-shows", confirmation: true }));
+  const suspendedWorker = await m.Worker.findById(worker._id).lean();
+  assert.equal(suspendedWorker.status, "suspended");
+  assert.ok(suspendedWorker.suspendedUntil);
+  assert.equal(Math.round((suspendedWorker.suspendedUntil - suspendedWorker.suspendedAt) / 86400_000), 7);
+
+  // Active temp suspension blocks identity
+  const token = signWorkerToken(suspendedWorker);
+  assert.equal((await resolveIdentity(token)).suspended, true);
+
+  // Simulate expiry BEFORE the scheduled job runs: guard checks suspendedUntil directly -> not blocked!
+  await m.Worker.updateOne({ _id: worker._id }, { $set: { suspendedUntil: new Date(Date.now() - 60_000) } });
+  assert.equal((await resolveIdentity(token)).suspended, false);
+
+  // Scheduled job restores account, writes audit entry, and notifies worker
+  const res = await m.processExpiredSuspensions();
+  assert.ok(res.restored >= 1);
+  const restored = await m.Worker.findById(worker._id).lean();
+  assert.equal(restored.status, "active");
+  assert.equal(restored.suspendedUntil, undefined);
+  assert.ok(await m.AuditLog.exists({ action: "worker.suspension_expired", targetId: worker._id }));
+  assert.ok(await m.Notification.exists({ recipient: worker._id, type: "suspension_expired" }));
+});
+
+test("Stage 4: appeals extended to warnings and job suspensions; same admin blocked (403); approved warning removes strike", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const adminA = { _id: new mongoose.Types.ObjectId(), name: "Admin A", email: "a@admin.test", accountType: "staff_admin", status: "active", permissions: ["reports.manage", "jobs.manage", "users.manage"] };
+  const adminB = { _id: new mongoose.Types.ObjectId(), name: "Admin B", email: "b@admin.test", accountType: "staff_admin", status: "active", permissions: ["reports.manage", "jobs.manage", "users.manage"] };
+
+  const { w, e, worker, employer, job } = await setup();
+  // 1) Warning appeal -> same admin (adminA) gets 403; adminB approves -> strike removed!
+  const rep1 = await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Late to site" });
+  const doc1 = await m.Report.findOne({ reference: rep1.reference });
+  await m.actOnReport(adminReq(doc1._id, { action: "warn", message: "Please arrive on time." }, adminA));
+  assert.equal((await m.Strike.countDocuments({ accountId: worker._id, removedAt: null })), 1);
+
+  const warnAppeal = await m.submitAppeal({ role: "worker" }, worker, {
+    kind: "warning",
+    reportId: String(doc1._id),
+    message: "I informed the employer on phone that morning about traffic.",
+  });
+  const warnAppealDoc = await m.Report.findOne({ reference: warnAppeal.reference });
+
+  // Same admin who warned cannot decide the appeal (403)
+  await rejectsWith(m.decideAppeal(adminReq(warnAppealDoc._id, { decision: "approve", message: "Self approve", confirmation: true }, adminA)), 403);
+
+  // Different admin approves -> strike is removed
+  await m.decideAppeal(adminReq(warnAppealDoc._id, { decision: "approve", message: "Verified message, strike removed.", confirmation: true }, adminB));
+  assert.equal(await m.Strike.countDocuments({ accountId: worker._id, removedAt: null }), 0);
+  assert.ok(await m.AuditLog.exists({ action: "strike.removed", targetId: worker._id }));
+
+  // 2) Job suspension appeal -> adminB approves -> job restored
+  const rep2 = await m.reportJob(String(job._id), w.id, "Bad info");
+  const doc2 = await m.Report.findOne({ reference: rep2.reference });
+  await m.actOnReport(adminReq(doc2._id, { action: "suspend_job", reason: "Needs fix", confirmation: true }, adminA));
+  assert.equal((await m.Job.findById(job._id).lean()).moderationStatus, "suspended");
+
+  const jobAppeal = await m.submitAppeal({ role: "employer" }, employer, {
+    kind: "job_suspension",
+    reportId: String(doc2._id),
+    message: "We fixed all job details and pay rate clearly now.",
+  });
+  const jobAppealDoc = await m.Report.findOne({ reference: jobAppeal.reference });
+  await rejectsWith(m.decideAppeal(adminReq(jobAppealDoc._id, { decision: "approve", confirmation: true }, adminA)), 403);
+  await m.decideAppeal(adminReq(jobAppealDoc._id, { decision: "approve", message: "Job restored.", confirmation: true }, adminB));
+  assert.equal((await m.Job.findById(job._id).lean()).moderationStatus, "approved");
+
+  // 3) Appeal window enforcement: expired notice cannot be appealed (409)
+  const s3 = await setup();
+  const rep3 = await m.createReport({ reporter: s3.e, targetType: "worker", targetId: String(s3.worker._id), reason: "Old issue" });
+  const doc3 = await m.Report.findOne({ reference: rep3.reference });
+  await m.actOnReport(adminReq(doc3._id, { action: "warn", message: "Older warning message." }, adminA));
+  await m.Report.updateOne({ _id: doc3._id }, { $set: { "subjectNotices.0.at": new Date(Date.now() - 20 * 86400_000) } });
+  await rejectsWith(
+    m.submitAppeal({ role: "worker" }, s3.worker, { kind: "warning", reportId: String(doc3._id), message: "Trying to appeal after the 14 day window closed." }),
+    409,
+  );
+});
+
+// ── Stage 5: anti-abuse flags (serial reporter & retaliation, flags only) ─────────────────
+
+test("Stage 5: serial reporter threshold boundaries, no auto-punish, and absent from user views", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const { e } = await setup();
+
+  // File 4 dismissed reports -> NOT flagged yet (< 5 reports).
+  for (let i = 0; i < 4; i += 1) {
+    const w = (await setup()).worker;
+    const r = await m.createReport({ reporter: e, targetType: "worker", targetId: String(w._id), reason: `Issue ${i}` });
+    const d = await m.Report.findOne({ reference: r.reference });
+    await m.updateReportStatus(adminReq(d._id, { status: "rejected", note: "Unfounded", reporterMessage: "Closed.", subjectMessage: "Closed." }));
+  }
+  const w5 = (await setup()).worker;
+  const r5 = await m.createReport({ reporter: e, targetType: "worker", targetId: String(w5._id), reason: "Fifth check" });
+  const d5 = await m.Report.findOne({ reference: r5.reference }).lean();
+  assert.equal((d5.flags || []).length, 0);
+
+  // Dismiss the 5th -> now 5 reports, 100% dismissed -> 6th report (even safety!) is flagged AND keeps critical priority.
+  await m.updateReportStatus(adminReq(d5._id, { status: "rejected", note: "Unfounded 5", reporterMessage: "Closed.", subjectMessage: "Closed." }));
+  const w6 = (await setup()).worker;
+  const r6 = await m.createReport({ reporter: e, targetType: "worker", targetId: String(w6._id), reason: "Safety concern", category: "safety" });
+  const d6 = await m.Report.findOne({ reference: r6.reference }).lean();
+  assert.equal(d6.priority, "critical", "serial reporter flag must NEVER reduce priority");
+  assert.ok(d6.flags.some((f) => f.type === "serial_reporter"));
+  assert.ok(d6.timeline.some((t) => t.action === "flag:serial_reporter"));
+
+  // Filterable in admin list and visible in admin detail.
+  const filtered = await m.listReports({ flag: "serial_reporter" });
+  assert.ok(filtered.data.some((row) => row.reference === r6.reference));
+
+  // Completely absent from reporter & reported views.
+  const myView = await m.getMyReport(e, String(d6._id));
+  const myList = await m.listMyReports(e);
+  const about = await m.listReportsAboutMe({ id: String(w6._id), role: "worker" });
+  for (const payload of [r6, myView, myList, about]) {
+    const json = JSON.stringify(payload);
+    assert.ok(!json.includes("serial_reporter"));
+    assert.ok(!json.includes("dismissed"));
+    assert.equal("flags" in (payload || {}), false);
+  }
+});
+
+test("Stage 5: retaliation 14-day window boundary and absent from reporter/reported views", async (t) => {
+  if (!ready) return t.skip(skipReason);
+  const { w, e, worker, employer } = await setup();
+
+  // Closed report filed by employer against worker 15 days ago -> outside 14-day window -> NOT retaliation.
+  const old = await m.createReport({ reporter: e, targetType: "worker", targetId: String(worker._id), reason: "Old complaint" });
+  const oldDoc = await m.Report.findOne({ reference: old.reference });
+  await m.updateReportStatus(adminReq(oldDoc._id, { status: "rejected", note: "Old close", reporterMessage: "Closed.", subjectMessage: "Closed." }));
+  await m.Report.updateOne({ _id: oldDoc._id }, { $set: { submittedAt: new Date(Date.now() - 15 * 86400_000) } });
+
+  const workerRep1 = await m.createReport({ reporter: w, targetType: "employer", targetId: String(employer._id), reason: "Late payment" });
+  const wd1 = await m.Report.findOne({ reference: workerRep1.reference }).lean();
+  assert.equal((wd1.flags || []).length, 0);
+
+  // New scenario: employer filed a closed report 13 days ago -> within 14-day window -> flagged as possible_retaliation.
+  const s2 = await setup();
+  const recent = await m.createReport({ reporter: s2.e, targetType: "worker", targetId: String(s2.worker._id), reason: "Recent complaint" });
+  const recentDoc = await m.Report.findOne({ reference: recent.reference });
+  await m.updateReportStatus(adminReq(recentDoc._id, { status: "rejected", note: "Closed", reporterMessage: "Closed.", subjectMessage: "Closed." }));
+  await m.Report.updateOne({ _id: recentDoc._id }, { $set: { submittedAt: new Date(Date.now() - 13 * 86400_000) } });
+
+  const workerRep2 = await m.createReport({ reporter: s2.w, targetType: "employer", targetId: String(s2.employer._id), reason: "Retaliatory filing" });
+  const wd2 = await m.Report.findOne({ reference: workerRep2.reference }).lean();
+  assert.ok(wd2.flags.some((f) => f.type === "possible_retaliation"));
+  assert.ok(wd2.timeline.some((t) => t.action === "flag:possible_retaliation"));
+
+  const retList = await m.listReports({ flag: "possible_retaliation" });
+  assert.ok(retList.data.some((row) => row.reference === workerRep2.reference));
+
+  // Absent from reporter & reported views.
+  const myView = await m.getMyReport(s2.w, String(wd2._id));
+  const about = await m.listReportsAboutMe(s2.e);
+  for (const payload of [workerRep2, myView, about]) {
+    const json = JSON.stringify(payload);
+    assert.ok(!json.includes("possible_retaliation"));
+    assert.ok(!json.includes("retaliation"));
+  }
 });

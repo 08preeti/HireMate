@@ -176,3 +176,145 @@ test("lifecycle: submitted, under review, appeal window, closed", async () => {
   // Appeals have no window of their own.
   assert.equal(lifecycleStage({ type: "appeal", status: "resolved", closedAt }, now), "closed");
 });
+
+test("Stage 1: role presets, custom deadline hours, and outcome message validation", async () => {
+  const { ADMIN_PERMISSIONS, ADMIN_ROLE_PRESETS, hasAdminPermission, resolvePresetPermissions } = await import("../src/constants/adminRoles.js");
+  const { cleanOutcomeMessage, dueAtFor, normalizeDeadlineHours } = await import("../src/utils/reportRules.js");
+
+  assert.deepEqual([...ADMIN_ROLE_PRESETS.moderator], [ADMIN_PERMISSIONS.REPORTS_MANAGE]);
+  assert.deepEqual([...ADMIN_ROLE_PRESETS.admin], [
+    ADMIN_PERMISSIONS.REPORTS_MANAGE,
+    ADMIN_PERMISSIONS.USERS_MANAGE,
+    ADMIN_PERMISSIONS.JOBS_MANAGE,
+  ]);
+  assert.deepEqual(resolvePresetPermissions("moderator"), [ADMIN_PERMISSIONS.REPORTS_MANAGE]);
+  assert.equal(resolvePresetPermissions("unknown"), null);
+
+  const mod = { accountType: "staff_admin", status: "active", permissions: resolvePresetPermissions("moderator") };
+  assert.equal(hasAdminPermission(mod, ADMIN_PERMISSIONS.REPORTS_MANAGE), true);
+  assert.equal(hasAdminPermission(mod, ADMIN_PERMISSIONS.USERS_MANAGE), false);
+  assert.equal(hasAdminPermission(mod, ADMIN_PERMISSIONS.JOBS_MANAGE), false);
+
+  const custom = normalizeDeadlineHours({ critical: 12, high: 24, medium: 9999, low: -1 });
+  assert.deepEqual(custom, { critical: 12, high: 24, medium: 72, low: 168 });
+  const from = new Date("2026-01-01T00:00:00Z");
+  assert.equal(dueAtFor("critical", from, custom).toISOString(), "2026-01-01T12:00:00.000Z");
+
+  assert.throws(() => cleanOutcomeMessage("", { required: true }), (err) => err instanceof HttpError && err.status === 400);
+  assert.throws(() => cleanOutcomeMessage("hi", { required: true }), (err) => err instanceof HttpError && err.status === 400);
+  assert.equal(cleanOutcomeMessage("  Reviewed\nand resolved  ", { required: true }), "Reviewed and resolved");
+  assert.equal(cleanOutcomeMessage(undefined, { required: false }), "");
+});
+
+test("Stage 2: bounded text cleaning and 24-hour single-edit reply rule", async () => {
+  const { canEditSubjectReply, cleanBoundedText, SUBJECT_REPLY_MAX } = await import("../src/utils/reportRules.js");
+  assert.throws(() => cleanBoundedText("ab", { min: 3, max: 100 }), (err) => err instanceof HttpError && err.status === 400);
+  assert.throws(() => cleanBoundedText("x".repeat(SUBJECT_REPLY_MAX + 1), { min: 5, max: SUBJECT_REPLY_MAX }), (err) => err instanceof HttpError && err.status === 400);
+  assert.equal(cleanBoundedText("  Fixed\n salary  ", { min: 3, max: 100 }), "Fixed salary");
+
+  const now = new Date("2026-02-01T12:00:00Z");
+  assert.equal(canEditSubjectReply({ text: "My side", createdAt: new Date("2026-02-01T00:00:00Z"), editCount: 0 }, now), true);
+  assert.equal(canEditSubjectReply({ text: "My side", createdAt: new Date("2026-02-01T00:00:00Z"), editCount: 1 }, now), false);
+  assert.equal(canEditSubjectReply({ text: "My side", createdAt: new Date("2026-01-31T11:59:00Z"), editCount: 0 }, now), false);
+});
+
+test("Stage 3: evidence photo validation, EXIF/metadata stripping, 3-photo limit, safe filenames", async () => {
+  const { MAX_EVIDENCE_BYTES, parseEvidenceInput, safeEvidenceFilename, sniffImageType } = await import("../src/services/reportEvidence.js");
+
+  // Minimal valid JPEG with APP1 EXIF segment ("ExifGPS=12.97") + SOS + EOI
+  const exifPayload = Buffer.from("Exif\x00\x00GPS=12.97,77.59", "latin1");
+  const app1 = Buffer.alloc(4 + exifPayload.length);
+  app1[0] = 0xff;
+  app1[1] = 0xe1;
+  app1.writeUInt16BE(2 + exifPayload.length, 2);
+  exifPayload.copy(app1, 4);
+  const jpegWithExif = Buffer.concat([
+    Buffer.from([0xff, 0xd8]),
+    app1,
+    Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0xaa, 0xff, 0xd9]),
+  ]);
+  assert.equal(sniffImageType(jpegWithExif), "image/jpeg");
+
+  // Minimal valid PNG with tEXt metadata chunk
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.from([0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 0, 0, 0, 0]);
+  const textData = Buffer.from("Location\x00SecretAddress", "latin1");
+  const textChunk = Buffer.concat([
+    Buffer.from([0, 0, 0, textData.length, 0x74, 0x45, 0x58, 0x74]),
+    textData,
+    Buffer.from([0, 0, 0, 0]),
+  ]);
+  const iend = Buffer.from([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
+  const pngWithText = Buffer.concat([sig, ihdr, textChunk, iend]);
+  assert.equal(sniffImageType(pngWithText), "image/png");
+
+  const parsed = parseEvidenceInput([
+    { name: "../../evil path/photo.png", dataUrl: `data:image/jpeg;base64,${jpegWithExif.toString("base64")}` },
+    { name: "site.png", dataUrl: `data:image/png;base64,${pngWithText.toString("base64")}` },
+  ]);
+  assert.equal(parsed.length, 2);
+  assert.ok(!parsed[0].data.includes(Buffer.from("GPS=12.97")), "EXIF GPS stripped from JPEG");
+  assert.ok(!parsed[1].data.includes(Buffer.from("SecretAddress")), "tEXt metadata stripped from PNG");
+  assert.match(parsed[0].name, /^[a-zA-Z0-9_-]+-[0-9a-f]{8}\.jpg$/);
+  assert.equal(safeEvidenceFilename("../../etc/passwd.exe", "image/webp").endsWith(".webp"), true);
+
+  // Wrong magic bytes (claiming image/jpeg for plain text) is rejected
+  const spoofed = `data:image/jpeg;base64,${Buffer.from("<svg><script>alert(1)</script></svg>").toString("base64")}`;
+  assert.throws(() => parseEvidenceInput([{ name: "bad.jpg", dataUrl: spoofed }]), (err) => err instanceof HttpError && err.status === 400);
+
+  // Non-image data URL rejected
+  assert.throws(() => parseEvidenceInput(["data:application/pdf;base64,JVBERi0x"]), (err) => err instanceof HttpError && err.status === 400);
+
+  // > 5 MB rejected
+  const big = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), Buffer.alloc(MAX_EVIDENCE_BYTES + 10)]);
+  assert.throws(() => parseEvidenceInput([`data:image/jpeg;base64,${big.toString("base64")}`]), (err) => err instanceof HttpError && err.status === 400);
+
+  // 4th photo rejected
+  assert.throws(
+    () =>
+      parseEvidenceInput(
+        [
+          `data:image/jpeg;base64,${jpegWithExif.toString("base64")}`,
+          `data:image/jpeg;base64,${jpegWithExif.toString("base64")}`,
+        ],
+        { existingCount: 2 },
+      ),
+    (err) => err instanceof HttpError && err.status === 400,
+  );
+});
+
+test("Stage 4: strike expiry, temporary suspension durations, expired guard check, and ladder suggestion", async () => {
+  const { isStrikeActive, strikeExpiresAt, suggestedEnforcementRung, suspendedUntilFor } = await import("../src/utils/reportRules.js");
+  const { isAccountBlocked } = await import("../src/utils/accountStatus.js");
+
+  const now = new Date("2026-03-01T00:00:00Z");
+  const exp = strikeExpiresAt(now);
+  assert.equal(Math.round((exp - now) / 86400000), 90);
+  assert.equal(isStrikeActive({ expiresAt: new Date("2026-04-01T00:00:00Z") }, now), true);
+  assert.equal(isStrikeActive({ expiresAt: new Date("2026-02-01T00:00:00Z") }, now), false);
+  assert.equal(isStrikeActive({ expiresAt: new Date("2026-04-01T00:00:00Z"), removedAt: now }, now), false);
+
+  assert.equal(Math.round((suspendedUntilFor("7d", now) - now) / 86400000), 7);
+  assert.equal(Math.round((suspendedUntilFor("30d", now) - now) / 86400000), 30);
+  assert.equal(suspendedUntilFor("permanent", now), null);
+  assert.throws(() => suspendedUntilFor("999d", now), (err) => err instanceof HttpError && err.status === 400);
+
+  // Guard checks suspendedUntil directly: expired temporary suspension is NOT blocked.
+  assert.equal(isAccountBlocked({ status: "suspended", suspendedUntil: new Date("2026-04-01T00:00:00Z") }, now), true);
+  assert.equal(isAccountBlocked({ status: "suspended", suspendedUntil: new Date("2026-02-01T00:00:00Z") }, now), false);
+  assert.equal(isAccountBlocked({ status: "suspended", suspendedUntil: null }, now), true);
+
+  assert.equal(suggestedEnforcementRung({ activeStrikes: 0 }), "warn");
+  assert.equal(suggestedEnforcementRung({ activeStrikes: 1, isJob: true, jobSuspended: false }), "suspend_job");
+  assert.equal(suggestedEnforcementRung({ activeStrikes: 2, isJob: false }), "suspend_account_7d");
+  assert.equal(suggestedEnforcementRung({ activeStrikes: 3 }), "suspend_account_30d");
+});
+
+test("Stage 5: serial reporter threshold boundaries (>= 5 reports and > 70% dismissed)", async () => {
+  const { evaluateSerialReporter } = await import("../src/utils/reportRules.js");
+  assert.equal(evaluateSerialReporter({ total90d: 4, dismissed90d: 4 }).flagged, false);
+  assert.equal(evaluateSerialReporter({ total90d: 5, dismissed90d: 3 }).flagged, false);
+  assert.equal(evaluateSerialReporter({ total90d: 10, dismissed90d: 7 }).flagged, false);
+  assert.equal(evaluateSerialReporter({ total90d: 5, dismissed90d: 4 }).flagged, true);
+  assert.equal(evaluateSerialReporter({ total90d: 10, dismissed90d: 8 }).flagged, true);
+});

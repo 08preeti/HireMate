@@ -28,10 +28,16 @@ import {
 import {
   actOnReport,
   addReportNote,
+  askSubjectSide,
   assignReport,
+  changeReportCategory,
   decideAppeal,
+  discloseReport,
+  escalateReport,
+  getAdminReportEvidence,
   getReportDetail,
   listReports,
+  reopenReport,
   updateReportStatus,
 } from "../services/adminPortalReportService.js";
 import {
@@ -59,11 +65,16 @@ import {
   getStaffAdminActivity,
   listAdmins,
   listPermissionCatalogue,
+  listRolePresets,
   resetStaffAdminPassword,
   revokeStaffAdminSessions,
   toggleStaffAdmin,
   updateStaffAdmin,
 } from "../services/adminPortalAdminService.js";
+import {
+  listAdminNotifications,
+  markAdminNotificationRead,
+} from "../services/notificationService.js";
 import {
   changePassword,
   getAccount,
@@ -479,7 +490,11 @@ export async function admins(req, res) {
 
 export async function adminPermissions(req, res) {
   try {
-    res.json(dataResponse(await listPermissionCatalogue()));
+    res.json({
+      success: true,
+      data: await listPermissionCatalogue(),
+      presets: listRolePresets(),
+    });
   } catch (err) {
     sendError(res, err, "Could not load permissions");
   }
@@ -648,5 +663,93 @@ export async function reportAction(req, res) {
     });
   } catch (err) {
     sendError(res, err, "Could not complete the action");
+  }
+}
+
+export async function reportEscalate(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Report escalated.",
+      data: await escalateReport(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not escalate the report");
+  }
+}
+
+export async function reportReopen(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Report reopened.",
+      data: await reopenReport(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not reopen the report");
+  }
+}
+
+export async function reportCategory(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Report category updated.",
+      data: await changeReportCategory(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not change the report category");
+  }
+}
+
+export async function reportDisclose(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Report disclosed to the reported person.",
+      data: await discloseReport(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not disclose the report");
+  }
+}
+
+export async function reportAskSide(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Message sent to the reported person.",
+      data: await askSubjectSide(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not send message to the reported person");
+  }
+}
+
+export async function reportEvidence(req, res) {
+  try {
+    const file = await getAdminReportEvidence(req.params.id, req.params.evidenceId);
+    res.set("Cache-Control", "private, no-store");
+    res.set("X-Content-Type-Options", "nosniff");
+    res.set("Content-Disposition", `inline; filename="${file.name}"`);
+    res.type(file.contentType).send(file.data);
+  } catch (err) {
+    sendError(res, err, "Could not load evidence");
+  }
+}
+
+export async function adminNotifications(req, res) {
+  try {
+    res.json(dataResponse(await listAdminNotifications(req.admin._id, req.query)));
+  } catch (err) {
+    sendError(res, err, "Could not load notifications");
+  }
+}
+
+export async function adminNotificationRead(req, res) {
+  try {
+    res.json(dataResponse(await markAdminNotificationRead(req.admin._id, req.params.id)));
+  } catch (err) {
+    sendError(res, err, "Could not mark notification as read");
   }
 }

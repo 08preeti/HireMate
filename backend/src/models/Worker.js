@@ -15,6 +15,7 @@ const workerSchema = new mongoose.Schema(
     status: { type: String, enum: ["active", "suspended"], default: "active", index: true },
     suspensionReason: { type: String, default: "" },
     suspendedAt: Date,
+    suspendedUntil: { type: Date, default: null },
     suspendedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
     completedJobs: { type: Number, default: 0, min: 0 },
 
