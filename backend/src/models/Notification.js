@@ -22,6 +22,8 @@ export const NOTIFICATION_TYPES = [
   "completion_rejected",
   "review_received",
   "announcement",
+  "job_moderated",
+  "job_unavailable",
   "appeal_approved",
   "appeal_denied",
   "report_under_review",
@@ -41,6 +43,8 @@ const notificationSchema = new mongoose.Schema(
     message: { type: String, default: "" },
     job: { type: mongoose.Schema.Types.ObjectId, ref: "Job" },
     application: { type: mongoose.Schema.Types.ObjectId, ref: "Application" },
+    // Structured data for translated messages, e.g. { moderationStatus, reason } or { outcome }.
+    meta: { type: mongoose.Schema.Types.Mixed },
     isRead: { type: Boolean, default: false },
     readAt: Date,
 

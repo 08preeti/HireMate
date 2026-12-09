@@ -38,7 +38,8 @@ export interface ApiEnvelope<T> {
 }
 
 export type PortalWorkerStatus = "active" | "suspended";
-export type PortalEmployerStatus = "active" | "suspended";
+export type PortalEmployerStatus = "active" | "pending" | "rejected" | "suspended";
+export type PortalAuditType = "action" | "view" | "export";
 export type PortalModerationStatus =
   | "pending"
   | "approved"
@@ -367,7 +368,12 @@ export interface PortalAuditLog {
   targetType: string;
   targetId: string;
   targetLabel: string;
+  /** "action" for changes (also for old rows), "view" for reads, "export" for downloads. */
+  type?: PortalAuditType;
   details?: Record<string, unknown>;
+  /** Changed fields only, secrets already redacted by the server. */
+  before?: Record<string, unknown>;
+  after?: Record<string, unknown>;
   ip: string;
   userAgent: string;
   occurredAt: string;
@@ -547,6 +553,7 @@ export interface PortalJarvis {
 }
 
 export interface PortalAuditOptions {
+  types?: PortalAuditType[];
   modules: string[];
   actions: string[];
   admins: { id: string; name: string; email: string }[];

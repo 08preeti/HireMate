@@ -17,6 +17,7 @@ import {
 } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
 import { reportsAgainstAccount } from "./adminAccountReports.js";
+import { cleanRejectionReason } from "../utils/employerApproval.js";
 
 const SORTS = {
   newest: { createdAt: -1, _id: -1 },
@@ -30,8 +31,9 @@ const mapById = (docs) => new Map(docs.map((doc) => [String(doc._id), doc]));
 /** Shared by the list endpoint and the CSV export so both always apply identical filters. */
 export function buildEmployerFilter(rawQuery = {}) {
   const filter = {};
-  if (rawQuery.status === "suspended") filter.status = "suspended";
-  else if (rawQuery.status === "active") filter.status = { $ne: "suspended" };
+  if (["suspended", "pending", "rejected"].includes(rawQuery.status)) filter.status = rawQuery.status;
+  // A missing status means "active" (employers created before the approval flow).
+  else if (rawQuery.status === "active") filter.status = { $nin: ["suspended", "pending", "rejected"] };
   const industry = cleanText(rawQuery.industry, 100);
   if (industry) filter.industry = new RegExp(`^${escapeRegex(industry)}$`, "i");
   const location = cleanText(rawQuery.location, 100);
@@ -200,18 +202,27 @@ export async function reactivateEmployer(req) {
 }
 
 /**
- * "Approve" for an employer means verifying the company (`verified = true`): it is what clears the
- * employer from the sidebar's "pending employers" count. A suspended employer must be reactivated
- * first so approval can never be used to bypass a suspension.
+ * "Approve" verifies the company (`verified = true`) and, for an employer that was waiting for
+ * approval or was rejected, makes the account active so it can post jobs. A suspended employer must
+ * be reactivated first so approval can never be used to bypass a suspension.
  */
 export async function approveEmployer(req) {
   const employer = await Employer.findById(req.params.id);
   if (!employer) throw new HttpError(404, "Employer not found");
   if (employer.status === "suspended")
     throw new HttpError(409, "Reactivate this suspended employer before approving it.");
-  if (employer.verified === true) throw new HttpError(409, "This employer is already approved.");
+  const needsActivation = employer.status === "pending" || employer.status === "rejected";
+  if (employer.verified === true && !needsActivation)
+    throw new HttpError(409, "This employer is already approved.");
 
+  const previousStatus = employer.status || "active";
   employer.verified = true;
+  employer.status = "active";
+  employer.approvedAt = new Date();
+  employer.approvedBy = req.admin?._id;
+  employer.rejectedAt = undefined;
+  employer.rejectedBy = undefined;
+  employer.rejectionReason = "";
   await employer.save();
 
   await auditFromRequest(req, {
@@ -220,8 +231,34 @@ export async function approveEmployer(req) {
     targetType: "employer",
     targetId: employer._id,
     targetLabel: employer.companyName,
-    details: { reason: cleanText(req.body?.reason, 1000) },
+    details: { reason: cleanText(req.body?.reason, 1000), previousStatus },
   });
 
-  return { verified: true };
+  return { status: employer.status, verified: true };
+}
+
+/** Rejects an employer that is waiting for approval. The reason is shown to the employer. */
+export async function rejectEmployer(req) {
+  const employer = await Employer.findById(req.params.id);
+  if (!employer) throw new HttpError(404, "Employer not found");
+  if (employer.status !== "pending")
+    throw new HttpError(409, "Only an employer that is waiting for approval can be rejected.");
+  const reason = cleanRejectionReason(req.body?.reason);
+
+  employer.status = "rejected";
+  employer.rejectionReason = reason;
+  employer.rejectedAt = new Date();
+  employer.rejectedBy = req.admin?._id;
+  await employer.save();
+
+  await auditFromRequest(req, {
+    action: "employer.rejected",
+    module: "employers",
+    targetType: "employer",
+    targetId: employer._id,
+    targetLabel: employer.companyName,
+    details: { reason },
+  });
+
+  return { status: employer.status };
 }

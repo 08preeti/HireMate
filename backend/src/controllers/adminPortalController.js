@@ -14,6 +14,8 @@ import {
   getEmployerDetail,
   listEmployers,
   reactivateEmployer,
+  approveEmployer,
+  rejectEmployer,
   suspendEmployer,
 } from "../services/adminPortalEmployerService.js";
 import { getJobDetail, listJobs, moderateJob } from "../services/adminPortalJobService.js";
@@ -196,6 +198,30 @@ export async function employerReactivate(req, res) {
     });
   } catch (err) {
     sendError(res, err, "Could not reactivate the employer");
+  }
+}
+
+export async function employerApprove(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Employer approved.",
+      data: await approveEmployer(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not approve the employer");
+  }
+}
+
+export async function employerReject(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Employer rejected.",
+      data: await rejectEmployer(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not reject the employer");
   }
 }
 

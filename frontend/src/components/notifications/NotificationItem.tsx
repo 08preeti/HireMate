@@ -85,6 +85,9 @@ const ICONS: Record<NotificationType, { icon: ReactNode; tone: string }> = {
   report_received: { icon: <FiAlertCircle />, tone: "bg-amber-50 text-amber-600" },
   report_warning: { icon: <FiAlertCircle />, tone: "bg-rose-50 text-rose-600" },
   report_outcome: { icon: <FiCheckCircle />, tone: "bg-slate-100 text-slate-600" },
+  announcement: { icon: <FiAlertCircle />, tone: "bg-blue-50 text-blue-600" },
+  job_moderated: { icon: <FiAlertCircle />, tone: "bg-amber-50 text-amber-600" },
+  job_unavailable: { icon: <FiXCircle />, tone: "bg-rose-50 text-rose-600" },
 };
 
 function timeAgo(iso: string): string {
