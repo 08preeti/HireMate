@@ -206,9 +206,29 @@ export const jobDescription = (job) => pickLang(job?.description) || job?.summar
 export const salaryPeriod = (unit) =>
   unit === "month" || unit === "week" || unit === "hour" || unit === "day" ? unit : "day";
 
+// CSV injection ("formula injection") defence. A spreadsheet treats a cell that starts with
+// = + - @ (or a tab / line break) as a formula, so user-controlled text such as a worker name
+// of `=HYPERLINK(...)` could run when an admin opens the export. Such text cells get a leading
+// apostrophe, which makes Excel / Sheets / LibreOffice show them as plain text.
+// Exceptions that are safe and common: real numbers (typeof number) and phone-style values
+// such as "+91 98765 43210" - digits, spaces, dots, hyphens and parentheses only.
+const FORMULA_START = /^[\s\u0000-\u001f]*[=+\-@]/;
+const FORMULA_CONTROL_START = /^[\t\r\n]/;
+const PHONE_LIKE = /^[+-]\d[\d\s().-]*$/;
+
+export function csvSafeText(value) {
+  if (value === null || value === undefined) return "";
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString();
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  const text = String(value);
+  if (PHONE_LIKE.test(text)) return text;
+  if (FORMULA_CONTROL_START.test(text) || FORMULA_START.test(text)) return `'${text}`;
+  return text;
+}
+
 export const toCsv = (rows, columns) => {
   const escape = (value) => {
-    const text = value === null || value === undefined ? "" : String(value);
+    const text = csvSafeText(value);
     return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
   return [

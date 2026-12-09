@@ -41,7 +41,7 @@ export const loadAdminWithSecrets = (adminId) =>
   Admin.findById(adminId).select(ADMIN_SECRET_FIELDS);
 
 /** Verifies a TOTP code AND records its time step atomically so it can never be replayed. */
-async function consumeTotp(admin, code) {
+export async function consumeTotp(admin, code) {
   if (!admin.mfa?.secretEnc) return false;
   const step = verifyTotp(decryptSecret(admin.mfa.secretEnc), code.trim(), {
     lastUsedStep: admin.mfa.lastUsedStep ?? 0,
@@ -54,7 +54,7 @@ async function consumeTotp(admin, code) {
   return res.modifiedCount === 1;
 }
 
-async function consumeRecoveryCode(admin, input) {
+export async function consumeRecoveryCode(admin, input) {
   const normalized = normalizeRecoveryCode(input);
   for (const rc of admin.recoveryCodes || []) {
     if (rc.usedAt) continue;

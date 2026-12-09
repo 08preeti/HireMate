@@ -8,6 +8,7 @@ import {
   FiBriefcase,
   FiCheckCircle,
   FiFileText,
+  FiFlag,
   FiHome,
   FiPlusCircle,
   FiSearch,
@@ -100,6 +101,12 @@ const GROUPS: NavItem[][] = [
       label: "nav_notifications",
       badge: "notifications",
       isActive: onPath("/employer-notifications"),
+    },
+    {
+      href: "/employer-reports",
+      icon: FiFlag,
+      label: "nav_reports",
+      isActive: onPath("/employer-reports"),
     },
     {
       href: "/employer-profile",

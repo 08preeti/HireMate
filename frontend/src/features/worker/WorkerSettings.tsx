@@ -6,20 +6,18 @@ import { useRouter } from "next/navigation";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { CARD, PageContainer, PageHeader, SectionCard } from "@/components/worker/WorkerUi";
 import { useAuth } from "@/context/AuthContext";
-import { useLanguage } from "@/context/LanguageContext";
+import { LANGUAGE_META, useLanguage } from "@/context/LanguageContext";
 import { ROLE_SELECT } from "@/config/routes";
 import { useL } from "@/hooks/useL";
 import type { Language } from "@/types";
 
-const LANGUAGES: { code: Language; label: string }[] = [
-  { code: "en", label: "English" },
-  { code: "hi", label: "हिंदी" },
-  { code: "mr", label: "मराठी" },
-];
+const LANGUAGES: { code: Language; label: string }[] = (
+  ["en", "hi", "mr"] as const
+).map((code) => ({ code, label: LANGUAGE_META[code].label }));
 
 export default function WorkerSettings() {
   const { L, language } = useL();
-  const { setLanguage } = useLanguage();
+  const { setLanguage, enabledLanguages } = useLanguage();
   const { worker, logout } = useAuth();
   const router = useRouter();
   const [confirmLogout, setConfirmLogout] = useState(false);
@@ -30,7 +28,7 @@ export default function WorkerSettings() {
 
       <SectionCard title={L("Language", "भाषा", "भाषा")}>
         <div role="radiogroup" aria-label={L("Language", "भाषा", "भाषा")} className="flex flex-wrap gap-3">
-          {LANGUAGES.map((l) => (
+          {LANGUAGES.filter((l) => enabledLanguages.includes(l.code)).map((l) => (
             <button
               key={l.code}
               type="button"

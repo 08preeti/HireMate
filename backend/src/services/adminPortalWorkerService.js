@@ -25,8 +25,8 @@ const SORTS = {
 
 const mapById = (docs) => new Map(docs.map((doc) => [String(doc._id), doc]));
 
-export async function listWorkers(rawQuery = {}) {
-  const { page, limit, skip } = parsePagination(rawQuery);
+/** Shared by the list endpoint and the CSV export so both always apply identical filters. */
+export function buildWorkerFilter(rawQuery = {}) {
   const filter = {};
   if (rawQuery.status === "suspended") filter.status = "suspended";
   else if (rawQuery.status === "active") filter.status = { $ne: "suspended" };
@@ -64,6 +64,14 @@ export async function listWorkers(rawQuery = {}) {
       },
     ];
   }
+  return filter;
+}
+
+export const WORKER_SORTS = SORTS;
+
+export async function listWorkers(rawQuery = {}) {
+  const { page, limit, skip } = parsePagination(rawQuery);
+  const filter = buildWorkerFilter(rawQuery);
 
   const sort = SORTS[rawQuery.sort] || SORTS.newest;
   const [rows, total] = await Promise.all([

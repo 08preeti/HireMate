@@ -4,10 +4,13 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAssistant } from "../../context/AssistantContext";
 import { useAuth } from "../../context/AuthContext";
+import { usePlatformSettings } from "../../context/PlatformSettingsContext";
 import { AssistantOrb } from "./AssistantOrb";
 
 export function AssistantHUD() {
   const { role, user } = useAuth();
+  // Voice switched off in Admin Settings: text-only assistant (no mic, mute or hands-free controls).
+  const { voiceEnabled } = usePlatformSettings();
   const {
     isOpen,
     orbState,
@@ -152,6 +155,7 @@ export function AssistantHUD() {
           )}
 
           {/* Continuous Voice Toggle Pill */}
+          {voiceEnabled && (
           <button
             type="button"
             onClick={toggleContinuousVoice}
@@ -168,6 +172,7 @@ export function AssistantHUD() {
           >
             {continuousVoice ? "🎙️ Auto" : "🎙️ Push"}
           </button>
+          )}
 
           {/* Toggle History Log Drawer */}
           {messages.length > 2 && (
@@ -186,6 +191,7 @@ export function AssistantHUD() {
           )}
 
           {/* Mute Audio Toggle */}
+          {voiceEnabled && (
           <button
             type="button"
             onClick={toggleMute}
@@ -199,6 +205,7 @@ export function AssistantHUD() {
           >
             {isMuted ? "🔇" : "🔊"}
           </button>
+          )}
 
           {/* Close Assistant */}
           <button
@@ -214,7 +221,7 @@ export function AssistantHUD() {
       </div>
 
       {/* ── Browser Autoplay Fallback Banner (Requirement 1) ── */}
-      {autoplayBlocked && !isMuted && (
+      {voiceEnabled && autoplayBlocked && !isMuted && (
         <div className="mx-3.5 my-2 p-2.5 rounded-2xl bg-gradient-to-r from-cyan-950/90 via-slate-900 to-blue-950/90 border border-cyan-400/50 shadow-xl flex items-center justify-between animate-fade-in select-none">
           <div className="flex items-center gap-2">
             <span className="text-base animate-pulse">🔊</span>
@@ -608,6 +615,7 @@ export function AssistantHUD() {
       <div className="p-3.5 bg-gradient-to-t from-slate-950 via-slate-900 to-slate-950 border-t border-cyan-500/20 flex flex-col items-center gap-2.5">
         <div className="flex items-center justify-between w-full px-2">
           {/* Discrete Keyboard Input Toggle */}
+          {voiceEnabled && (
           <button
             type="button"
             onClick={() => setShowTextInput((prev) => !prev)}
@@ -621,8 +629,10 @@ export function AssistantHUD() {
             <span>⌨️</span>
             <span>{showTextInput ? "Voice" : "Type"}</span>
           </button>
+          )}
 
           {/* Central Pulsing Siri / ARC Reactor Mic Button */}
+          {voiceEnabled && (
           <div className="relative flex items-center justify-center">
             {isListening && (
               <div className="absolute -inset-2.5 rounded-full border-2 border-emerald-400/60 animate-ping" />
@@ -666,6 +676,7 @@ export function AssistantHUD() {
               )}
             </button>
           </div>
+          )}
 
           {/* Weather / Location Pill */}
           {weather ? (
@@ -683,7 +694,7 @@ export function AssistantHUD() {
         </div>
 
         {/* Collapsible Discrete Text Input for Quiet Spaces */}
-        {showTextInput && (
+        {(showTextInput || !voiceEnabled) && (
           <form
             onSubmit={handleSend}
             className="w-full flex items-center gap-2 pt-1 animate-fade-in"

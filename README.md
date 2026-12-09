@@ -29,8 +29,9 @@ Full instructions: [`SETUP.md`](SETUP.md).
 
 - [`SETUP.md`](SETUP.md) — local setup, environment variables, admin provisioning, tests, production notes.
 - [`INTEGRATION-CHANGELOG.md`](INTEGRATION-CHANGELOG.md) — everything added or changed by the Admin Portal integration.
+- [`PART-8-CHANGELOG.md`](PART-8-CHANGELOG.md) — admin extras: sidebar badges, CSV export, bulk actions, appeals, Super Admin recovery.
 - [`docs/INTEGRATION-ANALYSIS.md`](docs/INTEGRATION-ANALYSIS.md) — architecture, data mapping, permissions and security decisions.
 
-The existing language selector and expanded English, Hindi and Marathi labels for common worker job
-titles, skills, payment methods and job categories are preserved. See `LANGUAGE-CHANGES.md` for that
-scope and verification notes.
+The existing language selector and the English, Hindi and Marathi labels for worker job titles, skills,
+payment methods and job categories are preserved. They live in `frontend/src/i18n/` (`translations.ts`,
+`jobLabels.ts`, `locationLabels.ts`, `notifications.ts`).

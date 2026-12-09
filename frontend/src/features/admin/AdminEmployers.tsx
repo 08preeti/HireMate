@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FiSearch, FiShieldOff, FiUserCheck } from "react-icons/fi";
+import { FiCheck, FiSearch, FiShieldOff, FiUserCheck, FiX } from "react-icons/fi";
 import {
   Badge,
   Button,
@@ -42,6 +42,8 @@ export default function AdminEmployers() {
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const [target, setTarget] = useState<EmployerRow | null>(null);
+  const [rejecting, setRejecting] = useState<EmployerRow | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const debounced = useDebouncedValue(search);
@@ -54,6 +56,36 @@ export default function AdminEmployers() {
   const close = () => {
     setTarget(null);
     setReason("");
+  };
+
+  const approve = async (row: EmployerRow) => {
+    try {
+      await portalEmployersApi.approve(row.id);
+      toast("Employer approved and verified. They have been notified.");
+      await reload();
+    } catch (caught) {
+      toast(caught instanceof Error ? caught.message : "Action failed", "error");
+    }
+  };
+
+  const reject = async () => {
+    if (!rejecting) return;
+    if (rejectReason.trim().length < 5) {
+      toast("A reason is required (at least 5 characters). The employer will see it.", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      await portalEmployersApi.reject(rejecting.id, rejectReason.trim());
+      toast("Employer rejected. They have been notified.");
+      setRejecting(null);
+      setRejectReason("");
+      await reload();
+    } catch (caught) {
+      toast(caught instanceof Error ? caught.message : "Action failed", "error");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const toggle = async () => {
@@ -127,7 +159,35 @@ export default function AdminEmployers() {
       header: "",
       align: "right",
       render: (row) =>
-        canManage ? (
+        canManage && (row.status === "pending" || row.status === "rejected") ? (
+          <div className="flex justify-end gap-2">
+            <Button
+              size="sm"
+              variant="success"
+              icon={<FiCheck size={13} />}
+              onClick={(event) => {
+                event.stopPropagation();
+                void approve(row);
+              }}
+            >
+              Approve
+            </Button>
+            {row.status === "pending" && (
+              <Button
+                size="sm"
+                variant="danger"
+                icon={<FiX size={13} />}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setRejecting(row);
+                  setRejectReason("");
+                }}
+              >
+                Reject
+              </Button>
+            )}
+          </div>
+        ) : canManage ? (
           <Button
             size="sm"
             variant={row.status === "suspended" ? "secondary" : "ghost"}
@@ -173,7 +233,9 @@ export default function AdminEmployers() {
               }}
             >
               <option value="">All statuses</option>
+              <option value="pending">Pending approval</option>
               <option value="active">Active</option>
+              <option value="rejected">Rejected</option>
               <option value="suspended">Suspended</option>
             </Select>
           </Field>
@@ -215,6 +277,27 @@ export default function AdminEmployers() {
           />
         )}
       </Card>
+
+      <Modal
+        open={Boolean(rejecting)}
+        onClose={() => setRejecting(null)}
+        title="Reject employer"
+        description={`Reject ${rejecting?.companyName || "this employer"}. They cannot post jobs and will see your reason.`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setRejecting(null)} disabled={saving}>
+              Cancel
+            </Button>
+            <Button variant="danger" loading={saving} onClick={reject}>
+              Reject employer
+            </Button>
+          </>
+        }
+      >
+        <Field label="Reason (required)" hint="Shown to the employer and recorded in the audit log.">
+          <Textarea value={rejectReason} onChange={(event) => setRejectReason(event.target.value)} placeholder="e.g. Company details could not be verified" />
+        </Field>
+      </Modal>
 
       <Modal
         open={Boolean(target)}

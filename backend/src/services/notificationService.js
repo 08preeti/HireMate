@@ -525,46 +525,6 @@ export async function notifyReviewReceived(application, by) {
   );
 }
 
-const REPORT_CLOSED_EVENTS = {
-  resolved: {
-    type: "report_resolved",
-    title: "Your report was resolved",
-    verb: "reviewed and action was taken",
-  },
-  rejected: {
-    type: "report_dismissed",
-    title: "Your report was reviewed",
-    verb: "reviewed and closed without further action",
-  },
-};
-
-// Tells the reporter, and only the reporter, that their report was closed.
-// Deliberately generic: no admin notes, resolution text or admin names, and the
-// reported person is never notified.
-export async function notifyReportClosed(report) {
-  try {
-    const event = REPORT_CLOSED_EVENTS[report?.status];
-    if (!event || !report.reporterId) return { created: 0, existing: 0 };
-    const about = report.subjectLabel ? ` about ${report.subjectLabel}` : "";
-    return await createMany(
-      [
-        {
-          recipient: report.reporterId,
-          role: report.reporterType,
-          type: event.type,
-          title: event.title,
-          message: `Your report ${report.reference}${about} was ${event.verb}. Thank you for helping keep HireMate safe.`,
-          dedupeKey: `${event.type}:${report._id}`,
-        },
-      ],
-      event.type,
-    );
-  } catch (err) {
-    console.error("[notifications] report closed FAILED:", err.message);
-    return { created: 0, existing: 0, error: err };
-  }
-}
-
 const STOP_COPY = {
   closed: {
     title: "Job closed",
@@ -767,4 +727,76 @@ export async function deleteNotification(auth, id) {
   });
   if (!deleted) throw new HttpError(404, "Notification not found");
   return { success: true };
+}
+
+/**
+ * Tells a suspended user how their appeal was decided. `note` is the admin's message written
+ * for the user. Best effort: a notification failure must never undo the decision.
+ * Note: a user whose appeal is denied stays suspended and cannot open the notification list,
+ * so the same text is also returned by GET /api/appeals/mine (the page they CAN open).
+ */
+export async function notifyAppealDecision({ role, recipient, reference, decision, note }) {
+  if (!recipient || !["worker", "employer"].includes(role)) return;
+  const approved = decision === "approved";
+  const tail = note ? ` Message from the team: ${note}` : "";
+  await createMany(
+    [
+      {
+        recipient,
+        role,
+        type: approved ? "appeal_approved" : "appeal_denied",
+        title: approved ? "Appeal approved" : "Appeal not approved",
+        message: approved
+          ? `Your appeal ${reference} was approved and your account is active again.${tail}`
+          : `Your appeal ${reference} was reviewed and your account stays suspended.${tail}`,
+        dedupeKey: `appeal_decision:${reference}`,
+      },
+    ],
+    "appeal_decision",
+  );
+}
+
+const REPORT_UPDATE_COPY = {
+  under_review: {
+    type: "report_under_review",
+    title: "Your report is being reviewed",
+    message: (ref, label) =>
+      `Our team has started reviewing your report ${ref}${label ? ` about ${label}` : ""}.`,
+  },
+  resolved: {
+    type: "report_resolved",
+    title: "Your report was resolved",
+    message: (ref, label) =>
+      `Your report ${ref}${label ? ` about ${label}` : ""} has been reviewed and resolved. Thank you for helping keep HireMate safe.`,
+  },
+  rejected: {
+    type: "report_dismissed",
+    title: "Your report was closed",
+    message: (ref, label) =>
+      `Your report ${ref}${label ? ` about ${label}` : ""} was reviewed and closed with no action. You can file a new report if something changes.`,
+  },
+};
+
+/**
+ * Tells the reporter that an admin moved their report forward. The text is deliberately generic:
+ * it never contains admin notes, resolution text or admin names. Best effort: a failure here must
+ * never undo the admin's status change. Reports without a reporterId (very old ones) are skipped.
+ */
+export async function notifyReportUpdate(report, status) {
+  const copy = REPORT_UPDATE_COPY[status];
+  if (!copy || !report?.reporterId) return;
+  if (!["worker", "employer"].includes(report.reporterType)) return;
+  await createMany(
+    [
+      {
+        recipient: report.reporterId,
+        role: report.reporterType,
+        type: copy.type,
+        title: copy.title,
+        message: copy.message(report.reference, report.subjectLabel),
+        dedupeKey: `report:${report.reference}:${status}`,
+      },
+    ],
+    "report_update",
+  );
 }

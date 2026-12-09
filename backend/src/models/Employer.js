@@ -21,7 +21,19 @@ const employerSchema = new mongoose.Schema(
     reviewCount: { type: Number, default: 0, min: 0 },
 
     // Admin moderation (backward-compatible: every existing employer is active).
-    status: { type: String, enum: ["active", "suspended"], default: "active", index: true },
+    // "pending" / "rejected" belong to the approval flow (moderation.requireApprovalForNewEmployers).
+    // A missing status is treated as "active", so older employers need no migration.
+    status: {
+      type: String,
+      enum: ["active", "pending", "rejected", "suspended"],
+      default: "active",
+      index: true,
+    },
+    approvedAt: Date,
+    approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    rejectedAt: Date,
+    rejectedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    rejectionReason: { type: String, default: "" },
     suspensionReason: { type: String, default: "" },
     suspendedAt: Date,
     suspendedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },

@@ -22,14 +22,29 @@ import {
 } from "@/components/admin/portal/PortalUI";
 import { useAsyncData, useDebouncedValue } from "@/hooks/usePortalData";
 import { portalAuditApi } from "@/services/adminPortalApi";
-import type { PortalAuditLog } from "@/types/adminPortal";
+import type { PortalAuditLog, PortalAuditType } from "@/types/adminPortal";
 
 const PAGE_SIZE = 25;
+
+// "view" events (someone opened a record or dashboard) are frequent; the filter lets reviewers hide them.
+const TYPE_LABELS: Record<PortalAuditType, string> = {
+  action: "Changes",
+  view: "Views",
+  export: "Exports",
+};
+const TYPE_TONES: Record<PortalAuditType, "brand" | "neutral" | "warning"> = {
+  action: "brand",
+  view: "neutral",
+  export: "warning",
+};
+
+const hasEntries = (value?: Record<string, unknown>) => Boolean(value && Object.keys(value).length > 0);
 
 export default function AdminAuditLogs() {
   const [search, setSearch] = useState("");
   const [module, setModule] = useState("");
   const [action, setAction] = useState("");
+  const [type, setType] = useState("");
   const [adminId, setAdminId] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -40,8 +55,8 @@ export default function AdminAuditLogs() {
 
   const { data: options } = useAsyncData(() => portalAuditApi.options().then((response) => response.data), []);
   const { data, loading, error, reload } = useAsyncData(
-    () => portalAuditApi.list({ page, limit: PAGE_SIZE, search: debounced, module, action, adminId, from, to }),
-    [page, debounced, module, action, adminId, from, to],
+    () => portalAuditApi.list({ page, limit: PAGE_SIZE, search: debounced, module, action, type, adminId, from, to }),
+    [page, debounced, module, action, type, adminId, from, to],
   );
 
   const openDetail = async (log: PortalAuditLog) => {
@@ -64,7 +79,10 @@ export default function AdminAuditLogs() {
       render: (row) => (
         <button type="button" className="text-left" onClick={() => void openDetail(row)}>
           <span className="block font-medium text-slate-900 hover:text-brand-700">{titleCase(row.action)}</span>
-          <span className="block text-[11px] text-slate-500">{titleCase(row.module)}</span>
+          <span className="block text-[11px] text-slate-500">
+            {titleCase(row.module)}
+            {row.type && row.type !== "action" ? ` · ${TYPE_LABELS[row.type]}` : ""}
+          </span>
         </button>
       ),
     },
@@ -96,7 +114,7 @@ export default function AdminAuditLogs() {
     <div>
       <PageHeader
         title="Audit logs"
-        description="Immutable record of administrator actions across workers, employers, jobs, reports, announcements, settings and admin management."
+        description="Immutable record of administrator changes, data views and exports across workers, employers, jobs, applications, reports, announcements, settings and admin management. Use Event type to hide routine views."
       />
 
       <Card>
@@ -114,6 +132,16 @@ export default function AdminAuditLogs() {
                 className="pl-9"
               />
             </div>
+          </Field>
+          <Field label="Event type">
+            <Select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}>
+              <option value="">All events</option>
+              {((options?.types ?? ["action", "view", "export"]) as PortalAuditType[]).map((item) => (
+                <option key={item} value={item}>
+                  {TYPE_LABELS[item] ?? titleCase(item)}
+                </option>
+              ))}
+            </Select>
           </Field>
           <Field label="Module">
             <Select value={module} onChange={(event) => { setModule(event.target.value); setPage(1); }}>
@@ -175,8 +203,9 @@ export default function AdminAuditLogs() {
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone="brand">{titleCase(detail.action)}</Badge>
+              <Badge tone={TYPE_TONES[detail.type ?? "action"]}>{titleCase(detail.action)}</Badge>
               <Badge tone="neutral">{titleCase(detail.module)}</Badge>
+              <Badge tone="info">{TYPE_LABELS[detail.type ?? "action"]}</Badge>
             </div>
             <DetailGrid>
               <DetailItem label="Actor">{detail.actorName || "System"}</DetailItem>
@@ -190,6 +219,21 @@ export default function AdminAuditLogs() {
               <div>
                 <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">User agent</div>
                 <p className="mt-1 break-all text-xs text-slate-600">{detail.userAgent}</p>
+              </div>
+            )}
+            {(hasEntries(detail.before) || hasEntries(detail.after)) && (
+              <div>
+                <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Changes</div>
+                <div className="mt-1 grid gap-3 sm:grid-cols-2">
+                  {(["before", "after"] as const).map((side) => (
+                    <div key={side}>
+                      <div className="mb-1 text-[11px] font-medium capitalize text-slate-500">{side}</div>
+                      <pre className="max-h-56 overflow-auto rounded-lg bg-slate-900 p-3 text-[11px] leading-relaxed text-slate-100">
+                        {JSON.stringify(detail[side] ?? {}, null, 2)}
+                      </pre>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
             {detail.details && Object.keys(detail.details).length > 0 ? (

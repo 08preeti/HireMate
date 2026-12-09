@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Job from "../models/Job.js";
 import Application from "../models/Application.js";
 import { HttpError } from "../utils/httpError.js";
+import { assertJobApproved } from "../utils/jobModeration.js";
 
 export const RESERVING_STATUSES = [
   "accepted",
@@ -157,6 +158,7 @@ export async function withVacancyCountsFor(jobs) {
 }
 
 export function assertJobOpen(job) {
+  assertJobApproved(job); // moderation first: a hidden job is "not available", whatever its lifecycle
   if (job.status !== "active") {
     throw new HttpError(
       409,

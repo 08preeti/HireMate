@@ -4,22 +4,20 @@ import { useRouter } from "next/navigation";
 import { FiCheck, FiLogOut } from "react-icons/fi";
 import EmployerShell from "@/components/layout/EmployerShell";
 import { useAuth } from "@/context/AuthContext";
-import { useLanguage } from "@/context/LanguageContext";
+import { LANGUAGE_META, useLanguage } from "@/context/LanguageContext";
 import { useEmployerT } from "@/i18n/employerText";
 import { ROLE_LOGIN } from "@/config/routes";
 import type { Language } from "@/types";
 
-const LANGUAGES: { code: Language; label: string }[] = [
-  { code: "en", label: "English" },
-  { code: "hi", label: "हिंदी" },
-  { code: "mr", label: "मराठी" },
-];
+const LANGUAGES: { code: Language; label: string }[] = (
+  ["en", "hi", "mr"] as const
+).map((code) => ({ code, label: LANGUAGE_META[code].label }));
 
 export default function EmployerProfile() {
   const { tr } = useEmployerT();
   const router = useRouter();
   const { employer, logout } = useAuth();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, enabledLanguages } = useLanguage();
 
   const company = employer?.companyName?.trim() || "—";
   const initials =
@@ -88,7 +86,7 @@ export default function EmployerProfile() {
             role="radiogroup"
             aria-label={tr("pf_language")}
           >
-            {LANGUAGES.map((l) => {
+            {LANGUAGES.filter((l) => enabledLanguages.includes(l.code)).map((l) => {
               const on = language === l.code;
               return (
                 <button

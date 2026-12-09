@@ -2,6 +2,11 @@ import { HttpError } from "../utils/httpError.js";
 import { JOB_TYPES, SALARY_UNITS, SHIFT_KEYS } from "../constants/jobRules.js";
 import { isValidCoordinate } from "../utils/geo.js";
 import { parsePhotoInput } from "../services/jobPhotos.js";
+import {
+  classifyJobCategory,
+  jobCategoryError,
+  sameJobCategory,
+} from "../utils/jobCategories.js";
 
 const isBlank = (v) =>
   v === undefined || v === null || (typeof v === "string" && v.trim() === "");
@@ -29,7 +34,15 @@ const TEXT_LIMITS = {
   companyName: ["Company name", 120],
 };
 
-export function parseJobInput(body = {}, { partial = false } = {}) {
+/**
+ * `categories` (optional) is the admin-managed list from Setting.jobCategories. When given, a category
+ * must be one of its ACTIVE entries. `currentCategory` lets an edit keep the category a job already has
+ * even if it was disabled or removed since (only a CHANGE to another category is checked).
+ */
+export function parseJobInput(
+  body = {},
+  { partial = false, categories, currentCategory } = {},
+) {
   const errors = {};
   const out = {};
   const has = (k) => body[k] !== undefined;
@@ -47,6 +60,12 @@ export function parseJobInput(body = {}, { partial = false } = {}) {
     if (value.length > max)
       fail(field, `${label} must be ${max} characters or fewer`);
     out[field] = value;
+  }
+
+  if (categories && out.category && !sameJobCategory(out.category, currentCategory)) {
+    const { state, category } = classifyJobCategory(categories, out.category);
+    if (state === "active") out.category = category.name;
+    else fail("category", jobCategoryError(state, out.category));
   }
 
   if (has("description") && !has("summary")) {
@@ -183,4 +202,5 @@ export function parseJobInput(body = {}, { partial = false } = {}) {
   return out;
 }
 
-export const validateNewJob = (body) => parseJobInput(body, { partial: false });
+export const validateNewJob = (body, options = {}) =>
+  parseJobInput(body, { ...options, partial: false });

@@ -6,8 +6,10 @@ import { withVacancyCounts, withVacancyCountsFor } from "./vacancyService.js";
 import { HttpError } from "../utils/httpError.js";
 import { notifyMatchingWorkers } from "./notificationService.js";
 import { composeDescription } from "../constants/jobRules.js";
-import { createReport } from "./reportService.js";
+import { loggable } from "../utils/privacy.js";
 import { resolvePhotos } from "./jobPhotos.js";
+import { resolveNewJobCategory } from "./platformSettings.js";
+import { createReport } from "./reportService.js";
 
 const everyLanguage = (value) => ({ en: value, hi: value, mr: value });
 
@@ -27,8 +29,14 @@ export async function createJob(employerId, fields) {
     ...rest
   } = fields;
   const photos = photoInput?.length ? resolvePhotos(photoInput) : undefined;
+  // Single gate for every way a job gets created (form, JARVIS): no new job in a disabled category.
+  const category =
+    rest.category !== undefined
+      ? await resolveNewJobCategory(rest.category)
+      : undefined;
   const job = await Job.create({
     ...rest,
+    ...(category !== undefined && { category }),
     jobTitle: everyLanguage(jobTitle),
     description: everyLanguage(description),
     skills: everyLanguage(skills ?? ""),
@@ -82,16 +90,24 @@ export async function getJob(id) {
 }
 
 export async function reportJob(id, workerId, reasonInput) {
-  const { reference } = await createReport({
+  await getJob(id);
+  if (
+    reasonInput !== undefined &&
+    reasonInput !== null &&
+    typeof reasonInput !== "string"
+  )
+    throw new HttpError(400, "Reason must be text");
+  // Saved as a real Report so it appears in the Super Admin Reports queue.
+  const result = await createReport({
     reporter: { id: workerId, role: ROLES.WORKER },
     targetType: "job",
     targetId: id,
-    reason: reasonInput,
+    reason: reasonInput ?? "",
   });
   return {
     success: true,
     message: "Report submitted. We will review this job.",
-    reference,
+    reference: result.reference,
   };
 }
 

@@ -5,6 +5,7 @@ import {
   requiresSettingsConfirmation,
 } from "../utils/adminPortalGuards.js";
 import { auditFromRequest } from "./adminAuditService.js";
+import { diffForAudit, snapshot } from "../utils/auditSanitizer.js";
 
 const CATEGORY_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -47,11 +48,7 @@ export async function updateSettings(req) {
   const sensitive = requiresSettingsConfirmation(payload);
   assertSettingsConfirmation(payload);
 
-  const previous = {
-    security: { ...(settings.security?.toObject?.() || settings.security || {}) },
-    maintenanceMode: settings.platform?.maintenanceMode,
-    conversationReview: settings.jarvis?.allowConversationReview,
-  };
+  const beforeSnapshot = snapshot(settings);
 
   if (payload.platform !== undefined) {
     if (typeof payload.platform !== "object" || payload.platform === null)
@@ -176,6 +173,8 @@ export async function updateSettings(req) {
 
   settings.updatedBy = req.admin?._id;
   await settings.save();
+  // Only the fields that actually changed are stored, with secrets redacted.
+  const { before, after } = diffForAudit(beforeSnapshot, snapshot(settings));
 
   await auditFromRequest(req, {
     action: "settings.updated",
@@ -186,8 +185,9 @@ export async function updateSettings(req) {
     details: {
       sections: Object.keys(payload).filter((key) => key !== "confirmation"),
       sensitive,
-      previous,
     },
+    before,
+    after,
   });
 
   return settingsDto(settings);

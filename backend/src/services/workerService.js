@@ -7,6 +7,7 @@ import { shapeForWorker } from "./applicationService.js";
 import { getEmployerSummaries } from "./workLifecycleService.js";
 import { assertJobOpen, healJobStatus } from "./vacancyService.js";
 import { distanceKm } from "../utils/geo.js";
+import { ADMIN_ONLY_JOB_FIELDS, publicJobFilter } from "../utils/jobModeration.js";
 
 const NEARBY_RADIUS_KM = 20;
 
@@ -105,8 +106,8 @@ export async function findNearbyJobs(lat, lng) {
   if (!lat || !lng) throw new HttpError(400, "lat and lng required");
   const wLat = parseFloat(lat);
   const wLng = parseFloat(lng);
-  const jobs = await Job.find({ status: "active" })
-    .select("-contactInfo")
+  const jobs = await Job.find({ status: "active", ...publicJobFilter() })
+    .select(`-contactInfo ${ADMIN_ONLY_JOB_FIELDS}`)
     .sort({ createdAt: -1 });
   return jobs.filter(
     (job) =>

@@ -19,6 +19,9 @@ export type NotificationType =
   | "completion_approved"
   | "completion_rejected"
   | "review_received"
+  | "appeal_approved"
+  | "appeal_denied"
+  | "report_under_review"
   | "report_resolved"
   | "report_dismissed";
 

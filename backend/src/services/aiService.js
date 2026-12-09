@@ -1,4 +1,5 @@
 import Job from "../models/Job.js";
+import { ADMIN_ONLY_JOB_FIELDS, publicJobFilter } from "../utils/jobModeration.js";
 
 const SKILL_GROUPS = {
   electrician: ["electrician", "electric", "wiring", "electrical", "wireman"],
@@ -131,7 +132,8 @@ function buildSummary(skills, location, count) {
 }
 
 export async function buildSuggestions(skills, location) {
-  const allJobs = await Job.find({ status: "active" })
+  const allJobs = await Job.find({ status: "active", ...publicJobFilter() })
+    .select(ADMIN_ONLY_JOB_FIELDS)
     .sort({ createdAt: -1 })
     .limit(50)
     .lean();

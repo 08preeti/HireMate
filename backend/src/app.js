@@ -18,7 +18,7 @@ const publicCors = cors({ origin: env.corsOrigins });
 const adminCors = cors({
   origin: env.corsOrigins,
   credentials: true,
-  methods: ["GET", "POST", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "X-CSRF-Token", "X-Requested-With"],
   maxAge: 600,
 });

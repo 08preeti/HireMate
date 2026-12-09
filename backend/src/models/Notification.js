@@ -22,6 +22,9 @@ export const NOTIFICATION_TYPES = [
   "completion_rejected",
   "review_received",
   "announcement",
+  "appeal_approved",
+  "appeal_denied",
+  "report_under_review",
   "report_resolved",
   "report_dismissed",
 ];

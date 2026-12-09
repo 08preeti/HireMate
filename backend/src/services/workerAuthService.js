@@ -3,10 +3,7 @@ import Worker from "../models/Worker.js";
 import { env } from "../config/env.js";
 import { HttpError } from "../utils/httpError.js";
 import { signWorkerToken } from "../utils/token.js";
-import {
-  isAccountBlocked,
-  accountSuspendedError,
-} from "../utils/accountStatus.js";
+import { isAccountBlocked, accountSuspendedError } from "../utils/accountStatus.js";
 import { ROLES } from "../constants/roles.js";
 import { sendOtpSms } from "./smsService.js";
 

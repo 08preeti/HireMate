@@ -15,24 +15,35 @@ router.use(authenticateAdmin);
 const can = (...permissions) => requireAdminPermission(...permissions);
 const csrf = requireAdminCsrf;
 
+// ── Sidebar badge counts (any signed-in admin; the service only returns counts they may see) ──
+router.get("/badges", controller.badges);
+
+// ── Bulk approve / suspend. The permission depends on the target: jobs vs workers / employers ──
+const bulkPermission = (req, res, next) =>
+  can(req.params.entity === "jobs" ? ADMIN_PERMISSIONS.JOBS_MANAGE : ADMIN_PERMISSIONS.USERS_MANAGE)(req, res, next);
+router.post("/bulk/:entity", bulkPermission, csrf, controller.bulkAction);
+
 // ── Dashboard / analytics ────────────────────────────────────────────────────
 router.get("/dashboard", can(ADMIN_PERMISSIONS.DASHBOARD_VIEW), controller.dashboard);
 router.get("/analytics", can(ADMIN_PERMISSIONS.ANALYTICS_VIEW), controller.analytics);
 router.get("/analytics/export", can(ADMIN_PERMISSIONS.ANALYTICS_VIEW), controller.analyticsExport);
 
 // ── Workers ──────────────────────────────────────────────────────────────────
+router.get("/workers/export", can(ADMIN_PERMISSIONS.USERS_VIEW, ADMIN_PERMISSIONS.USERS_EXPORT), controller.workersExport);
 router.get("/workers", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.workers);
 router.get("/workers/:id", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.workerDetail);
 router.post("/workers/:id/suspend", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.workerSuspend);
 router.post("/workers/:id/reactivate", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.workerReactivate);
 
 // ── Employers ────────────────────────────────────────────────────────────────
+router.get("/employers/export", can(ADMIN_PERMISSIONS.USERS_VIEW, ADMIN_PERMISSIONS.USERS_EXPORT), controller.employersExport);
 router.get("/employers", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.employers);
 router.get("/employers/:id", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.employerDetail);
 router.post("/employers/:id/suspend", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerSuspend);
 router.post("/employers/:id/reactivate", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerReactivate);
 
 // ── Jobs ─────────────────────────────────────────────────────────────────────
+router.get("/jobs/export", can(ADMIN_PERMISSIONS.JOBS_VIEW, ADMIN_PERMISSIONS.JOBS_EXPORT), controller.jobsExport);
 router.get("/jobs", can(ADMIN_PERMISSIONS.JOBS_VIEW), controller.jobs);
 router.get("/jobs/:id", can(ADMIN_PERMISSIONS.JOBS_VIEW), controller.jobDetail);
 router.post("/jobs/:id/moderate", can(ADMIN_PERMISSIONS.JOBS_MANAGE), csrf, controller.jobModerate);
@@ -50,6 +61,7 @@ router.get("/reports", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), controller.reports
 router.get("/reports/:id", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), controller.reportDetail);
 router.post("/reports/:id/status", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportStatus);
 router.post("/reports/:id/notes", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportNote);
+router.post("/reports/:id/appeal-decision", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.appealDecision);
 router.post("/reports/:id/assign", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportAssign);
 
 // ── Announcements ────────────────────────────────────────────────────────────

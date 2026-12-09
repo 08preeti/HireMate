@@ -95,7 +95,7 @@ export default function JobDetails() {
   const { language } = useLanguage();
   const t = translations[language];
   const router = useRouter();
-  const { worker } = useAuth();
+  const { worker, role } = useAuth();
   const L = (en: string, hi: string, mr: string) =>
     language === "hi" ? hi : language === "mr" ? mr : en;
 
@@ -209,10 +209,6 @@ export default function JobDetails() {
         reporterPhone: reportForm.phone,
       });
       setReportDone(true);
-      setTimeout(() => {
-        setShowReport(false);
-        setReportDone(false);
-      }, 2000);
     } catch (err) {
       alert(err instanceof ApiError ? err.message : "Could not submit report");
     }
@@ -1150,6 +1146,24 @@ export default function JobDetails() {
                     "हम इसकी जांच करेंगे।",
                     "आम्ही तपासणी करू.",
                   )}
+                </div>
+                <div className="mt-4 flex justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowReport(false);
+                      setReportDone(false);
+                    }}
+                    className="cursor-pointer rounded-[10px] border border-gray-200 bg-white px-4 py-2.5 text-[14px] font-medium text-gray-700"
+                  >
+                    {L("Close", "बंद करें", "बंद करा")}
+                  </button>
+                  <Link
+                    href={role === "employer" ? "/employer-reports" : "/my-reports"}
+                    className="rounded-[10px] bg-[#1f6bff] px-4 py-2.5 text-[14px] font-semibold text-white no-underline"
+                  >
+                    {L("View my reports", "मेरी रिपोर्ट देखें", "माझ्या तक्रारी पहा")}
+                  </Link>
                 </div>
               </div>
             ) : (

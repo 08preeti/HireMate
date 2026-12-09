@@ -160,7 +160,8 @@ export async function getDashboardOverview(rawDays = 30) {
       .populate("job", "jobTitle category location salary salaryUnit")
       .select("-liveLocation")
       .lean(),
-    AuditLog.find().sort({ occurredAt: -1, _id: -1 }).limit(8).lean(),
+    // Read events (type "view") would otherwise fill "recent activity" every time it is opened.
+    AuditLog.find({ type: { $ne: "view" } }).sort({ occurredAt: -1, _id: -1 }).limit(8).lean(),
   ]);
 
   const growthBuckets = buckets.filter(
@@ -349,7 +350,12 @@ export async function getAnalytics(from, to) {
   };
 }
 
-export async function exportAnalyticsCsv({ type, from, to }) {
+export async function exportAnalyticsCsv(args) {
+  return (await buildAnalyticsExport(args)).csv;
+}
+
+/** Same CSV, plus the number of data rows so the export can be audited precisely. */
+export async function buildAnalyticsExport({ type, from, to }) {
   const columns = {
     workers: [
       { label: "Worker ID", value: (row) => String(row._id) },
@@ -411,5 +417,5 @@ export async function exportAnalyticsCsv({ type, from, to }) {
       .populate("job", "jobTitle category");
   }
   const rows = await query;
-  return toCsv(rows, columns[type]);
+  return { csv: toCsv(rows, columns[type]), rowCount: rows.length };
 }

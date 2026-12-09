@@ -5,6 +5,7 @@ import Worker from "../models/Worker.js";
 import Employer from "../models/Employer.js";
 import { HttpError } from "../utils/httpError.js";
 import {
+  cleanText,
   escapeRegex,
   paginated,
   parsePagination,
@@ -29,8 +30,8 @@ const SORTS = {
 
 const mapById = (docs) => new Map(docs.map((doc) => [String(doc._id), doc]));
 
-export async function listJobs(rawQuery = {}) {
-  const { page, limit, skip } = parsePagination(rawQuery);
+/** Shared by the list endpoint and the CSV export so both always apply identical filters. */
+export function buildJobFilter(rawQuery = {}) {
   const filter = {};
   const category = cleanText(rawQuery.category, 100);
   if (category) filter.category = new RegExp(`^${escapeRegex(category)}$`, "i");
@@ -78,6 +79,14 @@ export async function listJobs(rawQuery = {}) {
   if (rawQuery.employer && !mongoose.isValidObjectId(rawQuery.employer)) {
     // A company-name style employer filter is handled through the text search.
   }
+  return filter;
+}
+
+export const JOB_SORTS = SORTS;
+
+export async function listJobs(rawQuery = {}) {
+  const { page, limit, skip } = parsePagination(rawQuery);
+  const filter = buildJobFilter(rawQuery);
 
   const sort = SORTS[rawQuery.sort] || SORTS.newest;
   const [rows, total] = await Promise.all([

@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import AuditLog from "../models/AuditLog.js";
+import { AUDIT_EVENTS, AUDIT_TYPES, AUDIT_TYPE_LIST } from "../constants/auditEvents.js";
 import { HttpError } from "../utils/httpError.js";
 import {
   cleanText,
@@ -23,6 +24,12 @@ export async function listAuditLogs(rawQuery = {}) {
   if (module) filter.module = module;
   const action = cleanText(rawQuery.action, 120);
   if (action) filter.action = action;
+  const type = cleanText(rawQuery.type, 20);
+  if (type) {
+    if (!AUDIT_TYPE_LIST.includes(type)) throw new HttpError(400, "Choose a valid event type.");
+    // Rows written before the type field existed are all changes.
+    filter.type = type === AUDIT_TYPES.ACTION ? { $in: [AUDIT_TYPES.ACTION, null] } : type;
+  }
   if (rawQuery.adminId) {
     if (!mongoose.isValidObjectId(rawQuery.adminId))
       throw new HttpError(400, "Choose a valid administrator filter.");
@@ -76,9 +83,12 @@ export async function auditOptions() {
       { $sort: { name: 1 } },
     ]),
   ]);
+  // Always offer the read/export events, even before the first one has been recorded.
+  const knownEvents = Object.values(AUDIT_EVENTS);
   return {
-    modules: modules.filter(Boolean).sort(),
-    actions: actions.filter(Boolean).sort(),
+    types: AUDIT_TYPE_LIST,
+    modules: [...new Set([...modules, ...knownEvents.map((event) => event.module)])].filter(Boolean).sort(),
+    actions: [...new Set([...actions, ...knownEvents.map((event) => event.action)])].filter(Boolean).sort(),
     admins: admins.map((admin) => ({
       id: String(admin._id),
       name: admin.name || "",

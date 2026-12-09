@@ -3,8 +3,10 @@ export type PortalPermission =
   | "admins.manage"
   | "users.view"
   | "users.manage"
+  | "users.export"
   | "jobs.view"
   | "jobs.manage"
+  | "jobs.export"
   | "applications.view"
   | "work.view"
   | "reports.manage"
@@ -37,34 +39,13 @@ export interface ApiEnvelope<T> {
 
 export type PortalWorkerStatus = "active" | "suspended";
 export type PortalEmployerStatus = "active" | "suspended";
-export type PortalModerationStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | "suspended";
+export type PortalModerationStatus = "pending" | "approved" | "rejected" | "suspended";
 export type PortalJobLifecycle = "open" | "closed" | "filled";
-export type PortalApplicationStatus =
-  | "pending"
-  | "shortlisted"
-  | "hired"
-  | "rejected"
-  | "withdrawn";
-export type PortalWorkStatus =
-  | "not_started"
-  | "active"
-  | "completed"
-  | "cancelled";
-export type PortalReportStatus =
-  | "open"
-  | "under_review"
-  | "resolved"
-  | "rejected";
+export type PortalApplicationStatus = "pending" | "shortlisted" | "hired" | "rejected" | "withdrawn";
+export type PortalWorkStatus = "not_started" | "active" | "completed" | "cancelled";
+export type PortalReportStatus = "open" | "under_review" | "resolved" | "rejected";
 export type PortalReportPriority = "low" | "medium" | "high" | "critical";
-export type PortalAnnouncementStatus =
-  | "draft"
-  | "scheduled"
-  | "published"
-  | "archived";
+export type PortalAnnouncementStatus = "draft" | "scheduled" | "published" | "archived";
 export type PortalAudience = "workers" | "employers" | "all";
 
 export interface PortalApplicationSummary {
@@ -207,16 +188,46 @@ export interface PortalWorkRecord {
   readOnly?: true;
 }
 
+export type PortalReportType = "report" | "appeal";
+
+export interface PortalAppealInfo {
+  accountType: "worker" | "employer";
+  accountId: string;
+  suspendedAt: string | null;
+  decision: "approved" | "denied" | null;
+  decidedAt: string | null;
+  decisionNote: string;
+}
+
+/** Counts for the sidebar. A key is present only when the admin may open that screen. */
+export interface PortalBadges {
+  reports?: number;
+  employers?: number;
+  jobs?: number;
+}
+
+export type BulkEntity = "workers" | "employers" | "jobs";
+export type BulkActionName = "approve" | "suspend";
+
+export interface BulkResult {
+  bulkId: string;
+  entity: BulkEntity;
+  action: BulkActionName;
+  requested: number;
+  succeeded: number;
+  failed: number;
+  results: { id: string; ok: boolean; error?: string }[];
+}
+
 export interface PortalReport {
   id: string;
+  type: PortalReportType;
+  appeal?: PortalAppealInfo;
   reference: string;
   category: string;
   reporterType: "worker" | "employer";
-  /** Admin-only: the verified account that filed the report (empty on reports made before Part 3). */
-  reporterId: string;
   reporterName: string;
   reporterEmail: string;
-  reporterPhone: string;
   subjectType: "worker" | "employer" | "job" | "application";
   subjectId: string;
   subjectLabel: string;
@@ -386,12 +397,7 @@ export interface PortalAnalytics {
     employers: TrendPoint[];
     jobs: TrendPoint[];
     applications: TrendPoint[];
-    growth: {
-      date: string;
-      workers: number;
-      employers: number;
-      jobs: number;
-    }[];
+    growth: { date: string; workers: number; employers: number; jobs: number }[];
   };
   categories: { name: string; value: number }[];
   locations: { name: string; value: number }[];
@@ -411,11 +417,7 @@ export interface PortalAnalytics {
 
 export interface PortalJarvis {
   rangeDays: number;
-  privacy: {
-    aggregateOnly: boolean;
-    conversationContentExposed: boolean;
-    note: string;
-  };
+  privacy: { aggregateOnly: boolean; conversationContentExposed: boolean; note: string };
   summary: {
     totalInteractions: number;
     failedRequests: number;

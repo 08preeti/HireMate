@@ -97,7 +97,7 @@ const applicationSchema = new mongoose.Schema(
         _id: false,
         event: { type: String, enum: TIMELINE_EVENTS, required: true },
         at: { type: Date, default: Date.now },
-        by: { type: String, enum: ["worker", "employer"], required: true },
+        by: { type: String, enum: ["worker", "employer", "admin"], required: true },
         note: String,
       },
     ],
