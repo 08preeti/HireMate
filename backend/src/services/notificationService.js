@@ -800,3 +800,38 @@ export async function notifyReportUpdate(report, status) {
     "report_update",
   );
 }
+
+const SUBJECT_COPY = {
+  received: (ref, label, isJob) => ({
+    type: "report_received",
+    title: isJob ? "A report was filed about your job" : "A report was filed about you",
+    message: `Report ${ref}${label ? ` (${label})` : ""} is waiting for review by our team. The reporter's identity is not shared. You can follow it under My Reports → Reports about me.`,
+    dedupeKey: `report_subject:${ref}:received`,
+  }),
+  outcome: (ref, label) => ({
+    type: "report_outcome",
+    title: "A report about you was closed",
+    message: `Report ${ref}${label ? ` (${label})` : ""} was reviewed and closed by our team. See My Reports → Reports about me for details.`,
+    dedupeKey: `report_subject:${ref}:outcome`,
+  }),
+  warning: (ref, label, _isJob, text) => ({
+    type: "report_warning",
+    title: "Warning from the HireMate team",
+    message: `${text} (Report ${ref})`,
+    dedupeKey: `report_subject:${ref}:warning:${Date.now()}`,
+  }),
+};
+
+/**
+ * Tells the REPORTED party about a report. Never includes who reported them. Best effort.
+ * `account` = { type: "worker" | "employer", id } (for a job report this is the job's owner).
+ */
+export async function notifyReportSubject(report, kind, account, text = "") {
+  const build = SUBJECT_COPY[kind];
+  if (!build || !account?.id || !["worker", "employer"].includes(account.type)) return;
+  const copy = build(report.reference, report.subjectLabel, report.subjectType === "job", text);
+  await createMany(
+    [{ recipient: account.id, role: account.type, type: copy.type, title: copy.title, message: copy.message, dedupeKey: copy.dedupeKey }],
+    "report_subject",
+  );
+}

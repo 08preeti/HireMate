@@ -60,6 +60,7 @@ router.get("/work/:id", can(ADMIN_PERMISSIONS.WORK_VIEW), controller.workDetail)
 router.get("/reports", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), controller.reports);
 router.get("/reports/:id", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), controller.reportDetail);
 router.post("/reports/:id/status", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportStatus);
+router.post("/reports/:id/action", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportAction);
 router.post("/reports/:id/notes", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportNote);
 router.post("/reports/:id/appeal-decision", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.appealDecision);
 router.post("/reports/:id/assign", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportAssign);

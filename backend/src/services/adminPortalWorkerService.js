@@ -15,6 +15,7 @@ import {
 import { jobRef } from "./adminPortalShapers.js";
 import { applicationSummary, workerSummary } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
+import { reportsAgainstAccount } from "./adminAccountReports.js";
 
 const SORTS = {
   newest: { createdAt: -1, _id: -1 },
@@ -131,6 +132,7 @@ export async function getWorkerDetail(id) {
 
   return {
     ...detailed,
+    reports: await reportsAgainstAccount("worker", worker._id),
     applications: applications.map((application) =>
       applicationSummary(application, {
         worker,

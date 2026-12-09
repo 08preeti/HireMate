@@ -9,6 +9,7 @@ import Job from "../models/Job.js";
 import Worker from "../models/Worker.js";
 import Employer from "../models/Employer.js";
 import { ROLES } from "../constants/roles.js";
+import { notifyReportSubject } from "./notificationService.js";
 import { HttpError } from "../utils/httpError.js";
 import {
   MAX_REPORTS_PER_DAY,
@@ -68,12 +69,19 @@ async function loadTarget(reporter, targetType, targetId) {
       id: job._id,
       label: text(job.jobTitle) || "Job",
       category: "job_content",
+      // A job report affects the employer who owns the job.
+      owner: job.employer ? { type: ROLES.EMPLOYER, id: job.employer } : null,
     };
   }
   if (targetType === "worker") {
     const w = await Worker.findById(targetId).select("name").lean();
     if (!w) throw new HttpError(404, "Worker not found");
-    return { id: w._id, label: w.name || "Worker", category: "other" };
+    return {
+      id: w._id,
+      label: w.name || "Worker",
+      category: "other",
+      owner: { type: ROLES.WORKER, id: w._id },
+    };
   }
   const e = await Employer.findById(targetId)
     .select("companyName contactName")
@@ -85,6 +93,7 @@ async function loadTarget(reporter, targetType, targetId) {
     id: e._id,
     label: e.companyName || e.contactName || "Employer",
     category: "other",
+    owner: { type: ROLES.EMPLOYER, id: e._id },
   };
 }
 
@@ -101,8 +110,9 @@ const duplicateError = () =>
 
 /**
  * Creates a Report from a signed-in worker or employer.
- * The reply only confirms the reporter's own submission: it never includes
- * identity details, and the reported party is never told a report exists.
+ * The reply only confirms the reporter's own submission and never includes identity
+ * details. The reported party (the person, or a job's owner) IS told a report exists, but
+ * never who filed it.
  */
 export async function createReport({
   reporter,
@@ -162,6 +172,8 @@ export async function createReport({
         subjectType,
         subjectId: target.id,
         subjectLabel: target.label,
+        targetAccountType: target.owner?.type,
+        targetAccountId: target.owner?.id,
         description,
         priority,
         timeline: [
@@ -172,6 +184,12 @@ export async function createReport({
           },
         ],
       });
+      // Let the reported party know a report exists (never who filed it). Must not fail the filing.
+      try {
+        await notifyReportSubject(report, "received", target.owner);
+      } catch (err) {
+        console.error("[reports] could not notify the reported party:", err.message);
+      }
       return {
         success: true,
         message: "Report submitted. Our team will review it.",
@@ -267,4 +285,61 @@ export async function getMyReport(reporter, id) {
   // Same answer for "missing" and "someone else's": never confirm that another report exists.
   if (!report) throw new HttpError(404, "Report not found");
   return myReportDto(report, { withTimeline: true });
+}
+
+// ── The reported party's view ("Reports about me") ─────────────────────────────────────────
+// The reporter is NEVER included: no name, id, email, phone or role. The reported party sees
+// what was reported, the reason given, the status, and any warning / action / outcome the team
+// chose to show them. Internal notes, resolution text and admin names stay private.
+
+const ABOUT_ME_STATUS_LABEL = {
+  open: "Received",
+  under_review: "Under review",
+  resolved: "Resolved",
+  rejected: "Closed, no action",
+};
+
+const aboutMeDto = (r) => ({
+  id: String(r._id),
+  reference: r.reference,
+  status: r.status,
+  statusLabel: ABOUT_ME_STATUS_LABEL[r.status] || "Received",
+  isClosed: r.status === "resolved" || r.status === "rejected",
+  // What was reported: "job" means one of this employer's jobs; otherwise the account itself.
+  subjectType: r.subjectType,
+  subjectLabel: r.subjectLabel || "",
+  reason: r.description,
+  submittedAt: r.submittedAt || r.createdAt,
+  resolvedAt: r.resolvedAt || null,
+  notices: (r.subjectNotices || []).map((n) => ({ kind: n.kind, message: n.message, at: n.at })),
+});
+
+export async function listReportsAboutMe(account, { page = 1, limit = 20 } = {}) {
+  if (!mongoose.isValidObjectId(account?.id)) throw new HttpError(401, "Invalid account");
+  const safeLimit = Math.min(50, Math.max(1, Number(limit) || 20));
+  const safePage = Math.max(1, Number(page) || 1);
+  const filter = {
+    type: { $ne: "appeal" },
+    $or: [
+      { targetAccountType: account.role, targetAccountId: account.id },
+      // Reports saved before targetAccount existed: the subject itself is this account.
+      { targetAccountId: { $exists: false }, subjectType: account.role, subjectId: account.id },
+    ],
+  };
+  const [rows, total, openCount] = await Promise.all([
+    Report.find(filter)
+      .sort({ submittedAt: -1, _id: -1 })
+      .skip((safePage - 1) * safeLimit)
+      .limit(safeLimit)
+      .lean(),
+    Report.countDocuments(filter),
+    Report.countDocuments({ ...filter, status: { $in: ["open", "under_review"] } }),
+  ]);
+  return {
+    reports: rows.map(aboutMeDto),
+    total,
+    openCount,
+    page: safePage,
+    hasMore: safePage * safeLimit < total,
+  };
 }

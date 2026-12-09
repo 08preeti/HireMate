@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { FiSearch } from "react-icons/fi";
 import {
   Badge,
@@ -30,7 +31,14 @@ import { refreshAdminBadges } from "@/hooks/useAdminBadges";
 import { useAsyncData, useDebouncedValue } from "@/hooks/usePortalData";
 import { portalReportsApi } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
-import type { PortalReport, PortalReportPriority, PortalReportStatus, PortalReportType } from "@/types/adminPortal";
+import type {
+  PortalReport,
+  PortalReportAction,
+  PortalReportPriority,
+  PortalReportStatus,
+  PortalReportSubject,
+  PortalReportType,
+} from "@/types/adminPortal";
 
 const PAGE_SIZE = 20;
 
@@ -49,11 +57,25 @@ export default function AdminReports() {
     [page, debounced, status, priority, type],
   );
 
+  // Keep the open report in the URL so Back from a profile (or a shared link) reopens it.
+  const syncUrl = (id: string | null) => {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("open", id);
+    else url.searchParams.delete("open");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  };
+
+  const closeDetail = () => {
+    setDetail(null);
+    syncUrl(null);
+  };
+
   const openReport = async (id: string) => {
     setDetailLoading(true);
     try {
       const response = await portalReportsApi.get(id);
       setDetail(response.data);
+      syncUrl(id);
     } catch (caught) {
       toast(caught instanceof Error ? caught.message : "Could not load report", "error");
     } finally {
@@ -100,6 +122,13 @@ export default function AdminReports() {
     { key: "notes", header: "Notes", align: "right", render: (row) => <span className="text-xs text-slate-600">{row.noteCount}</span> },
     { key: "submitted", header: "Submitted", render: (row) => <span className="text-xs text-slate-500">{formatDate(row.submittedAt)}</span> },
   ];
+
+  // Deep link: /admin/reports?open=<report id> opens that report straight away.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("open");
+    if (wanted) void openReport(wanted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div>
@@ -185,7 +214,7 @@ export default function AdminReports() {
         )}
       </Card>
 
-      <Modal open={Boolean(detail) || detailLoading} onClose={() => setDetail(null)} title="Report detail" size="xl">
+      <Modal open={Boolean(detail) || detailLoading} onClose={closeDetail} title="Report detail" size="xl">
         {detailLoading ? (
           <LoadingBlock rows={6} />
         ) : detail ? (
@@ -328,16 +357,44 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
 
       <DetailGrid>
         <DetailItem label="Reporter">
-          {report.reporterName || "Unknown"} ({titleCase(report.reporterType)})
+          {report.reporterId ? (
+            <Link
+              href={`/admin/${report.reporterType === "employer" ? "employers" : "workers"}/${report.reporterId}`}
+              className="font-medium text-brand-600 hover:underline"
+            >
+              {report.reporterName || "Unknown"}
+            </Link>
+          ) : (
+            report.reporterName || "Unknown"
+          )}{" "}
+          ({titleCase(report.reporterType)})
           {report.reporterEmail ? <span className="block text-xs text-slate-500">{report.reporterEmail}</span> : null}
+          {report.reporterPhone ? <span className="block text-xs text-slate-500">{report.reporterPhone}</span> : null}
         </DetailItem>
         <DetailItem label="Subject">
-          {report.subjectLabel || titleCase(report.subjectType)}
+          {report.subjectId && report.subjectType !== "application" ? (
+            <Link
+              href={`/admin/${report.subjectType === "job" ? "jobs" : report.subjectType === "employer" ? "employers" : "workers"}/${report.subjectId}`}
+              className="font-medium text-brand-600 hover:underline"
+            >
+              {report.subjectLabel || titleCase(report.subjectType)}
+            </Link>
+          ) : report.subjectId ? (
+            <Link href={`/admin/applications/${report.subjectId}`} className="font-medium text-brand-600 hover:underline">
+              {report.subjectLabel || "Application"}
+            </Link>
+          ) : (
+            report.subjectLabel || titleCase(report.subjectType)
+          )}
           <span className="block font-mono text-xs text-slate-400">{report.subjectId || "—"}</span>
         </DetailItem>
         <DetailItem label="Assigned to">{report.assignedToName || "Unassigned"}</DetailItem>
         <DetailItem label="Resolution">{report.resolution || "Not resolved"}</DetailItem>
       </DetailGrid>
+
+      {!isAppeal && report.subject && (
+        <ReportedParty report={report} subject={report.subject} closed={closed} onRefresh={onRefresh} />
+      )}
 
       <div>
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Internal notes</div>
@@ -455,6 +512,192 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
       )}
 
       {closed && !report.notes.length && <ErrorState message="This report is closed." />}
+    </div>
+  );
+}
+
+const ACTION_COPY: Record<PortalReportAction, { title: string; button: string; confirm: string }> = {
+  warn: { title: "Send a warning", button: "Send warning", confirm: "Send this warning to the reported user?" },
+  suspend_account: { title: "Suspend the account", button: "Suspend account", confirm: "Suspend this account now? They are signed out and can appeal." },
+  suspend_job: { title: "Suspend the job", button: "Suspend job", confirm: "Take this job off the platform now?" },
+};
+
+function ReportedParty({
+  report,
+  subject,
+  closed,
+  onRefresh,
+}: {
+  report: PortalReport;
+  subject: PortalReportSubject;
+  closed: boolean;
+  onRefresh: () => Promise<void>;
+}) {
+  const { admin } = useAdminAuth();
+  const [open, setOpen] = useState<PortalReportAction | null>(null);
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const { account, job } = subject;
+  const isJob = report.subjectType === "job";
+  const canSuspendUsers = Boolean(admin?.permissions.includes("users.manage"));
+  const canSuspendJobs = Boolean(admin?.permissions.includes("jobs.manage"));
+  const accountSuspended = account?.status === "suspended";
+  const jobSuspended = job?.moderationStatus === "suspended";
+
+  const submit = async () => {
+    if (!open) return;
+    if (text.trim().length < 5) {
+      toast(open === "warn" ? "Write the warning the user will read (at least 5 characters)." : "Add a clear reason (at least 5 characters).", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      await portalReportsApi.act(report.id, {
+        action: open,
+        ...(open === "warn" ? { message: text.trim() } : { reason: text.trim(), confirmation: true }),
+      });
+      toast(open === "warn" ? "Warning sent." : "Action completed.");
+      setOpen(null);
+      setText("");
+      await onRefresh();
+    } catch (caught) {
+      toast(caught instanceof Error ? caught.message : "Could not complete the action", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4 rounded-lg border border-rose-200 bg-rose-50/40 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs font-semibold uppercase tracking-wide text-rose-800">
+          Reported {isJob ? "job and its owner" : titleCase(report.subjectType)}
+        </div>
+        {subject.totalOtherReports > 0 && (
+          <Badge tone="warning">
+            {subject.totalOtherReports} other report{subject.totalOtherReports === 1 ? "" : "s"} against this {isJob ? "employer" : "account"}
+          </Badge>
+        )}
+      </div>
+
+      {account ? (
+        <DetailGrid>
+          <DetailItem label={isJob ? "Job owner" : "Name"}>
+            {account.name || "—"} <span className="text-xs text-slate-500">({titleCase(account.type)})</span>
+            {account.contactName ? <span className="block text-xs text-slate-500">Contact: {account.contactName}</span> : null}
+          </DetailItem>
+          <DetailItem label="Account status">
+            <Badge tone={statusTone(account.status)}>{titleCase(account.status)}</Badge>
+            {accountSuspended && account.suspensionReason ? (
+              <span className="mt-1 block text-xs text-slate-500">{account.suspensionReason}</span>
+            ) : null}
+          </DetailItem>
+          <DetailItem label="Phone">{account.phone || "—"}</DetailItem>
+          <DetailItem label="Email">{account.email || "—"}</DetailItem>
+          <DetailItem label="Location">{account.location || "—"}</DetailItem>
+          <DetailItem label="Member since">{formatDate(account.joinedAt)}</DetailItem>
+        </DetailGrid>
+      ) : (
+        <p className="text-sm text-slate-600">The reported account no longer exists.</p>
+      )}
+
+      {job && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-slate-200 bg-white p-3 text-sm">
+          <span className="font-medium text-slate-800">Job: {job.title || report.subjectLabel}</span>
+          <Badge tone={statusTone(job.moderationStatus)}>{titleCase(job.moderationStatus)}</Badge>
+          <Badge tone="neutral">{titleCase(job.lifecycleStatus)}</Badge>
+          <Link href={job.profilePath} className="ml-auto text-xs font-semibold text-brand-600 hover:underline">
+            Open job →
+          </Link>
+        </div>
+      )}
+
+      {account && (
+        <Link href={account.profilePath} className="inline-block text-xs font-semibold text-brand-600 hover:underline">
+          Open full {account.type} profile →
+        </Link>
+      )}
+
+      {subject.history.length > 0 && (
+        <div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Earlier reports against them</div>
+          <ul className="space-y-1">
+            {subject.history.map((h) => (
+              <li key={h.reference} className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                <Link href={`/admin/reports?open=${h.id}`} className="font-mono font-semibold text-brand-600 hover:underline">
+                  {h.reference}
+                </Link>
+                <Badge tone={statusTone(h.status)}>{titleCase(h.status)}</Badge>
+                <span>{h.subjectLabel || titleCase(h.subjectType)}</span>
+                <span className="text-slate-400">{formatDate(h.submittedAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {report.timeline.some((t) => t.action.startsWith("action:")) && (
+        <p className="text-xs text-slate-500">
+          Actions already taken on this report:{" "}
+          {report.timeline
+            .filter((t) => t.action.startsWith("action:"))
+            .map((t) => titleCase(t.action.replace("action:", "").replace(/_/g, " ")))
+            .join(", ")}
+          .
+        </p>
+      )}
+
+      {!closed && (
+        <div className="space-y-3 border-t border-rose-100 pt-3">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Actions on the reported party</div>
+          {open ? (
+            <div className="space-y-3 rounded-md border border-slate-200 bg-white p-3">
+              <div className="text-sm font-semibold text-slate-800">{ACTION_COPY[open].title}</div>
+              <Field
+                label={open === "warn" ? "Message to the user" : "Reason"}
+                hint={
+                  open === "warn"
+                    ? "The reported user sees this text in their notifications and My Reports. The reporter is never named."
+                    : "Saved in the audit log. The user sees only that action was taken."
+                }
+              >
+                <Textarea value={text} onChange={(event) => setText(event.target.value)} placeholder={open === "warn" ? "Explain what must change…" : "Why is this action needed?"} />
+              </Field>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <span className="mr-auto text-xs text-slate-600">{ACTION_COPY[open].confirm}</span>
+                <Button variant="secondary" size="sm" disabled={saving} onClick={() => { setOpen(null); setText(""); }}>
+                  Cancel
+                </Button>
+                <Button size="sm" variant={open === "warn" ? "primary" : "danger"} loading={saving} onClick={() => void submit()}>
+                  {ACTION_COPY[open].button}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" disabled={!account} onClick={() => setOpen("warn")}>
+                Send warning
+              </Button>
+              {isJob && (
+                <Button size="sm" variant="danger" disabled={!canSuspendJobs || jobSuspended || !job} onClick={() => setOpen("suspend_job")}>
+                  {jobSuspended ? "Job suspended" : "Suspend job"}
+                </Button>
+              )}
+              <Button size="sm" variant="danger" disabled={!canSuspendUsers || accountSuspended || !account} onClick={() => setOpen("suspend_account")}>
+                {accountSuspended ? "Account suspended" : isJob ? "Suspend employer account" : "Suspend account"}
+              </Button>
+            </div>
+          )}
+          {(!canSuspendUsers || (isJob && !canSuspendJobs)) && (
+            <p className="text-xs text-slate-500">
+              Some actions are disabled because they need the “Suspend &amp; reactivate users” or “Manage jobs” permission.
+            </p>
+          )}
+          <p className="text-xs text-slate-500">
+            Actions do not close the report. When you are done, use “Update status” below to resolve or reject it; the reported user is told it was closed.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

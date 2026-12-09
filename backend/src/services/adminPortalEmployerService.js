@@ -16,6 +16,7 @@ import {
   jobSummary,
 } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
+import { reportsAgainstAccount } from "./adminAccountReports.js";
 
 const SORTS = {
   newest: { createdAt: -1, _id: -1 },
@@ -143,6 +144,7 @@ export async function getEmployerDetail(id) {
     ),
     completedWork,
     jobStats: Object.fromEntries(jobStats.map((row) => [row._id || "approved", row.count])),
+    reports: await reportsAgainstAccount("employer", employer._id),
   };
 }
 

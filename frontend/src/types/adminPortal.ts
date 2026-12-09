@@ -39,13 +39,34 @@ export interface ApiEnvelope<T> {
 
 export type PortalWorkerStatus = "active" | "suspended";
 export type PortalEmployerStatus = "active" | "suspended";
-export type PortalModerationStatus = "pending" | "approved" | "rejected" | "suspended";
+export type PortalModerationStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "suspended";
 export type PortalJobLifecycle = "open" | "closed" | "filled";
-export type PortalApplicationStatus = "pending" | "shortlisted" | "hired" | "rejected" | "withdrawn";
-export type PortalWorkStatus = "not_started" | "active" | "completed" | "cancelled";
-export type PortalReportStatus = "open" | "under_review" | "resolved" | "rejected";
+export type PortalApplicationStatus =
+  | "pending"
+  | "shortlisted"
+  | "hired"
+  | "rejected"
+  | "withdrawn";
+export type PortalWorkStatus =
+  | "not_started"
+  | "active"
+  | "completed"
+  | "cancelled";
+export type PortalReportStatus =
+  | "open"
+  | "under_review"
+  | "resolved"
+  | "rejected";
 export type PortalReportPriority = "low" | "medium" | "high" | "critical";
-export type PortalAnnouncementStatus = "draft" | "scheduled" | "published" | "archived";
+export type PortalAnnouncementStatus =
+  | "draft"
+  | "scheduled"
+  | "published"
+  | "archived";
 export type PortalAudience = "workers" | "employers" | "all";
 
 export interface PortalApplicationSummary {
@@ -133,7 +154,24 @@ export interface PortalJobSummary {
   employer: PortalEmployerSummary | null;
 }
 
+/** Reports filed against an account (for a job report: against the job's owner). */
+export interface PortalAccountReports {
+  total: number;
+  open: number;
+  items: {
+    id: string;
+    reference: string;
+    status: PortalReportStatus;
+    category: string;
+    subjectType: "worker" | "employer" | "job" | "application";
+    subjectLabel: string;
+    priority: PortalReportPriority;
+    submittedAt: string;
+  }[];
+}
+
 export interface PortalWorkerDetail extends PortalWorkerSummary {
+  reports?: PortalAccountReports;
   applications?: PortalApplicationSummary[];
   workHistory?: PortalWorkRecord[];
   stats?: {
@@ -147,6 +185,7 @@ export interface PortalWorkerDetail extends PortalWorkerSummary {
 }
 
 export interface PortalEmployerDetail extends PortalEmployerSummary {
+  reports?: PortalAccountReports;
   jobs?: PortalJobSummary[];
   applications?: PortalApplicationSummary[];
   completedWork?: number;
@@ -219,6 +258,47 @@ export interface BulkResult {
   results: { id: string; ok: boolean; error?: string }[];
 }
 
+export interface PortalReportSubject {
+  kind: "worker" | "employer" | "job" | "application";
+  account: {
+    type: "worker" | "employer";
+    id: string;
+    name: string;
+    contactName?: string;
+    phone: string;
+    email: string;
+    location: string;
+    status: string;
+    suspensionReason: string;
+    suspendedAt: string | null;
+    rating: number;
+    completedJobs?: number;
+    verified?: boolean;
+    joinedAt: string;
+    profilePath: string;
+  } | null;
+  job: {
+    id: string;
+    title: string;
+    moderationStatus: string;
+    lifecycleStatus: string;
+    postedAt: string;
+    profilePath: string;
+  } | null;
+  history: {
+    id: string;
+    reference: string;
+    status: string;
+    category: string;
+    subjectType: string;
+    subjectLabel: string;
+    submittedAt: string;
+  }[];
+  totalOtherReports: number;
+}
+
+export type PortalReportAction = "warn" | "suspend_account" | "suspend_job";
+
 export interface PortalReport {
   id: string;
   type: PortalReportType;
@@ -226,8 +306,12 @@ export interface PortalReport {
   reference: string;
   category: string;
   reporterType: "worker" | "employer";
+  reporterId?: string;
   reporterName: string;
   reporterEmail: string;
+  reporterPhone?: string;
+  /** The reported party: profile, history of other reports against them. Absent on appeals. */
+  subject?: PortalReportSubject;
   subjectType: "worker" | "employer" | "job" | "application";
   subjectId: string;
   subjectLabel: string;
@@ -397,7 +481,12 @@ export interface PortalAnalytics {
     employers: TrendPoint[];
     jobs: TrendPoint[];
     applications: TrendPoint[];
-    growth: { date: string; workers: number; employers: number; jobs: number }[];
+    growth: {
+      date: string;
+      workers: number;
+      employers: number;
+      jobs: number;
+    }[];
   };
   categories: { name: string; value: number }[];
   locations: { name: string; value: number }[];
@@ -417,7 +506,11 @@ export interface PortalAnalytics {
 
 export interface PortalJarvis {
   rangeDays: number;
-  privacy: { aggregateOnly: boolean; conversationContentExposed: boolean; note: string };
+  privacy: {
+    aggregateOnly: boolean;
+    conversationContentExposed: boolean;
+    note: string;
+  };
   summary: {
     totalInteractions: number;
     failedRequests: number;

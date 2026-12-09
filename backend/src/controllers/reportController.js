@@ -1,4 +1,4 @@
-import { createReport, getMyReport, listMyReports } from "../services/reportService.js";
+import { createReport, getMyReport, listMyReports, listReportsAboutMe } from "../services/reportService.js";
 import { sendError } from "../utils/httpError.js";
 
 export async function create(req, res) {
@@ -39,5 +39,19 @@ export async function mineDetail(req, res) {
     });
   } catch (err) {
     sendError(res, err, "Could not load the report");
+  }
+}
+
+export async function aboutMe(req, res) {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json(
+      await listReportsAboutMe(
+        { id: req.auth.id, role: req.auth.role },
+        { page: req.query.page, limit: req.query.limit },
+      ),
+    );
+  } catch (err) {
+    sendError(res, err, "Could not load reports about you");
   }
 }

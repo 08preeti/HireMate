@@ -21,6 +21,7 @@ import type {
   PortalJobDetail,
   PortalJobSummary,
   PortalReport,
+  PortalReportAction,
   PortalSettings,
   PortalWorkRecord,
   PortalWorkerDetail,
@@ -148,6 +149,9 @@ export const portalReportsApi = {
     }),
   assign: (id: string, input: { assignToSelf?: boolean; adminId?: string } = {}) =>
     adminPortalRequest<ApiEnvelope<{ assignedToName: string }>>("POST", `/reports/${enc(id)}/assign`, input),
+  /** Act on the reported party: warn, suspend their account, or suspend the reported job. */
+  act: (id: string, input: { action: PortalReportAction; message?: string; reason?: string; confirmation?: boolean }) =>
+    adminPortalRequest<ApiEnvelope<{ action: string; status: string }>>("POST", `/reports/${enc(id)}/action`, input),
 };
 
 export const portalAnnouncementsApi = {

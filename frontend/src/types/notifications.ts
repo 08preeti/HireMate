@@ -23,7 +23,10 @@ export type NotificationType =
   | "appeal_denied"
   | "report_under_review"
   | "report_resolved"
-  | "report_dismissed";
+  | "report_dismissed"
+  | "report_received"
+  | "report_warning"
+  | "report_outcome";
 
 export interface AppNotification {
   _id: string;
