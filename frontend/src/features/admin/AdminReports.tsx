@@ -47,14 +47,15 @@ export default function AdminReports() {
   const [status, setStatus] = useState<PortalReportStatus | "">("");
   const [priority, setPriority] = useState<PortalReportPriority | "">("");
   const [type, setType] = useState<PortalReportType | "">("");
+  const [overdue, setOverdue] = useState(false);
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState<PortalReport | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const debounced = useDebouncedValue(search);
 
   const { data, loading, error, reload } = useAsyncData(
-    () => portalReportsApi.list({ page, limit: PAGE_SIZE, search: debounced, status, priority, type }),
-    [page, debounced, status, priority, type],
+    () => portalReportsApi.list({ page, limit: PAGE_SIZE, search: debounced, status, priority, type, overdue: overdue ? "true" : "" }),
+    [page, debounced, status, priority, type, overdue],
   );
 
   // Keep the open report in the URL so Back from a profile (or a shared link) reopens it.
@@ -116,7 +117,16 @@ export default function AdminReports() {
         </div>
       ),
     },
-    { key: "priority", header: "Priority", render: (row) => <Badge tone={statusTone(row.priority)}>{titleCase(row.priority)}</Badge> },
+    {
+      key: "priority",
+      header: "Priority",
+      render: (row) => (
+        <div className="flex flex-wrap items-center gap-1">
+          <Badge tone={statusTone(row.priority)}>{titleCase(row.priority)}</Badge>
+          {row.isOverdue && <Badge tone="danger">Overdue</Badge>}
+        </div>
+      ),
+    },
     { key: "status", header: "Status", render: (row) => <Badge tone={statusTone(row.status)}>{titleCase(row.status)}</Badge> },
     { key: "assigned", header: "Assigned", render: (row) => <span className="text-xs text-slate-600">{row.assignedToName || "Unassigned"}</span> },
     { key: "notes", header: "Notes", align: "right", render: (row) => <span className="text-xs text-slate-600">{row.noteCount}</span> },
@@ -194,6 +204,18 @@ export default function AdminReports() {
               <option value="medium">Medium</option>
               <option value="high">High</option>
               <option value="critical">Critical</option>
+            </Select>
+          </Field>
+          <Field label="Deadline">
+            <Select
+              value={overdue ? "overdue" : ""}
+              onChange={(event) => {
+                setOverdue(event.target.value === "overdue");
+                setPage(1);
+              }}
+            >
+              <option value="">Any</option>
+              <option value="overdue">Overdue only</option>
             </Select>
           </Field>
         </div>
@@ -323,10 +345,13 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
             {isAppeal && <Badge tone="warning">Appeal</Badge>}
             <Badge tone={statusTone(report.status)}>{titleCase(report.status)}</Badge>
             <Badge tone={statusTone(report.priority)}>{titleCase(report.priority)}</Badge>
+            {report.isOverdue && <Badge tone="danger">Overdue</Badge>}
           </div>
           <p className="mt-1 text-sm text-slate-500">
-            {report.category} · reported {formatDateTime(report.submittedAt)}
+            {titleCase(report.category)} · reported {formatDateTime(report.submittedAt)}
             {report.resolvedAt ? ` · closed ${formatDateTime(report.resolvedAt)}` : ""}
+            {!report.resolvedAt && report.dueAt ? ` · review by ${formatDateTime(report.dueAt)}` : ""}
+            {report.stage === "appeal_window" && report.appealDeadline ? ` · appeals open until ${formatDateTime(report.appealDeadline)}` : ""}
           </p>
         </div>
         {!closed && (

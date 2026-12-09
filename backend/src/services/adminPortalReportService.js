@@ -6,6 +6,14 @@ import Job from "../models/Job.js";
 import { ADMIN_PERMISSIONS, hasAdminPermission } from "../constants/adminRoles.js";
 import { HttpError } from "../utils/httpError.js";
 import {
+  REVIEW_DEADLINE_HOURS,
+  appealDeadlineFor,
+  isDisclosedToSubject,
+  isOverdue,
+  lifecycleStage,
+  reportDueAt,
+} from "../utils/reportRules.js";
+import {
   cleanText,
   escapeRegex,
   paginated,
@@ -20,7 +28,7 @@ import { notifyAppealDecision, notifyReportSubject, notifyReportUpdate } from ".
 const REPORT_STATUSES = ["open", "under_review", "resolved", "rejected"];
 const PENDING_STATUSES = ["open", "under_review"];
 
-const reportDto = (report) => ({
+export const reportDto = (report) => ({
   id: String(report._id),
   // Reports created before appeals existed have no `type`; they are ordinary reports.
   type: report.type === "appeal" ? "appeal" : "report",
@@ -51,6 +59,11 @@ const reportDto = (report) => ({
   attachments: report.attachments || [],
   status: report.status,
   priority: report.priority,
+  dueAt: reportDueAt(report),
+  isOverdue: isOverdue(report),
+  stage: lifecycleStage(report),
+  closedAt: report.closedAt || null,
+  appealDeadline: report.appealDeadline || null,
   assignedTo: report.assignedTo
     ? { name: report.assignedTo.name || report.assignedToName || "", email: report.assignedTo.email || "" }
     : undefined,
@@ -75,8 +88,30 @@ export async function listReports(rawQuery = {}) {
     filter.priority = rawQuery.priority;
   const category = cleanText(rawQuery.category, 80);
   if (category) filter.category = category;
-  if (rawQuery.type === "appeal") filter.type = "appeal";
-  else if (rawQuery.type === "report") filter.type = { $ne: "appeal" };
+  const and = [];
+  const overdueOnly = rawQuery.overdue === "true" || rawQuery.overdue === true;
+  if (overdueOnly) {
+    // Still waiting past the deadline. Reports from before deadlines existed have no dueAt, so
+    // they are judged from their submitted time and priority.
+    const now = Date.now();
+    filter.status = { $in: ["open", "under_review"] };
+    filter.type = { $ne: "appeal" };
+    and.push({
+      $or: [
+        { dueAt: { $lt: new Date(now) } },
+        ...Object.entries(REVIEW_DEADLINE_HOURS).map(([p, hours]) => ({
+          dueAt: { $exists: false },
+          priority: p,
+          submittedAt: { $lt: new Date(now - hours * 3600 * 1000) },
+        })),
+      ],
+    });
+  }
+  // Overdue never includes appeals (they have their own flow), so the type filter is skipped.
+  if (!overdueOnly) {
+    if (rawQuery.type === "appeal") filter.type = "appeal";
+    else if (rawQuery.type === "report") filter.type = { $ne: "appeal" };
+  }
   const search = cleanText(rawQuery.search);
   if (search) {
     const rx = new RegExp(escapeRegex(search), "i");
@@ -88,6 +123,7 @@ export async function listReports(rawQuery = {}) {
       { description: rx },
     ];
   }
+  if (and.length) filter.$and = and;
 
   const [rows, total] = await Promise.all([
     Report.find(filter).sort({ submittedAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
@@ -243,8 +279,16 @@ export async function updateReportStatus(req) {
     report.resolvedAt = new Date();
     report.resolution = resolution;
   }
-  if (resolution) report.resolution = resolution;
+  // A report decided as resolved or rejected opens its appeal window (appeals themselves have none).
   if (report.type !== "appeal" && (status === "resolved" || status === "rejected")) {
+    report.closedAt = new Date();
+    report.appealDeadline = appealDeadlineFor(report.closedAt);
+  }
+  if (resolution) report.resolution = resolution;
+  // Safety / harassment reports the reported person was never told about stay undisclosed on
+  // close: no outcome notice and no notification (read BEFORE the notice below is added).
+  const tellSubject = isDisclosedToSubject(report);
+  if (report.type !== "appeal" && tellSubject && (status === "resolved" || status === "rejected")) {
     report.subjectNotices.push({
       kind: "outcome",
       message:
@@ -274,7 +318,7 @@ export async function updateReportStatus(req) {
   if (report.type !== "appeal") {
     try {
       await notifyReportUpdate(report, status);
-      if (status === "resolved" || status === "rejected")
+      if (tellSubject && (status === "resolved" || status === "rejected"))
         await notifyReportSubject(report, "outcome", await resolveTargetAccount(report));
     } catch (err) {
       console.error("[reports] could not notify reporter:", err.message);

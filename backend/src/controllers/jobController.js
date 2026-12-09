@@ -64,7 +64,7 @@ export async function jobPhoto(req, res) {
 
 export async function report(req, res) {
   try {
-    res.json(await reportJob(req.params.id, req.auth.id, req.body?.reason));
+    res.json(await reportJob(req.params.id, req.auth.id, req.body?.reason, req.body?.category));
   } catch (err) {
     sendError(res, err, "Could not submit report");
   }

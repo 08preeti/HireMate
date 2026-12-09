@@ -5,7 +5,7 @@ import mongoose from "mongoose";
 import { startLocationCleanup } from "./src/services/locationService.js";
 import { attachTrackingSocket } from "./src/services/trackingSocket.js";
 import { startScheduler } from "./src/services/scheduler.js";
-import { backfillReportTargets } from "./src/services/reportBackfill.js";
+import { backfillReportDueDates, backfillReportTargets } from "./src/services/reportBackfill.js";
 
 connectDB()
   .then(async () => {
@@ -18,6 +18,13 @@ connectDB()
         );
     } catch (err) {
       console.error("[reports] backfill skipped:", err.message);
+    }
+    // Give older open reports their review deadline. Never blocks startup.
+    try {
+      const dated = await backfillReportDueDates();
+      if (dated) console.log(`⏱️  Set a review deadline on ${dated} older open report(s)`);
+    } catch (err) {
+      console.error("[reports] deadline backfill skipped:", err.message);
     }
     startLocationCleanup();
     // Scheduled announcements + JARVIS telemetry retention. Returns null in tests / when disabled.
