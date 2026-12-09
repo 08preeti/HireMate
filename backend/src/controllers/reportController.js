@@ -1,4 +1,15 @@
-import { createReport, getMyReport, listMyReports, listReportsAboutMe } from "../services/reportService.js";
+import {
+  addMyReportDetails,
+  createReport,
+  getMyReport,
+  getMyReportEvidence,
+  listMyReports,
+  listReportsAboutMe,
+  markReportedJobFixed,
+  replyToReportAboutMe,
+  requestReportReReview,
+  withdrawMyReport,
+} from "../services/reportService.js";
 import { sendError } from "../utils/httpError.js";
 
 export async function create(req, res) {
@@ -10,6 +21,7 @@ export async function create(req, res) {
       targetId: body.targetId,
       reason: body.reason,
       category: body.category,
+      attachments: body.attachments,
     });
     res.status(201).json(result);
   } catch (err) {
@@ -53,5 +65,91 @@ export async function aboutMe(req, res) {
     );
   } catch (err) {
     sendError(res, err, "Could not load reports about you");
+  }
+}
+
+export async function addDetails(req, res) {
+  try {
+    res.json(
+      await addMyReportDetails(
+        { id: req.auth.id, role: req.auth.role },
+        req.params.id,
+        req.body,
+      ),
+    );
+  } catch (err) {
+    sendError(res, err, "Could not add details");
+  }
+}
+
+export async function withdraw(req, res) {
+  try {
+    res.json(
+      await withdrawMyReport(
+        { id: req.auth.id, role: req.auth.role },
+        req.params.id,
+        req.body,
+      ),
+    );
+  } catch (err) {
+    sendError(res, err, "Could not withdraw report");
+  }
+}
+
+export async function reReview(req, res) {
+  try {
+    res.json(
+      await requestReportReReview(
+        { id: req.auth.id, role: req.auth.role },
+        req.params.id,
+        req.body,
+      ),
+    );
+  } catch (err) {
+    sendError(res, err, "Could not request re-review");
+  }
+}
+
+export async function replyAboutMe(req, res) {
+  try {
+    res.json(
+      await replyToReportAboutMe(
+        { id: req.auth.id, role: req.auth.role },
+        req.params.id,
+        req.body,
+      ),
+    );
+  } catch (err) {
+    sendError(res, err, "Could not save your reply");
+  }
+}
+
+export async function mineEvidence(req, res) {
+  try {
+    const file = await getMyReportEvidence(
+      { id: req.auth.id, role: req.auth.role },
+      req.params.id,
+      req.params.evidenceId,
+    );
+    res.set("Cache-Control", "private, no-store");
+    res.set("X-Content-Type-Options", "nosniff");
+    res.set("Content-Disposition", `inline; filename="${file.name}"`);
+    res.type(file.contentType).send(file.data);
+  } catch (err) {
+    sendError(res, err, "Could not load evidence");
+  }
+}
+
+export async function markFixed(req, res) {
+  try {
+    res.json(
+      await markReportedJobFixed(
+        { id: req.auth.id, role: req.auth.role },
+        req.params.id,
+        req.body,
+      ),
+    );
+  } catch (err) {
+    sendError(res, err, "Could not mark job as fixed");
   }
 }

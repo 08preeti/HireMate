@@ -6,9 +6,11 @@ import AuditLog from "../models/AuditLog.js";
 import { env } from "../config/env.js";
 import {
   ADMIN_ACCOUNT_TYPES,
+  ADMIN_ROLE_PRESETS,
   ADMIN_STATUS,
   ALL_ADMIN_PERMISSIONS,
   effectivePermissions,
+  resolvePresetPermissions,
 } from "../constants/adminRoles.js";
 import { HttpError } from "../utils/httpError.js";
 import { cleanText, escapeRegex, paginated, parsePagination } from "../utils/adminPortalUtils.js";
@@ -103,7 +105,14 @@ export async function createStaffAdmin(req) {
   validateAdminProfile({ name, email });
   const policy = await getSecurityPolicy();
   validateAdminPassword(password, { email, minLength: policy.passwordMinLength });
-  const permissions = normalizePermissionList(req.body?.permissions ?? []);
+  let permissions;
+  if (req.body?.preset !== undefined && req.body?.preset !== "") {
+    const presetPermissions = resolvePresetPermissions(req.body.preset);
+    if (!presetPermissions) throw new HttpError(400, "Choose a valid role preset.");
+    permissions = presetPermissions;
+  } else {
+    permissions = normalizePermissionList(req.body?.permissions ?? []);
+  }
 
   const normalizedEmail = normalizeEmail(email);
   if (await Admin.exists({ email: normalizedEmail }))
@@ -150,7 +159,13 @@ export async function updateStaffAdmin(req) {
     if (duplicate) throw new HttpError(409, "An administrator with that email already exists.");
     admin.email = normalizedEmail;
   }
-  if (permissions !== undefined) admin.permissions = normalizePermissionList(permissions);
+  if (req.body?.preset !== undefined && req.body?.preset !== "") {
+    const presetPermissions = resolvePresetPermissions(req.body.preset);
+    if (!presetPermissions) throw new HttpError(400, "Choose a valid role preset.");
+    admin.permissions = presetPermissions;
+  } else if (permissions !== undefined) {
+    admin.permissions = normalizePermissionList(permissions);
+  }
 
   await admin.save();
 
@@ -270,4 +285,12 @@ export async function getStaffAdminActivity(req) {
 
 export async function listPermissionCatalogue() {
   return ALL_ADMIN_PERMISSIONS;
+}
+
+export function listRolePresets() {
+  return Object.entries(ADMIN_ROLE_PRESETS).map(([key, permissions]) => ({
+    key,
+    label: key === "moderator" ? "Moderator" : "Admin",
+    permissions: [...permissions],
+  }));
 }

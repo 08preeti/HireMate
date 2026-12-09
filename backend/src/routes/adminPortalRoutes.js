@@ -61,11 +61,17 @@ router.get("/work/:id", can(ADMIN_PERMISSIONS.WORK_VIEW), controller.workDetail)
 // ── Reports ──────────────────────────────────────────────────────────────────
 router.get("/reports", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), controller.reports);
 router.get("/reports/:id", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), controller.reportDetail);
+router.get("/reports/:id/evidence/:evidenceId", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), controller.reportEvidence);
 router.post("/reports/:id/status", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportStatus);
 router.post("/reports/:id/action", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportAction);
 router.post("/reports/:id/notes", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportNote);
 router.post("/reports/:id/appeal-decision", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.appealDecision);
 router.post("/reports/:id/assign", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportAssign);
+router.post("/reports/:id/escalate", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportEscalate);
+router.post("/reports/:id/disclose", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportDisclose);
+router.post("/reports/:id/ask-side", can(ADMIN_PERMISSIONS.REPORTS_MANAGE), csrf, controller.reportAskSide);
+router.post("/reports/:id/reopen", requireSuperAdmin, csrf, controller.reportReopen);
+router.post("/reports/:id/category", requireSuperAdmin, csrf, controller.reportCategory);
 
 // ── Announcements ────────────────────────────────────────────────────────────
 router.get("/announcements", can(ADMIN_PERMISSIONS.ANNOUNCEMENTS_MANAGE), controller.announcements);
@@ -103,5 +109,7 @@ router.get("/admins/:id/activity", requireSuperAdmin, controller.adminActivity);
 router.get("/account", controller.account);
 router.patch("/account", csrf, controller.accountUpdate);
 router.post("/account/password", csrf, controller.accountPassword);
+router.get("/notifications", controller.adminNotifications);
+router.post("/notifications/:id/read", csrf, controller.adminNotificationRead);
 
 export default router;

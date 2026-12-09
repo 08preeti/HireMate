@@ -6,6 +6,16 @@ import {
 } from "../utils/adminPortalGuards.js";
 import { auditFromRequest } from "./adminAuditService.js";
 import { diffForAudit, snapshot } from "../utils/auditSanitizer.js";
+import {
+  APPEAL_WINDOW_DAYS,
+  MAX_APPEAL_WINDOW_DAYS,
+  MAX_DEADLINE_HOURS,
+  MIN_APPEAL_WINDOW_DAYS,
+  MIN_DEADLINE_HOURS,
+  REVIEW_DEADLINE_HOURS,
+  SERIAL_REPORTER_DISMISSED_PCT,
+  SERIAL_REPORTER_MIN_REPORTS,
+} from "../utils/reportRules.js";
 
 const CATEGORY_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -16,10 +26,23 @@ async function getSettingsDocument() {
   return settings;
 }
 
-const settingsDto = (settings) => ({
-  ...settings.toObject(),
-  id: String(settings._id),
-});
+const settingsDto = (settings) => {
+  const plain = settings.toObject();
+  return {
+    ...plain,
+    moderation: {
+      ...plain.moderation,
+      appealWindowDays: plain.moderation?.appealWindowDays ?? APPEAL_WINDOW_DAYS,
+      serialReporterMinReports: plain.moderation?.serialReporterMinReports ?? SERIAL_REPORTER_MIN_REPORTS,
+      serialReporterDismissedPct: plain.moderation?.serialReporterDismissedPct ?? SERIAL_REPORTER_DISMISSED_PCT,
+      reportDeadlineHours: {
+        ...REVIEW_DEADLINE_HOURS,
+        ...(plain.moderation?.reportDeadlineHours || {}),
+      },
+    },
+    id: String(settings._id),
+  };
+};
 
 export async function getSettings() {
   return settingsDto(await getSettingsDocument());
@@ -120,6 +143,48 @@ export async function updateSettings(req) {
       if (!["low", "medium", "high", "critical"].includes(payload.moderation.defaultReportPriority))
         throw new HttpError(400, "Choose a valid default report priority");
       settings.moderation.defaultReportPriority = payload.moderation.defaultReportPriority;
+    }
+    if (payload.moderation.reportDeadlineHours !== undefined) {
+      const raw = payload.moderation.reportDeadlineHours;
+      if (typeof raw !== "object" || raw === null || Array.isArray(raw))
+        throw new HttpError(400, "Report deadline hours must be an object");
+      const current = {
+        ...REVIEW_DEADLINE_HOURS,
+        ...(settings.moderation.reportDeadlineHours?.toObject?.() || settings.moderation.reportDeadlineHours || {}),
+      };
+      for (const priority of Object.keys(REVIEW_DEADLINE_HOURS)) {
+        if (raw[priority] !== undefined) {
+          const hours = Number(raw[priority]);
+          if (!Number.isInteger(hours) || hours < MIN_DEADLINE_HOURS || hours > MAX_DEADLINE_HOURS)
+            throw new HttpError(
+              400,
+              `Deadline hours for ${priority} must be an integer between ${MIN_DEADLINE_HOURS} and ${MAX_DEADLINE_HOURS}`,
+            );
+          current[priority] = hours;
+        }
+      }
+      settings.moderation.reportDeadlineHours = current;
+    }
+    if (payload.moderation.appealWindowDays !== undefined) {
+      const days = Number(payload.moderation.appealWindowDays);
+      if (!Number.isInteger(days) || days < MIN_APPEAL_WINDOW_DAYS || days > MAX_APPEAL_WINDOW_DAYS)
+        throw new HttpError(
+          400,
+          `Appeal window must be an integer between ${MIN_APPEAL_WINDOW_DAYS} and ${MAX_APPEAL_WINDOW_DAYS} days`,
+        );
+      settings.moderation.appealWindowDays = days;
+    }
+    if (payload.moderation.serialReporterMinReports !== undefined) {
+      const n = Number(payload.moderation.serialReporterMinReports);
+      if (!Number.isInteger(n) || n < 1 || n > 100)
+        throw new HttpError(400, "Serial reporter minimum reports must be an integer between 1 and 100");
+      settings.moderation.serialReporterMinReports = n;
+    }
+    if (payload.moderation.serialReporterDismissedPct !== undefined) {
+      const pct = Number(payload.moderation.serialReporterDismissedPct);
+      if (!Number.isInteger(pct) || pct < 1 || pct > 100)
+        throw new HttpError(400, "Serial reporter dismissed threshold must be an integer between 1 and 100");
+      settings.moderation.serialReporterDismissedPct = pct;
     }
   }
 
