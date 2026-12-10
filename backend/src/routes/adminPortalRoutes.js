@@ -86,6 +86,24 @@ router.delete("/announcements/:id", can(ADMIN_PERMISSIONS.ANNOUNCEMENTS_MANAGE),
 // ── Settings ─────────────────────────────────────────────────────────────────
 router.get("/settings", can(ADMIN_PERMISSIONS.SETTINGS_MANAGE), controller.settings);
 router.put("/settings", can(ADMIN_PERMISSIONS.SETTINGS_MANAGE), csrf, controller.settingsUpdate);
+router.put(
+  "/settings/categories/:slug/image",
+  can(ADMIN_PERMISSIONS.SETTINGS_MANAGE),
+  csrf,
+  controller.categoryImageUpload,
+);
+router.post(
+  "/settings/categories/:slug/image",
+  can(ADMIN_PERMISSIONS.SETTINGS_MANAGE),
+  csrf,
+  controller.categoryImageUpload,
+);
+router.delete(
+  "/settings/categories/:slug/image",
+  can(ADMIN_PERMISSIONS.SETTINGS_MANAGE),
+  csrf,
+  controller.categoryImageDelete,
+);
 
 // ── Audit log ────────────────────────────────────────────────────────────────
 router.get("/audit/options", can(ADMIN_PERMISSIONS.AUDIT_VIEW), controller.auditLogOptions);

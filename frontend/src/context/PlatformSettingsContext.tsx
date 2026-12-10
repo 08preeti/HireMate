@@ -10,7 +10,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { fetchPublicSettings, type PublicSettings } from "@/services/publicSettings";
+import {
+  fetchPublicSettings,
+  type PublicJobCategory,
+  type PublicSettings,
+} from "@/services/publicSettings";
 import { PLATFORM_REFRESH_EVENT } from "@/lib/platformEvents";
 import type { Language } from "@/types";
 
@@ -30,7 +34,7 @@ const FALLBACK_CATEGORIES = [
   "Construction",
   "Helper",
   "Other",
-].map((name) => ({ name, slug: name.toLowerCase().replace(/\s+/g, "-") }));
+].map((name) => ({ name, slug: name.toLowerCase().replace(/\s+/g, "-"), imageUrl: null }));
 
 interface PlatformSettingsValue {
   /** True once the first request has finished (successfully or not). */
@@ -39,7 +43,7 @@ interface PlatformSettingsValue {
   supportEmail: string;
   maintenance: { enabled: boolean; message: string };
   /** Active job categories, exactly as managed in Admin Settings. */
-  jobCategories: { name: string; slug: string }[];
+  jobCategories: PublicJobCategory[];
   /** Enabled languages the app can show. Never empty. */
   languageCodes: Language[];
   /** JARVIS is on, and the platform is not in maintenance. */

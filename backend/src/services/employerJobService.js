@@ -30,6 +30,7 @@ import {
 import { notifyJobClosed, notifyJobUpdated } from "./notificationService.js";
 import { resolvePhotos } from "./jobPhotos.js";
 import { getJobCategories } from "./platformSettings.js";
+import { resolveJobCategoryMedia } from "../utils/jobCategories.js";
 
 const everyLanguage = (value) => ({ en: value, hi: value, mr: value });
 const entry = (event, by) => ({ event, by, at: new Date() });
@@ -65,10 +66,12 @@ async function statsByJob(employerId, jobIds) {
   );
 }
 
-function shape(job, stats = emptyStats()) {
+function shape(job, stats = emptyStats(), categories = []) {
   const counted = withVacancyCounts(job);
+  const media = resolveJobCategoryMedia(categories, counted.category);
   return {
     ...counted,
+    ...media,
     applicationCount: stats.total,
     stats: {
       ...stats,
@@ -116,11 +119,14 @@ export async function listEmployerJobs(employerId) {
   const fresh = await Job.find({ employer: employerId }).sort({
     createdAt: -1,
   });
-  const stats = await statsByJob(
-    employerId,
-    fresh.map((j) => j._id),
-  );
-  const jobs = fresh.map((j) => shape(j, stats.get(String(j._id))));
+  const [stats, categories] = await Promise.all([
+    statsByJob(
+      employerId,
+      fresh.map((j) => j._id),
+    ),
+    getJobCategories(),
+  ]);
+  const jobs = fresh.map((j) => shape(j, stats.get(String(j._id)), categories));
   return { jobs, summary: summarize(jobs) };
 }
 
@@ -128,7 +134,11 @@ export async function getEmployerJob(employerId, jobId) {
   await loadOwnedJob(employerId, jobId);
   await healJobStatus(jobId);
   const job = await Job.findById(jobId);
-  const stats = (await statsByJob(employerId, [job._id])).get(String(job._id));
+  const [statsMap, categories] = await Promise.all([
+    statsByJob(employerId, [job._id]),
+    getJobCategories(),
+  ]);
+  const stats = statsMap.get(String(job._id));
   const hired = await Application.find({
     job: job._id,
     employer: employerId,
@@ -138,7 +148,7 @@ export async function getEmployerJob(employerId, jobId) {
     .populate("worker", "name phone skills location rating totalReviews")
     .lean();
   return {
-    ...shape(job, stats),
+    ...shape(job, stats, categories),
     confirmedWorkerList: hired.map((a) => ({
       applicationId: a._id,
       name: a.worker?.name || a.applicantName || "",
