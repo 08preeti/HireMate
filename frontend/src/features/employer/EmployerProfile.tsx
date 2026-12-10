@@ -14,9 +14,122 @@ import { ApiError } from "@/services/api";
 import { getEmployerProfile, updateEmployerProfile } from "@/services/employer";
 import type { Language } from "@/types";
 
-const LANGUAGES: { code: Language; label: string }[] = (
-  ["en", "hi", "mr"] as const
-).map((code) => ({ code, label: LANGUAGE_META[code].label }));
+interface Draft {
+  companyName: string;
+  contactName: string;
+  phone: string;
+  city: string;
+  state: string;
+}
+type DraftErrors = Partial<Record<"companyName" | "phone", string>>;
+
+const draftFrom = (p: EmployerProfileData): Draft => ({
+  companyName: p.companyName || "",
+  contactName: p.contactName || "",
+  phone: p.phone || "",
+  city: p.city || "",
+  state: p.state || "",
+});
+
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const PHOTO_SIZE = 256;
+
+/** Centre-crops the picked image to a square and returns a small JPEG data URL (≈20–40 KB). */
+function resizePhoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      if (!side) return reject(new Error("empty image"));
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = PHOTO_SIZE;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("no canvas"));
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, PHOTO_SIZE, PHOTO_SIZE);
+      ctx.drawImage(
+        img,
+        (img.naturalWidth - side) / 2,
+        (img.naturalHeight - side) / 2,
+        side,
+        side,
+        0,
+        0,
+        PHOTO_SIZE,
+        PHOTO_SIZE,
+      );
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("bad image"));
+    };
+    img.src = url;
+  });
+}
+
+/** Language name in English, shown small under the native script label. */
+const LANGUAGES: { code: Language; label: string; english: string }[] = [
+  { code: "en", label: LANGUAGE_META.en.label, english: "English" },
+  { code: "hi", label: LANGUAGE_META.hi.label, english: "Hindi" },
+  { code: "mr", label: LANGUAGE_META.mr.label, english: "Marathi" },
+];
+
+const CARD =
+  "rounded-2xl border border-slate-200/80 bg-white shadow-card overflow-hidden";
+
+const INPUT =
+  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15";
+
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="block min-w-0">
+      <span className="mb-1.5 block text-[12.5px] font-medium text-slate-600">
+        {label}
+      </span>
+      {children}
+      {error && (
+        <span role="alert" className="mt-1 block text-[12px] font-medium text-danger-700">
+          {error}
+        </span>
+      )}
+    </label>
+  );
+}
+
+function SectionHeading({
+  icon,
+  title,
+  sub,
+}: {
+  icon: ReactNode;
+  title: string;
+  sub?: string;
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-light text-[15px] text-brand">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <h2 className="m-0 text-[15px] font-semibold tracking-tight text-slate-900">
+          {title}
+        </h2>
+        {sub && <p className="m-0 mt-0.5 text-[13px] text-slate-500">{sub}</p>}
+      </div>
+    </div>
+  );
+}
 
 const inputCls =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
@@ -24,8 +137,39 @@ const inputCls =
 export default function EmployerProfile() {
   const { tr } = useEmployerT();
   const router = useRouter();
-  const { employer, logout } = useAuth();
+  const { employer, logout, setEmployer } = useAuth();
   const { language, setLanguage, enabledLanguages } = useLanguage();
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const detailsRef = useRef<HTMLElement | null>(null);
+  const photoInput = useRef<HTMLInputElement | null>(null);
+
+  const [profile, setProfile] = useState<EmployerProfileData | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [errors, setErrors] = useState<DraftErrors>({});
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [savedNote, setSavedNote] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+
+  const loadProfile = () => {
+    setLoadFailed(false);
+    getEmployerProfile()
+      .then(setProfile)
+      .catch(() => setLoadFailed(true));
+  };
+
+  useEffect(() => {
+    loadProfile();
+    return () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      if (noteTimer.current) clearTimeout(noteTimer.current);
+    };
+  }, []);
 
   const [form, setForm] = useState({
     companyName: employer?.companyName || "",
@@ -124,6 +268,20 @@ export default function EmployerProfile() {
     router.push(ROLE_LOGIN.employer);
   };
 
+  const handleCopy = async () => {
+    if (!email) return;
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopied(true);
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard unavailable — ignore */
+    }
+  };
+
+  const location = profile ? [profile.city, profile.state].filter(Boolean).join(", ") : "";
+
   return (
     <EmployerShell>
       <div className="mx-auto flex max-w-[780px] flex-col gap-5 px-4 py-6 sm:px-6">
@@ -131,9 +289,7 @@ export default function EmployerProfile() {
           <h1 className="m-0 text-[20px] font-semibold tracking-tight text-slate-900 sm:text-[22px]">
             {tr("pf_title")}
           </h1>
-          <p className="m-0 mt-1 text-[13.5px] text-slate-500">
-            {tr("pf_sub")}
-          </p>
+          <p className="m-0 mt-1 text-[14px] text-slate-500">{tr("pf_sub")}</p>
         </div>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5">
@@ -153,7 +309,21 @@ export default function EmployerProfile() {
                 <dt className="text-[12px] text-slate-500">{tr("pf_email")}</dt>
                 <dd className="m-0 mt-0.5 truncate text-[14.5px] font-semibold text-slate-900">{employer?.email || "—"}</dd>
               </div>
-            </dl>
+              {email && (
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  title={copied ? tr("pf_copied") : tr("pf_copy")}
+                  aria-label={copied ? tr("pf_copied") : tr("pf_copy")}
+                  className={`flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium transition-colors ${copied ? "bg-success-50 text-success-700" : "text-slate-500 hover:bg-white hover:text-brand"}`}
+                >
+                  {copied ? <FiCheck /> : <FiCopy />}
+                  <span className="hidden sm:inline">
+                    {copied ? tr("pf_copied") : tr("pf_copy")}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
 
           <form onSubmit={(e) => void handleSave(e)} className="border-t border-slate-100 pt-4">
@@ -345,8 +515,22 @@ export default function EmployerProfile() {
           onClick={handleLogout}
           className="flex h-9 cursor-pointer items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-medium text-slate-700 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
         >
-          <FiLogOut /> {tr("pf_logout")}
-        </button>
+          <div className="min-w-0">
+            <h2 className="m-0 text-[15px] font-semibold tracking-tight text-slate-900">
+              {tr("pf_session")}
+            </h2>
+            <p className="m-0 mt-0.5 text-[13px] text-slate-500">
+              {tr("pf_logoutSub")}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-danger-100 bg-danger-50 px-4 text-[13.5px] font-medium text-danger-700 transition-colors hover:border-danger-500/40 hover:bg-danger-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500/40"
+          >
+            <FiLogOut /> {tr("pf_logout")}
+          </button>
+        </section>
       </div>
     </EmployerShell>
   );

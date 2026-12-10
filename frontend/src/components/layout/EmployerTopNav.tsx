@@ -161,8 +161,13 @@ export default function EmployerTopNav({
             aria-haspopup="menu"
             aria-expanded={menu}
           >
-            <span className="w-8 h-8 rounded-full bg-brand-light text-brand border border-brand/20 text-[12px] font-semibold flex items-center justify-center">
-              {initials}
+            <span className="w-8 h-8 rounded-full overflow-hidden bg-brand-light text-brand border border-brand/20 text-[12px] font-semibold flex items-center justify-center">
+              {employer?.photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={employer.photo} alt="" className="w-full h-full object-cover" />
+              ) : (
+                initials
+              )}
             </span>
             <span className="hidden md:block text-left leading-tight">
               <span className="block text-[13px] font-semibold text-slate-900 max-w-[150px] truncate">
