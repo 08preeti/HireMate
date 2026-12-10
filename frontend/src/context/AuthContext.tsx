@@ -13,6 +13,7 @@ import {
   clearSession,
   onSessionChange,
   readSession,
+  updateSessionEmployer,
   updateSessionWorker,
   writeSession,
 } from "@/lib/session";
@@ -44,6 +45,7 @@ interface AuthContextValue {
 
   refresh: () => void;
   setWorker: (worker: Worker) => void;
+  setEmployer: (employer: Employer) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -95,6 +97,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(updateSessionWorker(worker));
   }, []);
 
+  const setEmployer = useCallback((employer: Employer) => {
+    setSession(updateSessionEmployer(employer));
+  }, []);
+
   useEffect(() => {
     setUnauthorizedHandler(logout);
     return () => setUnauthorizedHandler(null);
@@ -127,8 +133,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       refresh,
       setWorker,
+      setEmployer,
     }),
-    [session, loading, login, logout, refresh, setWorker],
+    [session, loading, login, logout, refresh, setWorker, setEmployer],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

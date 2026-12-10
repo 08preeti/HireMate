@@ -16,6 +16,8 @@ const employerSchema = new mongoose.Schema(
     website: { type: String, default: "" },
     companySize: { type: String, default: "" },
     about: { type: String, default: "" },
+    // Profile photo: a small (client-resized) image stored as a data URL. "" = none.
+    photo: { type: String, default: "" },
     verified: { type: Boolean, default: false },
     rating: { type: Number, default: 0, min: 0, max: 5 },
     reviewCount: { type: Number, default: 0, min: 0 },
