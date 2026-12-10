@@ -152,12 +152,17 @@ export default function AdminSettings() {
   const patchSecurity = (value: Partial<SettingsForm["security"]>) =>
     setForm((current) => (current ? { ...current, security: { ...current.security, ...value } } : current));
 
+  // Rows added with "Add category" but never filled in (no name AND no slug) are not real categories.
+  // Sending them makes the API reject the whole request ("Category name must be at least 2 characters"),
+  // which also blocked saving an image on a different row, so they are left out of every save.
   const cleanCategoriesPayload = (rows: CategoryRow[]) =>
-    rows.map(({ name, slug, active }) => ({
-      name: name.trim(),
-      slug: slug.trim(),
-      active: active !== false,
-    }));
+    rows
+      .map(({ name, slug, active }) => ({
+        name: name.trim(),
+        slug: slug.trim(),
+        active: active !== false,
+      }))
+      .filter((row) => row.name !== "" || row.slug !== "");
 
   const savedCategorySlugs = () => {
     try {
