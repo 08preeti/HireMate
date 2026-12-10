@@ -7,7 +7,7 @@ const DATA_URL =
   /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
 const KEEP = /^existing:(\d{1,2})$/;
 
-function sniff(buf) {
+export function sniff(buf) {
   if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff)
     return "image/jpeg";
   if (

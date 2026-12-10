@@ -54,6 +54,8 @@ export interface Employer {
   _id: string;
   companyName?: string;
   email?: string;
+  /** Small profile photo as a data URL ("" or missing = none). */
+  photo?: string;
 }
 
 export type User = Worker | Employer;

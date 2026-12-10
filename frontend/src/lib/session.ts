@@ -98,6 +98,15 @@ export function updateSessionWorker(worker: Worker): Session | null {
   return next;
 }
 
+/** Refresh the cached employer (e.g. after a profile edit) without touching the token. */
+export function updateSessionEmployer(employer: Employer): Session | null {
+  const current = readSession();
+  if (!current || current.role !== "employer") return current;
+  const next: Session = { ...current, user: { ...current.user, ...employer } };
+  writeSession(next);
+  return next;
+}
+
 /** Subscribe to session changes made in OTHER tabs (the `storage` event). */
 export function onSessionChange(callback: () => void): () => void {
   if (!isBrowser()) return () => undefined;
