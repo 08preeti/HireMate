@@ -69,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           verificationSubmittedAt?: string | null;
           name?: string;
           companyName?: string;
+          photo?: string;
         };
         const vUser = verified.user as typeof cUser;
         if (
@@ -81,7 +82,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           cUser.verificationNotes === vUser.verificationNotes &&
           cUser.verificationSubmittedAt === vUser.verificationSubmittedAt &&
           cUser.name === vUser.name &&
-          cUser.companyName === vUser.companyName
+          cUser.companyName === vUser.companyName &&
+          cUser.photo === vUser.photo
         ) {
           return;
         }

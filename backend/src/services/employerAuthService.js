@@ -16,6 +16,7 @@ const session = (employer) => ({
     companyName: employer.companyName,
     email: employer.email,
     status: employer.status || "active",
+    photo: employer.photo || "",
     verified: employer.verified === true,
     verificationStatus:
       employer.verificationStatus ||

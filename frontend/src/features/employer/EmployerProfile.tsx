@@ -1,8 +1,15 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { FiCheck, FiLogOut, FiSave } from "react-icons/fi";
+import {
+  FiCamera,
+  FiCheck,
+  FiCopy,
+  FiLogOut,
+  FiSave,
+  FiTrash2,
+} from "react-icons/fi";
 import EmployerShell from "@/components/layout/EmployerShell";
 import ProfileVerificationSection from "@/components/profile/ProfileVerificationSection";
 import { toast } from "@/components/ui/Toast";
@@ -14,27 +21,19 @@ import { ApiError } from "@/services/api";
 import { getEmployerProfile, updateEmployerProfile } from "@/services/employer";
 import type { Language } from "@/types";
 
-interface Draft {
-  companyName: string;
-  contactName: string;
-  phone: string;
-  city: string;
-  state: string;
-}
-type DraftErrors = Partial<Record<"companyName" | "phone", string>>;
-
-const draftFrom = (p: EmployerProfileData): Draft => ({
-  companyName: p.companyName || "",
-  contactName: p.contactName || "",
-  phone: p.phone || "",
-  city: p.city || "",
-  state: p.state || "",
-});
+const LANGUAGES: { code: Language; label: string; english: string }[] = [
+  { code: "en", label: LANGUAGE_META.en.label, english: "English" },
+  { code: "hi", label: LANGUAGE_META.hi.label, english: "Hindi" },
+  { code: "mr", label: LANGUAGE_META.mr.label, english: "Marathi" },
+];
 
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const PHOTO_SIZE = 256;
 
-/** Centre-crops the picked image to a square and returns a small JPEG data URL (≈20–40 KB). */
+const inputCls =
+  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
+
+/** Centre-crops the picked image to a square and returns a small JPEG data URL (~20-40 KB). */
 function resizePhoto(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -70,106 +69,18 @@ function resizePhoto(file: File): Promise<string> {
   });
 }
 
-/** Language name in English, shown small under the native script label. */
-const LANGUAGES: { code: Language; label: string; english: string }[] = [
-  { code: "en", label: LANGUAGE_META.en.label, english: "English" },
-  { code: "hi", label: LANGUAGE_META.hi.label, english: "Hindi" },
-  { code: "mr", label: LANGUAGE_META.mr.label, english: "Marathi" },
-];
-
-const CARD =
-  "rounded-2xl border border-slate-200/80 bg-white shadow-card overflow-hidden";
-
-const INPUT =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15";
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className="block min-w-0">
-      <span className="mb-1.5 block text-[12.5px] font-medium text-slate-600">
-        {label}
-      </span>
-      {children}
-      {error && (
-        <span role="alert" className="mt-1 block text-[12px] font-medium text-danger-700">
-          {error}
-        </span>
-      )}
-    </label>
-  );
-}
-
-function SectionHeading({
-  icon,
-  title,
-  sub,
-}: {
-  icon: ReactNode;
-  title: string;
-  sub?: string;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-light text-[15px] text-brand">
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <h2 className="m-0 text-[15px] font-semibold tracking-tight text-slate-900">
-          {title}
-        </h2>
-        {sub && <p className="m-0 mt-0.5 text-[13px] text-slate-500">{sub}</p>}
-      </div>
-    </div>
-  );
-}
-
-const inputCls =
-  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/15";
-
 export default function EmployerProfile() {
   const { tr } = useEmployerT();
   const router = useRouter();
   const { employer, logout, setEmployer } = useAuth();
   const { language, setLanguage, enabledLanguages } = useLanguage();
+
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const detailsRef = useRef<HTMLElement | null>(null);
   const photoInput = useRef<HTMLInputElement | null>(null);
-
-  const [profile, setProfile] = useState<EmployerProfileData | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [errors, setErrors] = useState<DraftErrors>({});
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
-  const [savedNote, setSavedNote] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState("");
-
-  const loadProfile = () => {
-    setLoadFailed(false);
-    getEmployerProfile()
-      .then(setProfile)
-      .catch(() => setLoadFailed(true));
-  };
-
-  useEffect(() => {
-    loadProfile();
-    return () => {
-      if (copyTimer.current) clearTimeout(copyTimer.current);
-      if (noteTimer.current) clearTimeout(noteTimer.current);
-    };
-  }, []);
+  const [photo, setPhoto] = useState(employer?.photo || "");
 
   const [form, setForm] = useState({
     companyName: employer?.companyName || "",
@@ -187,6 +98,7 @@ export default function EmployerProfile() {
     governmentIdNumber: "",
     governmentIdMasked: employer?.governmentIdMasked || "",
   });
+  const [email, setEmail] = useState(employer?.email || "");
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -194,6 +106,8 @@ export default function EmployerProfile() {
   useEffect(() => {
     getEmployerProfile()
       .then((p) => {
+        setEmail(p.email || employer?.email || "");
+        setPhoto(p.photo || "");
         setForm({
           companyName: p.companyName || "",
           contactName: p.contactName || "",
@@ -213,7 +127,10 @@ export default function EmployerProfile() {
       })
       .catch(() => {})
       .finally(() => setLoadingProfile(false));
-  }, []);
+    return () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    };
+  }, [employer?.email]);
 
   const company = form.companyName?.trim() || employer?.companyName?.trim() || "—";
   const initials =
@@ -248,24 +165,74 @@ export default function EmployerProfile() {
           : {}),
       };
       const updated = await updateEmployerProfile(payload);
+      setEmployer({
+        ...(employer || { _id: updated._id }),
+        companyName: updated.companyName,
+        contactName: updated.contactName,
+        phone: updated.phone,
+        industry: updated.industry,
+        address: updated.address,
+        city: updated.city,
+        state: updated.state,
+        pincode: updated.pincode,
+        website: updated.website,
+        about: updated.about,
+        governmentIdType: updated.governmentIdType,
+        governmentIdMasked: updated.governmentIdMasked,
+      });
       setForm((f) => ({
         ...f,
+        website: updated.website ?? f.website,
         governmentIdNumber: "",
         governmentIdType: updated.governmentIdType || f.governmentIdType,
         governmentIdMasked: updated.governmentIdMasked || f.governmentIdMasked,
       }));
       setRefreshTick((t) => t + 1);
-      toast("Company profile saved.", "success");
+      toast(tr("pf_saved"), "success");
     } catch (caught) {
-      toast(caught instanceof ApiError ? caught.message : "Could not save profile", "error");
+      toast(caught instanceof ApiError ? caught.message : tr("pf_saveFailed"), "error");
     } finally {
       setSavingProfile(false);
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    router.push(ROLE_LOGIN.employer);
+  const handlePhotoPick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!PHOTO_TYPES.includes(file.type)) {
+      setPhotoError(tr("pf_photoInvalid"));
+      return;
+    }
+    setPhotoBusy(true);
+    setPhotoError("");
+    try {
+      const dataUrl = await resizePhoto(file);
+      const updated = await updateEmployerProfile({ photo: dataUrl });
+      const nextPhoto = updated.photo ?? dataUrl;
+      setPhoto(nextPhoto);
+      if (employer) setEmployer({ ...employer, photo: nextPhoto });
+      toast(tr("pf_saved"), "success");
+    } catch (caught) {
+      setPhotoError(caught instanceof ApiError ? caught.message : tr("pf_photoFailed"));
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const handlePhotoRemove = async () => {
+    setPhotoBusy(true);
+    setPhotoError("");
+    try {
+      await updateEmployerProfile({ photo: "" });
+      setPhoto("");
+      if (employer) setEmployer({ ...employer, photo: "" });
+      toast(tr("pf_saved"), "success");
+    } catch (caught) {
+      setPhotoError(caught instanceof ApiError ? caught.message : tr("pf_photoFailed"));
+    } finally {
+      setPhotoBusy(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -276,11 +243,14 @@ export default function EmployerProfile() {
       if (copyTimer.current) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopied(false), 1800);
     } catch {
-      /* clipboard unavailable — ignore */
+      /* clipboard unavailable */
     }
   };
 
-  const location = profile ? [profile.city, profile.state].filter(Boolean).join(", ") : "";
+  const handleLogout = () => {
+    logout();
+    router.push(ROLE_LOGIN.employer);
+  };
 
   return (
     <EmployerShell>
@@ -289,42 +259,85 @@ export default function EmployerProfile() {
           <h1 className="m-0 text-[20px] font-semibold tracking-tight text-slate-900 sm:text-[22px]">
             {tr("pf_title")}
           </h1>
-          <p className="m-0 mt-1 text-[14px] text-slate-500">{tr("pf_sub")}</p>
+          <p className="m-0 mt-1 text-[13.5px] text-slate-500">{tr("pf_sub")}</p>
         </div>
 
         <section className="rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="m-0 mb-4 text-[11.5px] font-semibold uppercase tracking-wider text-slate-500">
             {tr("pf_account")}
           </h2>
-          <div className="mb-5 flex items-center gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brand/20 bg-brand-light text-[16px] font-semibold text-brand">
-              {initials}
+
+          <div className="mb-5 flex flex-wrap items-center gap-4">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-brand/20 bg-brand-light text-[18px] font-semibold text-brand">
+              {photo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photo} alt="" className="h-full w-full object-cover" />
+              ) : (
+                initials
+              )}
             </span>
-            <dl className="m-0 grid flex-1 min-w-0 gap-3 sm:grid-cols-2">
+
+            <dl className="m-0 grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
               <div className="min-w-0">
                 <dt className="text-[12px] text-slate-500">{tr("pf_company")}</dt>
                 <dd className="m-0 mt-0.5 truncate text-[14.5px] font-semibold text-slate-900">{company}</dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-[12px] text-slate-500">{tr("pf_email")}</dt>
-                <dd className="m-0 mt-0.5 truncate text-[14.5px] font-semibold text-slate-900">{employer?.email || "—"}</dd>
+                <dd className="m-0 mt-0.5 flex items-center gap-2 text-[14.5px] font-semibold text-slate-900">
+                  <span className="truncate">{email || "—"}</span>
+                  {email && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy()}
+                      title={copied ? tr("pf_copied") : tr("pf_copy")}
+                      aria-label={copied ? tr("pf_copied") : tr("pf_copy")}
+                      className={`flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-[11.5px] font-medium transition-colors ${copied ? "bg-emerald-50 text-emerald-700" : "text-slate-500 hover:bg-slate-100 hover:text-brand"}`}
+                    >
+                      {copied ? <FiCheck /> : <FiCopy />}
+                      <span className="hidden sm:inline">{copied ? tr("pf_copied") : tr("pf_copy")}</span>
+                    </button>
+                  )}
+                </dd>
               </div>
-              {email && (
+            </dl>
+
+            <div className="flex items-center gap-2">
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => void handlePhotoPick(e)}
+              />
+              <button
+                type="button"
+                disabled={photoBusy}
+                onClick={() => photoInput.current?.click()}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[12.5px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <FiCamera size={13} />
+                {photo ? tr("pf_changePhoto") : tr("pf_addPhoto")}
+              </button>
+              {photo && (
                 <button
                   type="button"
-                  onClick={handleCopy}
-                  title={copied ? tr("pf_copied") : tr("pf_copy")}
-                  aria-label={copied ? tr("pf_copied") : tr("pf_copy")}
-                  className={`flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium transition-colors ${copied ? "bg-success-50 text-success-700" : "text-slate-500 hover:bg-white hover:text-brand"}`}
+                  disabled={photoBusy}
+                  onClick={() => void handlePhotoRemove()}
+                  aria-label={tr("pf_removePhoto")}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[12.5px] font-medium text-rose-600 hover:border-rose-200 hover:bg-rose-50 disabled:opacity-50"
                 >
-                  {copied ? <FiCheck /> : <FiCopy />}
-                  <span className="hidden sm:inline">
-                    {copied ? tr("pf_copied") : tr("pf_copy")}
-                  </span>
+                  <FiTrash2 size={13} />
                 </button>
               )}
             </div>
           </div>
+
+          {photoError && (
+            <p role="alert" className="mb-3 mt-0 text-[12.5px] font-medium text-rose-600">
+              {photoError}
+            </p>
+          )}
 
           <form onSubmit={(e) => void handleSave(e)} className="border-t border-slate-100 pt-4">
             <div className="grid gap-3.5 sm:grid-cols-2">
@@ -476,7 +489,7 @@ export default function EmployerProfile() {
                 disabled={savingProfile || loadingProfile}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand px-4 py-2 text-[13px] font-semibold text-white hover:opacity-95 disabled:opacity-60"
               >
-                <FiSave size={14} /> {savingProfile ? "Saving…" : "Save company details"}
+                <FiSave size={14} /> {savingProfile ? tr("pf_saving") : tr("pf_save")}
               </button>
             </div>
           </form>
@@ -488,9 +501,7 @@ export default function EmployerProfile() {
           <h2 className="m-0 text-[11.5px] font-semibold uppercase tracking-wider text-slate-500">
             {tr("pf_language")}
           </h2>
-          <p className="m-0 mb-4 mt-1 text-[13px] text-slate-500">
-            {tr("pf_languageSub")}
-          </p>
+          <p className="m-0 mb-4 mt-1 text-[13px] text-slate-500">{tr("pf_languageSub")}</p>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tr("pf_language")}>
             {LANGUAGES.filter((l) => enabledLanguages.includes(l.code)).map((l) => {
               const on = language === l.code;
@@ -503,30 +514,24 @@ export default function EmployerProfile() {
                   onClick={() => setLanguage(l.code)}
                   className={`flex h-9 cursor-pointer items-center gap-2 rounded-lg px-4 text-[13px] font-medium transition-colors ${on ? "bg-brand text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
                 >
-                  {on && <FiCheck />} {l.label}
+                  {on && <FiCheck />}
+                  <span>{l.label}</span>
+                  <span className={`text-[11px] ${on ? "text-white/80" : "text-slate-400"}`}>{l.english}</span>
                 </button>
               );
             })}
           </div>
         </section>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="flex h-9 cursor-pointer items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-4 text-[13px] font-medium text-slate-700 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-        >
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
           <div className="min-w-0">
-            <h2 className="m-0 text-[15px] font-semibold tracking-tight text-slate-900">
-              {tr("pf_session")}
-            </h2>
-            <p className="m-0 mt-0.5 text-[13px] text-slate-500">
-              {tr("pf_logoutSub")}
-            </p>
+            <h2 className="m-0 text-[15px] font-semibold tracking-tight text-slate-900">{tr("pf_session")}</h2>
+            <p className="m-0 mt-0.5 text-[13px] text-slate-500">{tr("pf_logoutSub")}</p>
           </div>
           <button
             type="button"
             onClick={handleLogout}
-            className="flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-danger-100 bg-danger-50 px-4 text-[13.5px] font-medium text-danger-700 transition-colors hover:border-danger-500/40 hover:bg-danger-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500/40"
+            className="flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 text-[13.5px] font-medium text-rose-700 transition-colors hover:bg-rose-100"
           >
             <FiLogOut /> {tr("pf_logout")}
           </button>

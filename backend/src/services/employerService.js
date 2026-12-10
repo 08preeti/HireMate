@@ -5,6 +5,7 @@ import { HttpError } from "../utils/httpError.js";
 import { listEmployerJobs } from "./employerJobService.js";
 import { getEmployerAccount } from "./employerApprovalService.js";
 import { isValidPincode, validateGovernmentId } from "../utils/profileVerification.js";
+import { cleanEmployerProfile } from "../validators/employerProfileValidators.js";
 
 const trimStr = (val, max = 200) =>
   typeof val === "string" ? val.trim().slice(0, max) : "";
@@ -73,6 +74,9 @@ export async function updateEmployerProfile(employerId, body = {}) {
     }
   }
   if (body.about !== undefined) set.about = trimStr(body.about, 800);
+  if (body.photo !== undefined) {
+    set.photo = cleanEmployerProfile({ photo: body.photo }).photo;
+  }
   if (body.governmentIdType !== undefined || body.governmentIdNumber !== undefined) {
     const existing = await Employer.findById(employerId).select("governmentIdType +governmentIdNumber").lean();
     const idType = body.governmentIdType !== undefined ? body.governmentIdType : existing?.governmentIdType;

@@ -137,6 +137,8 @@ export interface Employer {
   website?: string;
   companySize?: string;
   about?: string;
+  /** Small profile photo as a data URL ("" or missing = none). */
+  photo?: string;
   governmentIdType?: string;
   governmentIdMasked?: string;
   status?: "active" | "pending" | "rejected" | "suspended";
