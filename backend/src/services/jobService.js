@@ -8,16 +8,14 @@ import { notifyMatchingWorkers } from "./notificationService.js";
 import { composeDescription } from "../constants/jobRules.js";
 import { loggable } from "../utils/privacy.js";
 import { resolvePhotos } from "./jobPhotos.js";
-import {
-  attachCategoryMediaToJob,
-  attachCategoryMediaToJobs,
-  resolveNewJobCategory,
-} from "./platformSettings.js";
+import { resolveNewJobCategory, attachCategoryMediaToJob, attachCategoryMediaToJobs } from "./platformSettings.js";
+import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
 import { createReport } from "./reportService.js";
 
 const everyLanguage = (value) => ({ en: value, hi: value, mr: value });
 
 export async function createJob(employerId, fields) {
+  await assertEmployerCanPostJobs(employerId);
   const summaryMode = fields.summary !== undefined;
   const description = summaryMode
     ? composeDescription(fields)

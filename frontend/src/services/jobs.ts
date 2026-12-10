@@ -1,4 +1,5 @@
 import api from "./api";
+import { getToken } from "@/lib/session";
 import type {
   ApiErrorBody,
   EmployerJobDetail,
@@ -9,10 +10,11 @@ import type {
   ShiftKey,
 } from "@/types";
 
-export const getJobs = (): Promise<Job[]> => api.get<Job[]>("/api/jobs");
+export const getJobs = (): Promise<Job[]> =>
+  api.get<Job[]>("/api/jobs", Boolean(getToken()));
 
 export const getJob = (id: string): Promise<Job> =>
-  api.get<Job>(`/api/jobs/${id}`);
+  api.get<Job>(`/api/jobs/${id}`, Boolean(getToken()));
 
 export const reportJob = (
   id: string,

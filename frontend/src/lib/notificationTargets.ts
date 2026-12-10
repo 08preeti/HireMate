@@ -7,6 +7,20 @@ const withRecord = (path: string, n: AppNotification): string => (n.application 
 export function targetFor(role: UserRole, n: AppNotification): string {
   if (n.type === "appeal_approved") return role === "employer" ? "/employer-dashboard" : "/worker-dashboard";
   if (n.type === "appeal_denied") return "/account-suspended";
+  if (
+    [
+      "employer_approved",
+      "employer_rejected",
+      "verification_submitted",
+      "verification_resubmitted",
+      "verification_approved",
+      "verification_rejected",
+      "verification_more_info",
+    ].includes(n.type)
+  ) {
+    if (role === "employer" && n.type === "employer_approved") return "/employer-dashboard";
+    return role === "employer" ? "/employer-profile#verification" : "/worker-profile#verification";
+  }
   if (["report_received", "report_warning", "report_outcome"].includes(n.type))
     return `${role === "employer" ? "/employer-reports" : "/my-reports"}?tab=about-me`;
   if (n.type.startsWith("report_")) return role === "employer" ? "/employer-reports" : "/my-reports";

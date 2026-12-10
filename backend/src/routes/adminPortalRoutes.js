@@ -32,6 +32,11 @@ router.get("/analytics/export", can(ADMIN_PERMISSIONS.ANALYTICS_VIEW), controlle
 router.get("/workers/export", can(ADMIN_PERMISSIONS.USERS_VIEW, ADMIN_PERMISSIONS.USERS_EXPORT), controller.workersExport);
 router.get("/workers", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.workers);
 router.get("/workers/:id", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.workerDetail);
+router.get("/workers/:id/documents/:docId", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.workerDocument);
+router.post("/workers/:id/approve", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.workerApprove);
+router.post("/workers/:id/reject", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.workerReject);
+router.post("/workers/:id/request-info", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.workerRequestInfo);
+router.post("/workers/:id/request-reverification", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.workerRequestInfo);
 router.post("/workers/:id/suspend", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.workerSuspend);
 router.post("/workers/:id/reactivate", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.workerReactivate);
 
@@ -39,10 +44,13 @@ router.post("/workers/:id/reactivate", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf
 router.get("/employers/export", can(ADMIN_PERMISSIONS.USERS_VIEW, ADMIN_PERMISSIONS.USERS_EXPORT), controller.employersExport);
 router.get("/employers", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.employers);
 router.get("/employers/:id", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.employerDetail);
+router.get("/employers/:id/documents/:docId", can(ADMIN_PERMISSIONS.USERS_VIEW), controller.employerDocument);
 router.post("/employers/:id/suspend", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerSuspend);
 router.post("/employers/:id/reactivate", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerReactivate);
 router.post("/employers/:id/approve", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerApprove);
 router.post("/employers/:id/reject", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerReject);
+router.post("/employers/:id/request-info", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerRequestInfo);
+router.post("/employers/:id/request-reverification", can(ADMIN_PERMISSIONS.USERS_MANAGE), csrf, controller.employerRequestInfo);
 
 // ── Jobs ─────────────────────────────────────────────────────────────────────
 router.get("/jobs/export", can(ADMIN_PERMISSIONS.JOBS_VIEW, ADMIN_PERMISSIONS.JOBS_EXPORT), controller.jobsExport);

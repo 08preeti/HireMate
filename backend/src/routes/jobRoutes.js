@@ -19,22 +19,24 @@ import {
   optionalAuthenticate,
 } from "../middleware/authenticate.js";
 import { requireRole, allowVisitorOr } from "../middleware/requireRole.js";
+import { requireVerifiedAccount, requireVerifiedIfAuthenticated } from "../middleware/requireVerified.js";
 import { reportLimiter } from "../middleware/rateLimiter.js";
 import { ROLES } from "../constants/roles.js";
 
 const router = Router();
 const employerOnly = [authenticate, requireRole(ROLES.EMPLOYER)];
+const verifiedEmployer = [...employerOnly, requireVerifiedAccount];
 
-router.post("/", ...employerOnly, postJob);
+router.post("/", ...verifiedEmployer, postJob);
 
 router.get("/mine", ...employerOnly, myJobs);
 router.get("/mine/:id", ...employerOnly, myJob);
-router.put("/:id/close", ...employerOnly, closeJob);
-router.put("/:id/reopen", ...employerOnly, reopenJob);
-router.put("/:id/fill", ...employerOnly, fillJob);
-router.put("/:id/complete", ...employerOnly, completeJob);
-router.put("/:id", ...employerOnly, editJob);
-router.delete("/:id", ...employerOnly, removeJob);
+router.put("/:id/close", ...verifiedEmployer, closeJob);
+router.put("/:id/reopen", ...verifiedEmployer, reopenJob);
+router.put("/:id/fill", ...verifiedEmployer, fillJob);
+router.put("/:id/complete", ...verifiedEmployer, completeJob);
+router.put("/:id", ...verifiedEmployer, editJob);
+router.delete("/:id", ...verifiedEmployer, removeJob);
 
 router.post(
   "/report/:id",
@@ -44,13 +46,14 @@ router.post(
   report,
 );
 
-router.get("/", optionalAuthenticate, allowVisitorOr(ROLES.WORKER), listJobs);
+router.get("/", optionalAuthenticate, allowVisitorOr(ROLES.WORKER), requireVerifiedIfAuthenticated, listJobs);
 
 router.get("/:id/photos/:index", jobPhoto);
 router.get(
   "/:id",
   optionalAuthenticate,
   allowVisitorOr(ROLES.WORKER),
+  requireVerifiedIfAuthenticated,
   getJobById,
 );
 

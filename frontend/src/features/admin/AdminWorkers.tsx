@@ -38,6 +38,7 @@ export default function AdminWorkers() {
   const canManage = admin?.permissions.includes("users.manage");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [verificationStatus, setVerificationStatus] = useState("");
   const [availability, setAvailability] = useState("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
@@ -46,7 +47,7 @@ export default function AdminWorkers() {
   const [saving, setSaving] = useState(false);
   const debounced = useDebouncedValue(search);
   const canExport = admin?.permissions.includes("users.export");
-  const exportQuery = { search: debounced, status, availability, sort };
+  const exportQuery = { search: debounced, status, verificationStatus, availability, sort };
   const selection = useRowSelection(JSON.stringify([page, exportQuery]));
   const [bulkAction, setBulkAction] = useState<BulkActionName | null>(null);
   const bulkActions: BulkActionDef[] = [{ action: "suspend", label: "Suspend selected", variant: "danger" }];
@@ -58,10 +59,11 @@ export default function AdminWorkers() {
         limit: PAGE_SIZE,
         search: debounced,
         status,
+        verificationStatus,
         availability,
         sort,
       }),
-    [page, debounced, status, availability, sort],
+    [page, debounced, status, verificationStatus, availability, sort],
   );
 
   const closeDialog = () => {
@@ -156,6 +158,32 @@ export default function AdminWorkers() {
       render: (row) => <Badge tone={statusTone(row.status)}>{titleCase(row.status)}</Badge>,
     },
     {
+      key: "verification",
+      header: "Verification",
+      render: (row) => {
+        const vs = row.verificationStatus || "approved";
+        return (
+          <Badge
+            tone={
+              vs === "approved"
+                ? "success"
+                : vs === "rejected"
+                  ? "danger"
+                  : vs === "more_info_requested"
+                    ? "warning"
+                    : "info"
+            }
+          >
+            {vs === "more_info_requested"
+              ? "Info requested"
+              : vs === "approved"
+                ? "Verified"
+                : titleCase(vs)}
+          </Badge>
+        );
+      },
+    },
+    {
       key: "registered",
       header: "Registered",
       render: (row) => <span className="text-xs text-slate-500">{formatDate(row.registeredAt)}</span>,
@@ -217,6 +245,21 @@ export default function AdminWorkers() {
               <option value="">All statuses</option>
               <option value="active">Active</option>
               <option value="suspended">Suspended</option>
+            </Select>
+          </Field>
+          <Field label="Verification">
+            <Select
+              value={verificationStatus}
+              onChange={(event) => {
+                setVerificationStatus(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Any verification</option>
+              <option value="pending">Pending review</option>
+              <option value="more_info_requested">Info requested</option>
+              <option value="approved">Verified</option>
+              <option value="rejected">Rejected</option>
             </Select>
           </Field>
           <Field label="Availability">

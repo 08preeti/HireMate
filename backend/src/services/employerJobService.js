@@ -30,6 +30,7 @@ import {
 import { notifyJobClosed, notifyJobUpdated } from "./notificationService.js";
 import { resolvePhotos } from "./jobPhotos.js";
 import { getJobCategories } from "./platformSettings.js";
+import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
 import { resolveJobCategoryMedia } from "../utils/jobCategories.js";
 
 const everyLanguage = (value) => ({ en: value, hi: value, mr: value });
@@ -207,6 +208,7 @@ async function settleApplicants(job, kind, shouldDecline) {
 }
 
 export async function updateEmployerJob(employerId, jobId, body) {
+  await assertEmployerCanPostJobs(employerId);
   const job = await loadOwnedJob(employerId, jobId);
   if (job.status === "completed")
     throw new HttpError(409, "A completed job cannot be edited");
@@ -356,6 +358,7 @@ export async function closeEmployerJob(
   jobId,
   { declinePending: decline = false } = {},
 ) {
+  await assertEmployerCanPostJobs(employerId);
   const job = await loadOwnedJob(employerId, jobId);
   if (job.status === "closed")
     throw new HttpError(409, "This job is already closed");
@@ -379,6 +382,7 @@ export async function closeEmployerJob(
 }
 
 export async function reopenEmployerJob(employerId, jobId) {
+  await assertEmployerCanPostJobs(employerId);
   const job = await loadOwnedJob(employerId, jobId);
   if (job.status === "completed")
     throw new HttpError(409, "A completed job cannot be reopened");
@@ -413,6 +417,7 @@ export async function fillEmployerJob(
   jobId,
   { declinePending: decline = false } = {},
 ) {
+  await assertEmployerCanPostJobs(employerId);
   const job = await loadOwnedJob(employerId, jobId);
   if (job.status !== "active")
     throw new HttpError(
@@ -457,6 +462,7 @@ export async function fillEmployerJob(
 }
 
 export async function completeEmployerJob(employerId, jobId) {
+  await assertEmployerCanPostJobs(employerId);
   const job = await loadOwnedJob(employerId, jobId);
   if (job.status === "completed")
     throw new HttpError(409, "This job is already completed");
@@ -496,6 +502,7 @@ export async function completeEmployerJob(employerId, jobId) {
 }
 
 export async function deleteEmployerJob(employerId, jobId) {
+  await assertEmployerCanPostJobs(employerId);
   const job = await loadOwnedJob(employerId, jobId);
   if (await Application.exists({ job: job._id })) {
     throw new HttpError(

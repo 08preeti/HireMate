@@ -5,17 +5,23 @@ import {
   getDashboardOverview,
 } from "../services/adminPortalDashboardService.js";
 import {
+  approveWorker,
   getWorkerDetail,
+  getWorkerVerificationDocument,
   listWorkers,
   reactivateWorker,
+  rejectWorker,
+  requestWorkerVerificationInfo,
   suspendWorker,
 } from "../services/adminPortalWorkerService.js";
 import {
   getEmployerDetail,
+  getEmployerVerificationDocument,
   listEmployers,
   reactivateEmployer,
   approveEmployer,
   rejectEmployer,
+  requestEmployerVerificationInfo,
   suspendEmployer,
 } from "../services/adminPortalEmployerService.js";
 import { getJobDetail, listJobs, moderateJob } from "../services/adminPortalJobService.js";
@@ -176,6 +182,57 @@ export async function workerReactivate(req, res) {
   }
 }
 
+export async function workerApprove(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Worker verified and approved.",
+      data: await approveWorker(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not approve the worker");
+  }
+}
+
+export async function workerReject(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Worker verification rejected.",
+      data: await rejectWorker(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not reject the worker");
+  }
+}
+
+export async function workerRequestInfo(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Verification feedback sent to worker.",
+      data: await requestWorkerVerificationInfo(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not request verification information");
+  }
+}
+
+export async function workerDocument(req, res) {
+  try {
+    const doc = await getWorkerVerificationDocument(req);
+    res.set({
+      "Content-Type": doc.contentType,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": `inline; filename="${doc.filename}"`,
+    });
+    res.send(doc.data);
+  } catch (err) {
+    sendError(res, err, "Document not found");
+  }
+}
+
 export async function employers(req, res) {
   try {
     res.json(listResponse(await listEmployers(req.query)));
@@ -237,6 +294,33 @@ export async function employerReject(req, res) {
     });
   } catch (err) {
     sendError(res, err, "Could not reject the employer");
+  }
+}
+
+export async function employerRequestInfo(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Verification feedback sent to employer.",
+      data: await requestEmployerVerificationInfo(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not request verification information");
+  }
+}
+
+export async function employerDocument(req, res) {
+  try {
+    const doc = await getEmployerVerificationDocument(req);
+    res.set({
+      "Content-Type": doc.contentType,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": `inline; filename="${doc.filename}"`,
+    });
+    res.send(doc.data);
+  } catch (err) {
+    sendError(res, err, "Document not found");
   }
 }
 

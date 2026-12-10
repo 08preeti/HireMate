@@ -8,6 +8,22 @@ import { getEmployerSummaries } from "./workLifecycleService.js";
 import { assertJobOpen, healJobStatus } from "./vacancyService.js";
 import { distanceKm } from "../utils/geo.js";
 import { ADMIN_ONLY_JOB_FIELDS, publicJobFilter } from "../utils/jobModeration.js";
+import {
+  ACCOUNT_NOT_VERIFIED_CODE,
+  isValidPincode,
+  validateGovernmentId,
+  verificationActionBlock,
+} from "../utils/profileVerification.js";
+
+export function assertWorkerVerified(worker) {
+  const block = verificationActionBlock(worker, "worker");
+  if (block) {
+    throw new HttpError(403, block.message, {
+      code: ACCOUNT_NOT_VERIFIED_CODE,
+      verificationStatus: block.status,
+    });
+  }
+}
 
 const NEARBY_RADIUS_KM = 20;
 
@@ -35,6 +51,10 @@ export async function getProfile(workerId) {
 export async function updateProfile(workerId, body) {
   const {
     location,
+    address,
+    city,
+    state,
+    pincode,
     name,
     skills,
     gender,
@@ -43,24 +63,59 @@ export async function updateProfile(workerId, body) {
     experienceDetails,
     serviceAreas,
     availability,
+    governmentIdType,
+    governmentIdNumber,
   } = body;
   const set = {
-    ...(location && { location }),
-    ...(name && { name }),
-    ...(skills && { skills }),
+    ...(location !== undefined && { location: String(location).trim().slice(0, 120) }),
+    ...(name && { name: String(name).trim().slice(0, 80) }),
+    ...(skills !== undefined && { skills: String(skills).trim().slice(0, 200) }),
     ...((gender === "male" || gender === "female") && { gender }),
   };
-  if (about !== undefined) set.about = about.trim();
+  if (address !== undefined) {
+    const cleanAddr = String(address).trim().slice(0, 200);
+    if (cleanAddr && cleanAddr.length < 5) {
+      throw new HttpError(400, "Residential address must be at least 5 characters.");
+    }
+    set.address = cleanAddr;
+  }
+  if (city !== undefined) set.city = String(city).trim().slice(0, 80);
+  if (state !== undefined) set.state = String(state).trim().slice(0, 80);
+  if (pincode !== undefined) {
+    const cleanPin = String(pincode).trim();
+    if (cleanPin && !isValidPincode(cleanPin)) {
+      throw new HttpError(400, "PIN code must be exactly 6 digits.");
+    }
+    set.pincode = cleanPin;
+  }
+  if (governmentIdType !== undefined || governmentIdNumber !== undefined) {
+    const existing = await Worker.findById(workerId).select("governmentIdType +governmentIdNumber").lean();
+    const idType = governmentIdType !== undefined ? governmentIdType : existing?.governmentIdType;
+    const idNum = governmentIdNumber !== undefined ? governmentIdNumber : existing?.governmentIdNumber;
+    if (idType || idNum) {
+      const gov = validateGovernmentId(idType, idNum);
+      set.governmentIdType = gov.governmentIdType;
+      set.governmentIdNumber = gov.governmentIdNumber;
+      set.governmentIdMasked = gov.governmentIdMasked;
+    }
+  }
+  if (about !== undefined) set.about = String(about).trim().slice(0, 800);
   if (experienceDetails !== undefined)
-    set.experienceDetails = experienceDetails.trim();
+    set.experienceDetails = String(experienceDetails).trim().slice(0, 600);
   const unset = {};
   if (experienceYears !== undefined) {
     if (experienceYears === null || experienceYears === "")
       unset.experienceYears = "";
-    else set.experienceYears = Number(experienceYears);
+    else {
+      const yrs = Number(experienceYears);
+      if (!Number.isFinite(yrs) || yrs < 0 || yrs > 60) {
+        throw new HttpError(400, "Experience years must be between 0 and 60.");
+      }
+      set.experienceYears = yrs;
+    }
   }
   if (serviceAreas !== undefined)
-    set.serviceAreas = serviceAreas.map((a) => a.trim()).filter(Boolean);
+    set.serviceAreas = serviceAreas.map((a) => String(a).trim()).filter(Boolean);
   if (availability !== undefined) {
     const { isAvailable, days, from, to } = availability;
     if (isAvailable !== undefined)
@@ -73,7 +128,7 @@ export async function updateProfile(workerId, body) {
     workerId,
     { $set: set, ...(Object.keys(unset).length && { $unset: unset }) },
     { new: true },
-  ).select("-otp -otpExpires -otpAttempts");
+  ).select("-otp -otpExpires -otpAttempts -governmentIdNumber");
   if (!updated) throw new HttpError(404, "Worker not found");
   return updated;
 }
@@ -120,6 +175,7 @@ export async function findNearbyJobs(lat, lng) {
 export async function acceptJob(workerId, jobId) {
   const worker = await Worker.findById(workerId);
   if (!worker) throw new HttpError(401, "Account not found");
+  assertWorkerVerified(worker);
 
   await healJobStatus(jobId);
   const job = await Job.findById(jobId);

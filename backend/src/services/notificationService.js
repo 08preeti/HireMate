@@ -928,3 +928,59 @@ export async function notifySuspensionExpired({ role, recipient }) {
     "suspension_expired",
   );
 }
+
+export async function notifyUserVerification({
+  role,
+  recipient,
+  type,
+  title,
+  message,
+  meta,
+  dedupeKey,
+}) {
+  if (!recipient || !["worker", "employer"].includes(role)) return;
+  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) return;
+  await createMany(
+    [
+      {
+        recipient,
+        role,
+        type,
+        title,
+        message,
+        meta,
+        dedupeKey: dedupeKey || `${type}:${role}:${recipient}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+      },
+    ],
+    type,
+  );
+}
+
+export async function notifyVerificationAdmins({
+  type,
+  title,
+  message,
+  meta,
+  dedupeKey,
+}) {
+  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) return { created: 0, existing: 0 };
+  const admins = await Admin.find({
+    status: "active",
+    $or: [
+      { accountType: ADMIN_ACCOUNT_TYPES.SUPER_ADMIN },
+      { permissions: ADMIN_PERMISSIONS.USERS_MANAGE },
+    ],
+  })
+    .select("_id")
+    .lean();
+  const ids = admins.map((a) => String(a._id));
+  if (!ids.length) return { created: 0, existing: 0 };
+  return notifyAdmins({
+    adminIds: ids,
+    type,
+    title,
+    message,
+    meta,
+    dedupeKey: dedupeKey || `${type}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+  });
+}

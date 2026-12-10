@@ -41,7 +41,12 @@ export interface SendOtpResponse extends ApiErrorBody {
 export interface EmployerAccount {
   status: "active" | "pending" | "rejected" | "suspended";
   verified: boolean;
+  verificationStatus?: "pending" | "more_info_requested" | "approved" | "rejected";
   rejectionReason: string;
+  verificationNotes?: string;
+  verificationMissingFields?: string[];
+  verificationSubmittedAt?: string | null;
+  verificationReviewedAt?: string | null;
 }
 
 export interface EmployerDashboardResponse {

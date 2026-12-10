@@ -79,6 +79,28 @@ export const portalWorkersApi = {
     adminPortalRequest<Paginated<PortalWorkerSummary>>("GET", `/workers${toQuery(query)}`),
   get: (id: string) =>
     adminPortalRequest<ApiEnvelope<PortalWorkerDetail>>("GET", `/workers/${enc(id)}`),
+  approve: (id: string, reason?: string) =>
+    adminPortalRequest<ApiEnvelope<{ status: string; verificationStatus: string; verified: boolean }>>(
+      "POST",
+      `/workers/${enc(id)}/approve`,
+      { reason },
+    ),
+  reject: (id: string, reason: string) =>
+    adminPortalRequest<ApiEnvelope<{ status: string; verificationStatus: string; verified: boolean }>>(
+      "POST",
+      `/workers/${enc(id)}/reject`,
+      { reason },
+    ),
+  requestInfo: (id: string, input: { message: string; missingFields?: string[]; reuploadDocIds?: string[] }) =>
+    adminPortalRequest<ApiEnvelope<{ verificationStatus: string }>>(
+      "POST",
+      `/workers/${enc(id)}/request-info`,
+      input,
+    ),
+  fetchDocumentBlobUrl: async (workerId: string, docId: string): Promise<string> => {
+    const blob = await adminPortalDownload(`/workers/${enc(workerId)}/documents/${enc(docId)}`);
+    return URL.createObjectURL(blob);
+  },
   suspend: (id: string, reason: string) =>
     adminPortalRequest<ApiEnvelope<PortalWorkerSummary>>("POST", `/workers/${enc(id)}/suspend`, {
       reason,
@@ -100,16 +122,26 @@ export const portalEmployersApi = {
     }),
   reactivate: (id: string) =>
     adminPortalRequest<ApiEnvelope<PortalEmployerSummary>>("POST", `/employers/${enc(id)}/reactivate`, {}),
-  approve: (id: string) =>
+  approve: (id: string, reason?: string) =>
     adminPortalRequest<ApiEnvelope<{ status: PortalEmployerStatus; verified: boolean }>>(
       "POST",
       `/employers/${enc(id)}/approve`,
-      {},
+      { reason },
     ),
   reject: (id: string, reason: string) =>
     adminPortalRequest<ApiEnvelope<{ status: PortalEmployerStatus }>>("POST", `/employers/${enc(id)}/reject`, {
       reason,
     }),
+  requestInfo: (id: string, input: { message: string; missingFields?: string[]; reuploadDocIds?: string[] }) =>
+    adminPortalRequest<ApiEnvelope<{ verificationStatus: string }>>(
+      "POST",
+      `/employers/${enc(id)}/request-info`,
+      input,
+    ),
+  fetchDocumentBlobUrl: async (employerId: string, docId: string): Promise<string> => {
+    const blob = await adminPortalDownload(`/employers/${enc(employerId)}/documents/${enc(docId)}`);
+    return URL.createObjectURL(blob);
+  },
 };
 
 export const portalJobsApi = {

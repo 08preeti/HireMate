@@ -39,6 +39,53 @@ export interface ApiEnvelope<T> {
 
 export type PortalWorkerStatus = "active" | "suspended";
 export type PortalEmployerStatus = "active" | "pending" | "rejected" | "suspended";
+export type PortalVerificationStatus =
+  | "pending"
+  | "more_info_requested"
+  | "approved"
+  | "rejected";
+
+export interface PortalVerificationDoc {
+  id: string;
+  docType: string;
+  title: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  status: "submitted" | "approved" | "reupload_requested";
+  reviewNote?: string;
+  uploadedAt: string;
+  url: string;
+}
+
+export interface PortalVerificationHistory {
+  event: string;
+  status: string;
+  note?: string;
+  missingFields?: string[];
+  actorType?: string;
+  actorName?: string;
+  at: string;
+}
+
+export interface PortalVerificationDetail {
+  status: PortalVerificationStatus;
+  verified: boolean;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string;
+  notes: string;
+  missingFields: string[];
+  completeness: {
+    percent: number;
+    readyForVerification: boolean;
+    missingRequired: { key: string; label: string }[];
+    missingOptional: { key: string; label: string }[];
+    checks: { key: string; label: string; required: boolean; done: boolean }[];
+  };
+  documents: PortalVerificationDoc[];
+  history: PortalVerificationHistory[];
+}
 export type PortalAuditType = "action" | "view" | "export";
 export type PortalModerationStatus =
   | "pending"
@@ -98,11 +145,20 @@ export interface PortalWorkerSummary {
   phone: string;
   city: string;
   state: string;
+  address?: string;
+  pincode?: string;
+  governmentIdType?: string;
+  governmentIdMasked?: string;
   skills: string[];
   experienceYears: number;
   availability: "available" | "unavailable";
   bio: string;
   status: PortalWorkerStatus;
+  verified?: boolean;
+  verificationStatus?: PortalVerificationStatus;
+  verificationSubmittedAt?: string | null;
+  verificationReviewedAt?: string | null;
+  rejectionReason?: string;
   rating: number;
   reviewCount: number;
   completedJobs: number;
@@ -120,6 +176,10 @@ export interface PortalEmployerSummary {
   industry: string;
   city: string;
   state: string;
+  address?: string;
+  pincode?: string;
+  governmentIdType?: string;
+  governmentIdMasked?: string;
   website: string;
   companySize: string;
   about: string;
@@ -127,6 +187,10 @@ export interface PortalEmployerSummary {
   rating: number;
   reviewCount: number;
   verified: boolean;
+  verificationStatus?: PortalVerificationStatus;
+  verificationSubmittedAt?: string | null;
+  verificationReviewedAt?: string | null;
+  rejectionReason?: string;
   registeredAt: string;
   suspensionReason: string;
   suspendedAt: string | null;
@@ -198,9 +262,12 @@ export interface PortalReportFlag {
 
 export interface PortalWorkerDetail extends PortalWorkerSummary {
   suspendedUntil?: string | null;
+  experienceDetails?: string;
+  serviceAreas?: string[];
   strikes?: PortalStrikesSummary;
   reportingActivity?: PortalReporterStanding;
   reports?: PortalAccountReports;
+  verification?: PortalVerificationDetail;
   applications?: PortalApplicationSummary[];
   workHistory?: PortalWorkRecord[];
   stats?: {
@@ -218,6 +285,7 @@ export interface PortalEmployerDetail extends PortalEmployerSummary {
   strikes?: PortalStrikesSummary;
   reportingActivity?: PortalReporterStanding;
   reports?: PortalAccountReports;
+  verification?: PortalVerificationDetail;
   jobs?: PortalJobSummary[];
   applications?: PortalApplicationSummary[];
   completedWork?: number;

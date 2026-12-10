@@ -18,7 +18,9 @@ import WorkerSpotlight, { type Anchor } from "./WorkerSpotlight";
 import { useAuth } from "@/context/AuthContext";
 import { useEmployerT, type EmployerKey } from "@/i18n/employerText";
 import { getSeenCount } from "@/lib/seenApplications";
+import { ApiError } from "@/services/api";
 import { getEmployerDashboard, getWorkersList } from "@/services/employer";
+import { noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
 import type { WorkerListItem } from "@/types";
 
 type SortKey = "newest" | "rating" | "name";
@@ -74,6 +76,7 @@ export default function Workers() {
   const [workers, setWorkers] = useState<WorkerListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [verificationBlocked, setVerificationBlocked] = useState(false);
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set()); // joined while this page was open
   const [bannerOpen, setBannerOpen] = useState(true);
   const [query, setQuery] = useState("");
@@ -103,8 +106,14 @@ export default function Workers() {
       }
       setWorkers(list);
       setFailed(false);
-    } catch {
-      setFailed(true);
+      setVerificationBlocked(false);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.code === "ACCOUNT_NOT_VERIFIED") {
+        setVerificationBlocked(true);
+        setFailed(false);
+      } else {
+        setFailed(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -328,6 +337,24 @@ export default function Workers() {
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="h-[190px] rounded-2xl bg-slate-200" />
             ))}
+          </div>
+        ) : verificationBlocked ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-8 text-center">
+            <p className="m-0 text-[15px] font-semibold text-amber-950">
+              Account verification is required before browsing and hiring workers.
+            </p>
+            <p className="m-0 mt-1 text-[13px] text-amber-800">
+              Complete your company profile, address, and government ID verification first.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                if (employer) publishVerificationGate(noticeFromSessionUser(employer, "employer"));
+              }}
+              className="mt-4 h-9 cursor-pointer rounded-lg bg-[#0b2a5c] px-4 text-[13px] font-semibold text-white hover:bg-[#09214a]"
+            >
+              Check verification status
+            </button>
           </div>
         ) : failed && workers.length === 0 ? (
           <div className="rounded-xl bg-white border border-dashed border-slate-300 p-10 text-center">

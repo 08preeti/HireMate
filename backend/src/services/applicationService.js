@@ -15,6 +15,8 @@ import {
 import { LOCATION_SHARING_STATUSES } from "../constants/locationRules.js";
 import { publishChanged } from "./trackingHub.js";
 import { assertJobApproved } from "../utils/jobModeration.js";
+import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
+import { assertWorkerVerified } from "./workerService.js";
 import {
   RESERVING_STATUSES,
   assertJobOpen,
@@ -120,8 +122,11 @@ export async function decideApplication(employerId, applicationId, decision) {
     (!job || job.employer.toString() === employerId);
   if (!ownsIt) throw new HttpError(403, "Not authorized");
   if (!job) throw new HttpError(404, "Job not found");
-  // Never confirm a new worker on a job that moderation has taken offline.
-  if (decision === "accepted") assertJobApproved(job);
+  // Never confirm a new worker on a job that moderation has taken offline, or for an unverified employer.
+  if (decision === "accepted") {
+    await assertEmployerCanPostJobs(employerId);
+    assertJobApproved(job);
+  }
 
   const pendingFilter = {
     _id: application._id,
@@ -175,6 +180,7 @@ export async function decideApplication(employerId, applicationId, decision) {
 export async function applyToJob(workerId, jobId, { applicantName, message }) {
   const worker = await Worker.findById(workerId);
   if (!worker) throw new HttpError(401, "Account not found");
+  assertWorkerVerified(worker);
 
   const name = applicantName || worker.name;
   const contact = worker.phone;
@@ -219,6 +225,10 @@ export async function respondToOffer(auth, applicationId, response) {
   if (!application) throw new HttpError(404, "Not found");
   if (!ownsApplication(auth, application))
     throw new HttpError(403, "Not authorized");
+  if (auth?.id) {
+    const worker = await Worker.findById(auth.id);
+    if (worker) assertWorkerVerified(worker);
+  }
 
   const updated = await runAtomic(async (session, onUndo) => {
     const changed = await Application.findOneAndUpdate(
@@ -313,6 +323,10 @@ export async function withdrawApplication(auth, applicationId, reasonInput) {
   if (!application) throw new HttpError(404, "Not found");
   if (!ownsApplication(auth, application))
     throw new HttpError(403, "Not authorized");
+  if (auth?.id) {
+    const worker = await Worker.findById(auth.id);
+    if (worker) assertWorkerVerified(worker);
+  }
   if (!WORKER_CANCELLABLE.includes(application.status)) {
     throw new HttpError(
       409,
@@ -349,6 +363,7 @@ export async function cancelApplication(
   if (!application) throw new HttpError(404, "Not found");
   if (application.employer.toString() !== employerId)
     throw new HttpError(403, "Not authorized");
+  await assertEmployerCanPostJobs(employerId);
   if (!EMPLOYER_CANCELLABLE.includes(application.status)) {
     throw new HttpError(
       409,
@@ -399,6 +414,10 @@ export async function updateApplicationStatus(auth, applicationId, status) {
   if (!application) throw new HttpError(404, "Not found");
   if (!ownsApplication(auth, application))
     throw new HttpError(403, "Not authorized");
+  if (auth?.id) {
+    const worker = await Worker.findById(auth.id);
+    if (worker) assertWorkerVerified(worker);
+  }
 
   const allowedFrom = JOURNEY_TRANSITIONS[status] || [];
   if (!allowedFrom.includes(application.status)) {
@@ -429,6 +448,10 @@ export async function setLocationConsent(auth, applicationId, consent) {
   if (!application) throw new HttpError(404, "Not found");
   if (!ownsApplication(auth, application))
     throw new HttpError(403, "Not authorized");
+  if (auth?.id) {
+    const worker = await Worker.findById(auth.id);
+    if (worker) assertWorkerVerified(worker);
+  }
 
   if (!consent) {
     await Application.updateOne(

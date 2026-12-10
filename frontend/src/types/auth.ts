@@ -2,6 +2,67 @@
 
 export type UserRole = "worker" | "employer";
 
+export type VerificationStatus =
+  | "pending"
+  | "more_info_requested"
+  | "approved"
+  | "rejected";
+
+export interface VerificationDocMeta {
+  id: string;
+  docType: string;
+  title: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  status: "submitted" | "approved" | "reupload_requested";
+  reviewNote?: string;
+  uploadedAt: string;
+  url: string;
+}
+
+export interface VerificationHistoryEntry {
+  event: string;
+  status: string;
+  note?: string;
+  missingFields?: string[];
+  actorType?: "worker" | "employer" | "admin" | "system";
+  actorName?: string;
+  at: string;
+}
+
+export interface VerificationCheckItem {
+  key: string;
+  label: string;
+  required: boolean;
+  done: boolean;
+}
+
+export interface VerificationCompleteness {
+  percent: number;
+  readyForVerification: boolean;
+  missingRequired: { key: string; label: string }[];
+  missingOptional: { key: string; label: string }[];
+  checks: VerificationCheckItem[];
+}
+
+export interface ProfileVerificationSummary {
+  status: VerificationStatus;
+  verified: boolean;
+  submitted?: boolean;
+  hasDocuments?: boolean;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  rejectionReason: string;
+  notes: string;
+  missingFields: string[];
+  governmentIdType?: string;
+  governmentIdMasked?: string;
+  completeness: VerificationCompleteness;
+  documents: VerificationDocMeta[];
+  history: VerificationHistoryEntry[];
+}
+
 export interface LatLng {
   lat: number;
   lng: number;
@@ -15,7 +76,19 @@ export interface Worker {
   contact?: string;
   skills?: string;
   location?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
   gender?: "male" | "female" | "";
+  governmentIdType?: string;
+  governmentIdMasked?: string;
+  verified?: boolean;
+  verificationStatus?: VerificationStatus;
+  verificationSubmittedAt?: string | null;
+  rejectionReason?: string;
+  verificationNotes?: string;
+  verificationMissingFields?: string[];
   rating?: number | string;
   totalReviews?: number;
   currentLocation?: LatLng;
@@ -54,8 +127,27 @@ export interface Employer {
   _id: string;
   companyName?: string;
   email?: string;
+  contactName?: string;
+  phone?: string;
+  industry?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  website?: string;
+  companySize?: string;
+  about?: string;
   /** Small profile photo as a data URL ("" or missing = none). */
   photo?: string;
+  governmentIdType?: string;
+  governmentIdMasked?: string;
+  status?: "active" | "pending" | "rejected" | "suspended";
+  verified?: boolean;
+  verificationStatus?: VerificationStatus;
+  verificationSubmittedAt?: string | null;
+  rejectionReason?: string;
+  verificationNotes?: string;
+  verificationMissingFields?: string[];
 }
 
 export type User = Worker | Employer;

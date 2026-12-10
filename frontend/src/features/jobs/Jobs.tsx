@@ -47,6 +47,7 @@ import { paymentMethodLabel } from "@/i18n/formatters";
 import { haversine } from "@/lib/geo";
 import { jobPhotoUrl, resolveMediaUrl } from "@/lib/jobPhotos";
 import { PLATFORM_REFRESH_EVENT } from "@/lib/platformEvents";
+import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
 import { getJobs } from "@/services/jobs";
 import type { PublicJobCategory } from "@/services/publicSettings";
 import { getMyJobs } from "@/services/workers";
@@ -190,14 +191,23 @@ export default function Jobs() {
 
   const router = useRouter();
   const params = useSearchParams();
-  const { role, worker } = useAuth();
+  const { role, worker, loading: authLoading } = useAuth();
   const { language } = useLanguage();
   const { jobCategories, refresh: refreshSettings } = usePlatformSettings();
   const t = translations[language];
   const L = (en: string, hi: string, mr: string) =>
     language === "hi" ? hi : language === "mr" ? mr : en;
 
+  const workerBlockedByVerification =
+    !authLoading && role === "worker" && Boolean(worker) && !isClientAccountVerified(worker, "worker");
+
   useEffect(() => {
+    if (authLoading) return;
+    if (workerBlockedByVerification && worker) {
+      setLoading(false);
+      publishVerificationGate(noticeFromSessionUser(worker, "worker"));
+      return;
+    }
     let active = true;
     const loadLatestJobs = (initialLoad = false) => {
       getJobs()
@@ -228,7 +238,7 @@ export default function Jobs() {
       window.removeEventListener(PLATFORM_REFRESH_EVENT, onRefresh);
       window.removeEventListener("focus", onFocus);
     };
-  }, [refreshSettings]);
+  }, [authLoading, workerBlockedByVerification, worker, refreshSettings]);
 
   useEffect(() => {
     if (role !== "worker" || !worker?.phone) return;
@@ -383,6 +393,48 @@ export default function Jobs() {
     setArea("");
     setSort("default");
   };
+
+  if (workerBlockedByVerification && worker) {
+    return (
+      <div className="font-poppins mx-auto max-w-[640px] px-4 py-12">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center shadow-sm">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+            <FiShield size={24} />
+          </div>
+          <h1 className="m-0 text-[20px] font-bold text-[#0b1b3d]">
+            {L(
+              "Profile Verification Required",
+              "प्रोफ़ाइल सत्यापन आवश्यक है",
+              "प्रोफाइल पडताळणी आवश्यक आहे",
+            )}
+          </h1>
+          <p className="mb-0 mt-2 text-[14px] leading-relaxed text-amber-950">
+            {L(
+              "You can browse, view, and apply for jobs only after Admin verifies and approves your complete profile, address, and government ID document.",
+              "एडमिन द्वारा आपकी प्रोफ़ाइल, पता और सरकारी पहचान दस्तावेज़ स्वीकृत करने के बाद ही आप नौकरियां देख और आवेदन कर सकते हैं।",
+              "अ‍ॅडमिनने तुमची प्रोफाइल, पत्ता आणि शासकीय ओळखपत्र मंजूर केल्यानंतरच तुम्ही नोकऱ्या पाहू आणि अर्ज करू शकता.",
+            )}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => publishVerificationGate(noticeFromSessionUser(worker, "worker"))}
+              className="cursor-pointer rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#0b1b3d] hover:bg-amber-100/50"
+            >
+              {L("View Status Details", "स्थिति विवरण देखें", "स्थिती तपशील पहा")}
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/worker-profile#verification")}
+              className="cursor-pointer rounded-xl bg-[#0b2a5c] px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[#09214a]"
+            >
+              {L("Complete Verification", "सत्यापन पूरा करें", "पडताळणी पूर्ण करा")}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (loading)
     return (

@@ -17,7 +17,14 @@ import {
 } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
 import { reportsAgainstAccount, reporterStandingForAccount, strikesForAccount } from "./adminAccountReports.js";
-import { cleanRejectionReason } from "../utils/employerApproval.js";
+import {
+  adminApproveProfile,
+  adminRejectProfile,
+  adminRequestMoreInfo,
+  buildVerificationSummary,
+  listVerificationDocuments,
+  streamVerificationDoc,
+} from "./verificationService.js";
 import { suspendedUntilFor } from "../utils/reportRules.js";
 
 const SORTS = {
@@ -41,6 +48,35 @@ export function buildEmployerFilter(rawQuery = {}) {
   if (location) filter.city = new RegExp(`^${escapeRegex(location)}$`, "i");
   if (rawQuery.verified === "true") filter.verified = true;
   if (rawQuery.verified === "false") filter.verified = { $ne: true };
+  if (rawQuery.verificationStatus === "more_info_requested") {
+    filter.verificationStatus = "more_info_requested";
+  } else if (rawQuery.verificationStatus === "pending") {
+    filter.$and = [
+      ...(filter.$and || []),
+      {
+        $or: [
+          { verificationStatus: "pending" },
+          { status: "pending", verificationStatus: { $ne: "more_info_requested" } },
+        ],
+      },
+    ];
+  } else if (rawQuery.verificationStatus === "rejected") {
+    filter.$and = [
+      ...(filter.$and || []),
+      { $or: [{ verificationStatus: "rejected" }, { status: "rejected" }] },
+    ];
+  } else if (rawQuery.verificationStatus === "approved") {
+    filter.$and = [
+      ...(filter.$and || []),
+      {
+        $or: [
+          { verificationStatus: "approved" },
+          { verified: true },
+          { status: { $nin: ["pending", "rejected", "suspended"] }, verificationStatus: { $exists: false } },
+        ],
+      },
+    ];
+  }
   const search = cleanText(rawQuery.search);
   if (search) {
     const rx = new RegExp(escapeRegex(search), "i");
@@ -130,17 +166,20 @@ export async function getEmployerDetail(id) {
     : [];
   const appCountByJob = new Map(applicationCounts.map((row) => [String(row._id), row.count]));
 
-  const [reports, strikes, reportingActivity] = await Promise.all([
+  const [reports, strikes, reportingActivity, docs] = await Promise.all([
     reportsAgainstAccount("employer", employer._id),
     strikesForAccount("employer", employer._id),
     reporterStandingForAccount("employer", employer._id),
+    listVerificationDocuments("employer", employer._id, { forAdmin: true }),
   ]);
+  const verification = await buildVerificationSummary("employer", employer, docs, { forAdmin: true });
 
   return {
     ...employerSummary(employer),
     suspendedUntil: employer.suspendedUntil || null,
     strikes,
     reportingActivity,
+    verification,
     jobs: jobs.map((job) =>
       jobSummary(job, {
         employer,
@@ -165,6 +204,8 @@ export async function suspendEmployer(req) {
   if (!employer) throw new HttpError(404, "Employer not found");
   if (employer.status === "suspended")
     throw new HttpError(409, "This employer is already suspended.");
+  if (["pending", "rejected"].includes(employer.status))
+    throw new HttpError(409, "Reject this unapproved employer instead of suspending it.");
   const reason = cleanText(req.body?.reason, 1000);
   if (reason.length < 5) throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
   if (req.body?.confirmation !== true) throw new HttpError(400, "Confirm this action before continuing.");
@@ -195,6 +236,8 @@ export async function reactivateEmployer(req) {
   const employer = await Employer.findById(req.params.id);
   if (!employer) throw new HttpError(404, "Employer not found");
   if (employer.status === "active") throw new HttpError(409, "This employer is already active.");
+  if (employer.status !== "suspended")
+    throw new HttpError(409, "Only a suspended employer can be reactivated.");
   const previousReason = employer.suspensionReason;
 
   employer.status = "active";
@@ -221,59 +264,12 @@ export async function reactivateEmployer(req) {
  * approval or was rejected, makes the account active so it can post jobs. A suspended employer must
  * be reactivated first so approval can never be used to bypass a suspension.
  */
-export async function approveEmployer(req) {
-  const employer = await Employer.findById(req.params.id);
-  if (!employer) throw new HttpError(404, "Employer not found");
-  if (employer.status === "suspended")
-    throw new HttpError(409, "Reactivate this suspended employer before approving it.");
-  const needsActivation = employer.status === "pending" || employer.status === "rejected";
-  if (employer.verified === true && !needsActivation)
-    throw new HttpError(409, "This employer is already approved.");
-
-  const previousStatus = employer.status || "active";
-  employer.verified = true;
-  employer.status = "active";
-  employer.approvedAt = new Date();
-  employer.approvedBy = req.admin?._id;
-  employer.rejectedAt = undefined;
-  employer.rejectedBy = undefined;
-  employer.rejectionReason = "";
-  await employer.save();
-
-  await auditFromRequest(req, {
-    action: "employer.approved",
-    module: "employers",
-    targetType: "employer",
-    targetId: employer._id,
-    targetLabel: employer.companyName,
-    details: { reason: cleanText(req.body?.reason, 1000), previousStatus },
-  });
-
-  return { status: employer.status, verified: true };
-}
+export const approveEmployer = (req) => adminApproveProfile(req, "employer");
 
 /** Rejects an employer that is waiting for approval. The reason is shown to the employer. */
-export async function rejectEmployer(req) {
-  const employer = await Employer.findById(req.params.id);
-  if (!employer) throw new HttpError(404, "Employer not found");
-  if (employer.status !== "pending")
-    throw new HttpError(409, "Only an employer that is waiting for approval can be rejected.");
-  const reason = cleanRejectionReason(req.body?.reason);
+export const rejectEmployer = (req) => adminRejectProfile(req, "employer");
 
-  employer.status = "rejected";
-  employer.rejectionReason = reason;
-  employer.rejectedAt = new Date();
-  employer.rejectedBy = req.admin?._id;
-  await employer.save();
+export const requestEmployerVerificationInfo = (req) => adminRequestMoreInfo(req, "employer");
 
-  await auditFromRequest(req, {
-    action: "employer.rejected",
-    module: "employers",
-    targetType: "employer",
-    targetId: employer._id,
-    targetLabel: employer.companyName,
-    details: { reason },
-  });
-
-  return { status: employer.status };
-}
+export const getEmployerVerificationDocument = (req) =>
+  streamVerificationDoc("employer", req.params.id, req.params.docId);

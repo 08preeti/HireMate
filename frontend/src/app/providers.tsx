@@ -5,6 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { PlatformSettingsProvider } from "@/context/PlatformSettingsContext";
 import MaintenanceGate from "@/components/platform/MaintenanceGate";
+import VerificationPopupModal from "@/components/profile/VerificationPopupModal";
 import { AssistantProvider } from "@/context/AssistantContext";
 import { ToastProvider } from "@/components/ui/Toast";
 import { API_URL } from "@/config/env";
@@ -55,6 +56,7 @@ export default function Providers({ children }: { children: ReactNode }) {
           <AssistantProvider>
             <ToastProvider>
               <MaintenanceGate>{children}</MaintenanceGate>
+              <VerificationPopupModal />
             </ToastProvider>
           </AssistantProvider>
         </AuthProvider>

@@ -3,6 +3,8 @@ import Application from "../models/Application.js";
 import Worker from "../models/Worker.js";
 import { HttpError } from "../utils/httpError.js";
 import { ownsApplication } from "./applicationService.js";
+import { assertWorkerVerified } from "./workerService.js";
+import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
 import { publishChanged } from "./trackingHub.js";
 import {
   notifyCompletionDecision,
@@ -35,6 +37,10 @@ export async function requestCompletion(auth, applicationId) {
   const application = await loadApplication(applicationId);
   if (!ownsApplication(auth, application))
     throw new HttpError(403, "Not authorized");
+  if (auth?.id) {
+    const worker = await Worker.findById(auth.id);
+    if (worker) assertWorkerVerified(worker);
+  }
   if (application.status === "completed")
     throw new HttpError(409, "This work is already completed");
   if (application.status !== "arrived")
@@ -74,6 +80,7 @@ export async function decideCompletion(
 ) {
   const application = await loadApplication(applicationId);
   assertEmployer(application, employerId);
+  await assertEmployerCanPostJobs(employerId);
 
   const now = new Date();
   const filter = {
@@ -149,6 +156,7 @@ export async function rateApplication(
 ) {
   const application = await loadApplication(applicationId);
   assertEmployer(application, employerId);
+  await assertEmployerCanPostJobs(employerId);
   if (application.status !== "completed")
     throw new HttpError(
       409,

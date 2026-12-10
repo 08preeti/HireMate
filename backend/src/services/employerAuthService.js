@@ -17,6 +17,14 @@ const session = (employer) => ({
     email: employer.email,
     status: employer.status || "active",
     photo: employer.photo || "",
+    verified: employer.verified === true,
+    verificationStatus:
+      employer.verificationStatus ||
+      (employer.status === "pending"
+        ? "pending"
+        : employer.status === "rejected"
+          ? "rejected"
+          : "approved"),
   },
 });
 
@@ -30,13 +38,28 @@ export async function registerEmployer({
     throw new HttpError(400, "Email already registered");
 
   const hashedPassword = await bcrypt.hash(password, 10);
+  const initialStatus = await newEmployerStatus();
+  const now = new Date();
   let employer;
   try {
     employer = await Employer.create({
       companyName: companyName.trim(),
       email,
       password: hashedPassword,
-      status: await newEmployerStatus(),
+      status: initialStatus,
+      verified: false,
+      ...(initialStatus === "pending" && {
+        verificationStatus: "pending",
+        verificationHistory: [
+          {
+            event: "registered",
+            status: "pending",
+            note: "New employer account registered — pending profile verification",
+            actorType: "employer",
+            at: now,
+          },
+        ],
+      }),
     });
   } catch (err) {
     if (err.code === 11000)

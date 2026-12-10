@@ -45,7 +45,7 @@ const settingSchema = new mongoose.Schema(
     moderation: {
       autoApproveJobs: { type: Boolean, default: true },
       requireReasonForSuspension: { type: Boolean, default: true },
-      requireApprovalForNewEmployers: { type: Boolean, default: false },
+      requireApprovalForNewEmployers: { type: Boolean, default: true },
       defaultReportPriority: {
         type: String,
         enum: ["low", "medium", "high", "critical"],

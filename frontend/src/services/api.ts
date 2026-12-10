@@ -1,17 +1,25 @@
 // The ONLY place that talks HTTP to the Express API.
 // It attaches the signed-in user's token and handles expired sessions in one spot.
 import { API_URL } from "@/config/env";
-import { getToken } from "@/lib/session";
-import type { ApiErrorBody } from "@/types";
+import { getToken, readSession } from "@/lib/session";
+import { publishVerificationGate } from "@/lib/verificationGate";
+import type { ApiErrorBody, VerificationStatus } from "@/types";
 
 /** Thrown for non-2xx responses so callers can read the status and server message. */
 export class ApiError extends Error {
   status: number;
+  code?: string;
   fieldErrors?: Record<string, string>;
-  constructor(message: string, status: number, fieldErrors?: Record<string, string>) {
+  constructor(
+    message: string,
+    status: number,
+    fieldErrors?: Record<string, string>,
+    code?: string,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
     this.fieldErrors = fieldErrors;
   }
 }
@@ -61,12 +69,49 @@ async function request<T>(method: string, path: string, { body, auth = false }: 
 
   if (!res.ok) {
     if (res.status === 401 && auth) onUnauthorized?.();
+    const raw = data as {
+      code?: string;
+      role?: "worker" | "employer";
+      verificationStatus?: VerificationStatus;
+      accountStatus?: string;
+      submitted?: boolean;
+      hasDocuments?: boolean;
+      rejectionReason?: string;
+      notes?: string;
+      missingFields?: string[];
+    };
     // A suspended account is blocked by the server (code ACCOUNT_SUSPENDED): send it to the appeal screen.
-    if (res.status === 403 && auth && (data as { code?: string }).code === "ACCOUNT_SUSPENDED") {
+    if (res.status === 403 && auth && raw.code === "ACCOUNT_SUSPENDED") {
       if (typeof window !== "undefined" && window.location.pathname !== "/account-suspended")
         window.location.assign("/account-suspended");
     }
-    throw new ApiError(data.message || data.error || `Request failed (${res.status})`, res.status, data.errors);
+    if (
+      res.status === 403 &&
+      auth &&
+      (raw.code === "ACCOUNT_NOT_VERIFIED" || raw.code === "EMPLOYER_NOT_APPROVED")
+    ) {
+      const role = raw.role || readSession()?.role || "worker";
+      const status: VerificationStatus =
+        raw.verificationStatus ||
+        (raw.accountStatus === "rejected"
+          ? "rejected"
+          : "pending");
+      publishVerificationGate({
+        role,
+        status,
+        submitted: Boolean(raw.submitted),
+        hasDocuments: Boolean(raw.hasDocuments),
+        rejectionReason: raw.rejectionReason,
+        notes: raw.notes,
+        missingFields: Array.isArray(raw.missingFields) ? raw.missingFields : [],
+      });
+    }
+    throw new ApiError(
+      data.message || data.error || `Request failed (${res.status})`,
+      res.status,
+      data.errors,
+      raw.code,
+    );
   }
   return data;
 }

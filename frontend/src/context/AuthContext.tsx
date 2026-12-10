@@ -59,11 +59,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((verified) => {
         const current = readSession();
         if (!current || current.token !== stored.token) return;
+        const cUser = current.user as {
+          _id: string;
+          verified?: boolean;
+          verificationStatus?: string;
+          status?: string;
+          rejectionReason?: string;
+          verificationNotes?: string;
+          verificationSubmittedAt?: string | null;
+          name?: string;
+          companyName?: string;
+          photo?: string;
+        };
+        const vUser = verified.user as typeof cUser;
         if (
           current.role === verified.role &&
-          current.user._id === verified.user._id
-        )
+          cUser._id === vUser._id &&
+          cUser.verified === vUser.verified &&
+          cUser.verificationStatus === vUser.verificationStatus &&
+          cUser.status === vUser.status &&
+          cUser.rejectionReason === vUser.rejectionReason &&
+          cUser.verificationNotes === vUser.verificationNotes &&
+          cUser.verificationSubmittedAt === vUser.verificationSubmittedAt &&
+          cUser.name === vUser.name &&
+          cUser.companyName === vUser.companyName &&
+          cUser.photo === vUser.photo
+        ) {
           return;
+        }
         writeSession(verified);
         setSession(verified);
       })

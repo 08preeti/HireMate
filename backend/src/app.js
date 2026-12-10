@@ -31,6 +31,8 @@ app.use("/api/jobs", express.json({ limit: "4mb" }));
 // Employer profile edits can carry a small, client-resized profile photo.
 app.use("/api/employer/profile", express.json({ limit: "400kb" }));
 app.use("/api/reports", express.json({ limit: "25mb" }));
+app.use("/api/workers/verification", express.json({ limit: "8mb" }));
+app.use("/api/employer/verification", express.json({ limit: "8mb" }));
 app.use("/api/admin/portal/settings/categories", express.json({ limit: "8mb" }));
 app.use(express.json({ limit: "100kb" }));
 

@@ -40,6 +40,7 @@ import { matchSkill } from "@/components/ui/VoiceSearch";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
 import { getAiSuggestions, getCareerTips } from "@/services/ai";
 import { getJobs } from "@/services/jobs";
 import type { AiSuggestion, Language } from "@/types";
@@ -530,7 +531,10 @@ export default function AISuggestions() {
     voice.start();
   };
 
+  const isWorkerVerified = isClientAccountVerified(worker, "worker");
+
   useEffect(() => {
+    if (!isWorkerVerified) return;
     let alive = true;
     getJobs()
       .then((j) => {
@@ -540,7 +544,7 @@ export default function AISuggestions() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [isWorkerVerified]);
 
   const tryPrompt = () => {
     setSkills("Cook");
@@ -583,6 +587,10 @@ export default function AISuggestions() {
   };
 
   const search = async () => {
+    if (worker && !isWorkerVerified) {
+      publishVerificationGate(noticeFromSessionUser(worker, "worker"));
+      return;
+    }
     if (!skills.trim()) {
       setError(t.errorSkill);
       return;

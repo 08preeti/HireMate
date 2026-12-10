@@ -55,6 +55,7 @@ import {
 import { ApiError } from "@/services/api";
 import { reversePlace, searchPlaces } from "@/services/location";
 import { fixLeafletIcons } from "@/lib/leaflet";
+import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
 import { useAuth } from "@/context/AuthContext";
 import { usePlatformSettings } from "@/context/PlatformSettingsContext";
 import EmployerShell from "@/components/layout/EmployerShell";
@@ -994,6 +995,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (employer && !isClientAccountVerified(employer, "employer")) {
+      publishVerificationGate(noticeFromSessionUser(employer, "employer"));
+      return;
+    }
     setError("");
     setPosted(false);
     const found = validate();

@@ -113,6 +113,7 @@ export async function verifyWorkerOtp({
   });
 
   if (!worker.name) {
+    const now = new Date();
     const updated = await Worker.findByIdAndUpdate(
       worker._id,
       {
@@ -120,6 +121,18 @@ export async function verifyWorkerOtp({
         skills: skills || "",
         location: location || "",
         gender: cleanGender(gender),
+        verified: false,
+        verificationStatus: "pending",
+        $push: {
+          verificationHistory: {
+            event: "registered",
+            status: "pending",
+            note: "New worker account registered — pending profile verification",
+            actorType: "worker",
+            actorId: worker._id,
+            at: now,
+          },
+        },
       },
       { new: true },
     );
@@ -154,6 +167,8 @@ export async function registerWorker({
   await assertValidOtp(worker, otp);
   await assertWorkerNotSuspended(worker);
 
+  const isNew = !worker.name && !worker.verificationStatus;
+  const now = new Date();
   const updated = await Worker.findByIdAndUpdate(
     worker._id,
     {
@@ -164,6 +179,20 @@ export async function registerWorker({
       otp: null,
       otpExpires: null,
       otpAttempts: 0,
+      ...(isNew && {
+        verified: false,
+        verificationStatus: "pending",
+        $push: {
+          verificationHistory: {
+            event: "registered",
+            status: "pending",
+            note: "New worker account registered — pending profile verification",
+            actorType: "worker",
+            actorId: worker._id,
+            at: now,
+          },
+        },
+      }),
     },
     { new: true },
   );
