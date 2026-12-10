@@ -6,6 +6,12 @@ import {
 } from "../utils/adminPortalGuards.js";
 import { auditFromRequest } from "./adminAuditService.js";
 import { diffForAudit, snapshot } from "../utils/auditSanitizer.js";
+import { clearSettingsCache } from "./platformSettings.js";
+import {
+  cleanupOrphanedCategoryImages,
+  getCategoryImageMetaMap,
+} from "./categoryImages.js";
+import { normalizeCategorySlug } from "../utils/jobCategories.js";
 import {
   APPEAL_WINDOW_DAYS,
   MAX_APPEAL_WINDOW_DAYS,
@@ -26,10 +32,23 @@ async function getSettingsDocument() {
   return settings;
 }
 
-const settingsDto = (settings) => {
+const settingsDto = (settings, imageMap = new Map()) => {
   const plain = settings.toObject();
+  const jobCategories = Array.isArray(plain.jobCategories)
+    ? plain.jobCategories.map((cat) => {
+        const meta = imageMap.get(normalizeCategorySlug(cat.slug || cat.name));
+        return {
+          name: cat.name,
+          slug: cat.slug,
+          active: cat.active !== false,
+          imageUrl: meta?.imageUrl || null,
+          imageVersion: meta?.version ?? null,
+        };
+      })
+    : [];
   return {
     ...plain,
+    jobCategories,
     moderation: {
       ...plain.moderation,
       appealWindowDays: plain.moderation?.appealWindowDays ?? APPEAL_WINDOW_DAYS,
@@ -45,7 +64,11 @@ const settingsDto = (settings) => {
 };
 
 export async function getSettings() {
-  return settingsDto(await getSettingsDocument());
+  const [settings, imageMap] = await Promise.all([
+    getSettingsDocument(),
+    getCategoryImageMetaMap(),
+  ]);
+  return settingsDto(settings, imageMap);
 }
 
 function assertBoolean(value, label) {
@@ -238,6 +261,10 @@ export async function updateSettings(req) {
 
   settings.updatedBy = req.admin?._id;
   await settings.save();
+  if (payload.jobCategories !== undefined) {
+    await cleanupOrphanedCategoryImages(settings.jobCategories);
+  }
+  clearSettingsCache();
   // Only the fields that actually changed are stored, with secrets redacted.
   const { before, after } = diffForAudit(beforeSnapshot, snapshot(settings));
 
@@ -255,5 +282,6 @@ export async function updateSettings(req) {
     after,
   });
 
-  return settingsDto(settings);
+  const imageMap = await getCategoryImageMetaMap();
+  return settingsDto(settings, imageMap);
 }

@@ -216,10 +216,31 @@ export const portalAnnouncementsApi = {
     adminPortalRequest<ApiEnvelope<{ deleted: boolean }>>("DELETE", `/announcements/${enc(id)}`),
 };
 
+export interface PortalCategoryImageResult {
+  slug: string;
+  imageUrl: string | null;
+  imageVersion?: number | null;
+  contentType?: string;
+  sizeBytes?: number;
+  updatedAt?: string;
+  removed?: boolean;
+}
+
 export const portalSettingsApi = {
   get: () => adminPortalRequest<ApiEnvelope<PortalSettings>>("GET", "/settings"),
   update: (input: Record<string, unknown>) =>
     adminPortalRequest<ApiEnvelope<PortalSettings>>("PUT", "/settings", input),
+  uploadCategoryImage: (slug: string, input: { image: string; filename?: string }) =>
+    adminPortalRequest<ApiEnvelope<PortalCategoryImageResult>>(
+      "PUT",
+      `/settings/categories/${enc(slug)}/image`,
+      input,
+    ),
+  removeCategoryImage: (slug: string) =>
+    adminPortalRequest<ApiEnvelope<PortalCategoryImageResult>>(
+      "DELETE",
+      `/settings/categories/${enc(slug)}/image`,
+    ),
 };
 
 export const portalAuditApi = {

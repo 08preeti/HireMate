@@ -450,7 +450,13 @@ export interface PortalSettings {
     maintenanceMode: boolean;
     maintenanceMessage: string;
   };
-  jobCategories: { name: string; slug: string; active: boolean }[];
+  jobCategories: {
+    name: string;
+    slug: string;
+    active: boolean;
+    imageUrl?: string | null;
+    imageVersion?: number | null;
+  }[];
   languages: string[];
   notifications: {
     emailEnabled: boolean;

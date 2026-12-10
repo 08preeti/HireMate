@@ -53,6 +53,16 @@ export function localizedSkillText(value: string | undefined, language: Language
 
 export function localizedCategory(value: string, language: Language): string {
   const categories: Record<string, readonly [string, string, string]> = {
+    cook: ["Cook", "रसोइया", "स्वयंपाकी"],
+    driver: ["Driver", "ड्राइवर", "चालक"],
+    plumber: ["Plumber", "प्लंबर", "प्लंबर"],
+    electrician: ["Electrician", "इलेक्ट्रीशियन", "इलेक्ट्रिशियन"],
+    "security guard": ["Security Guard", "सुरक्षा गार्ड", "सुरक्षा रक्षक"],
+    "security-guard": ["Security Guard", "सुरक्षा गार्ड", "सुरक्षा रक्षक"],
+    housekeeping: ["Housekeeping", "हाउसकीपिंग", "हाउसकीपिंग"],
+    delivery: ["Delivery", "डिलीवरी", "डिलिव्हरी"],
+    construction: ["Construction", "निर्माण", "बांधकाम"],
+    helper: ["Helper", "सहायक", "मदतनीस"],
     "electrical & welding": ["Electrical & Welding", "बिजली और वेल्डिंग", "इलेक्ट्रिकल आणि वेल्डिंग"],
     "driving & delivery": ["Driving & Delivery", "ड्राइविंग और डिलीवरी", "ड्रायव्हिंग आणि डिलिव्हरी"],
     plumbing: ["Plumbing", "प्लंबिंग", "प्लंबिंग"],

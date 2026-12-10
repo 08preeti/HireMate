@@ -35,6 +35,7 @@ import {
 import type { IconType } from "react-icons";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { usePlatformSettings } from "@/context/PlatformSettingsContext";
 import { translations } from "@/i18n/translations";
 import { localizedLocation } from "@/i18n/locationLabels";
 import {
@@ -44,8 +45,10 @@ import {
 } from "@/i18n/jobLabels";
 import { paymentMethodLabel } from "@/i18n/formatters";
 import { haversine } from "@/lib/geo";
-import { jobPhotoUrl } from "@/lib/jobPhotos";
+import { jobPhotoUrl, resolveMediaUrl } from "@/lib/jobPhotos";
+import { PLATFORM_REFRESH_EVENT } from "@/lib/platformEvents";
 import { getJobs } from "@/services/jobs";
+import type { PublicJobCategory } from "@/services/publicSettings";
 import { getMyJobs } from "@/services/workers";
 import type { Job, Language, LatLng } from "@/types";
 
@@ -53,12 +56,45 @@ const SAVED_KEY = "hm_saved_jobs";
 const RADIUS_OPTIONS = [0, 5, 10, 25, 50] as const; // 0 = any distance
 type SortKey = "default" | "pay" | "near";
 
-const getJobIcon = (title?: string): IconType => {
-  const t = (title || "").toLowerCase();
+const normalizeCategorySlug = (value?: string): string =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const rawCategoryText = (job: Job): string =>
+  typeof job.category === "string"
+    ? job.category
+    : job.category?.en || "";
+
+const resolveJobCategoryInfo = (
+  job: Job,
+  platformCategories: PublicJobCategory[],
+): { slug: string; name: string; imageUrl: string | null } => {
+  const rawName = rawCategoryText(job).trim();
+  const candidateSlug = normalizeCategorySlug(job.categorySlug || rawName);
+  const bySlugOrName = platformCategories.find((c) => {
+    const cSlug = normalizeCategorySlug(c.slug || c.name);
+    return (
+      (candidateSlug !== "" && cSlug === candidateSlug) ||
+      (rawName !== "" && c.name.trim().toLowerCase() === rawName.toLowerCase())
+    );
+  });
+  const slug = bySlugOrName?.slug || candidateSlug || "other";
+  const name = bySlugOrName?.name || rawName || "Other";
+  const imageUrl = bySlugOrName
+    ? (bySlugOrName.imageUrl ?? null)
+    : (job.categoryImageUrl ?? null);
+  return { slug, name, imageUrl };
+};
+
+const getJobIcon = (categoryOrTitle?: string): IconType => {
+  const t = (categoryOrTitle || "").toLowerCase();
   if (t.includes("electric") || t.includes("weld")) return FiZap;
   if (t.includes("driver") || t.includes("auto")) return FiTruck;
   if (t.includes("plumb")) return FiDroplet;
-  if (t.includes("clean") || t.includes("sweep")) return FiWind;
+  if (t.includes("clean") || t.includes("sweep") || t.includes("housekeep")) return FiWind;
   if (t.includes("cook") || t.includes("chef") || t.includes("waiter"))
     return FiCoffee;
   if (t.includes("security") || t.includes("guard")) return FiShield;
@@ -73,21 +109,6 @@ const getJobIcon = (title?: string): IconType => {
   return FiBriefcase;
 };
 
-const CATEGORIES: [RegExp, string][] = [
-  [/electric|weld/, "Electrical & Welding"],
-  [/driver|auto|deliver/, "Driving & Delivery"],
-  [/plumb/, "Plumbing"],
-  [/clean|sweep|maid|house/, "Cleaning & Housekeeping"],
-  [/cook|chef|waiter/, "Food & Hospitality"],
-  [/security|guard/, "Security"],
-  [/paint|carpent|mason|construct|helper|labour/, "Construction & Repair"],
-  [/mechanic/, "Mechanic"],
-  [/garden|mali/, "Gardening"],
-];
-const categoryOf = (job: Job): string => {
-  const t = (job.jobTitle?.en || "").toLowerCase();
-  return CATEGORIES.find(([re]) => re.test(t))?.[1] ?? "Other";
-};
 const skillsOf = (job: Job, language: Language): string[] =>
   localizedSkillText(job.skills?.[language] || job.skills?.en || "", language)
     .split(/[,،;、]/)
@@ -165,26 +186,49 @@ export default function Jobs() {
   const [pos, setPos] = useState<LatLng | null>(null);
   const [geoError, setGeoError] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
+  const [failedImageKeys, setFailedImageKeys] = useState<Record<string, boolean>>({});
 
   const router = useRouter();
   const params = useSearchParams();
   const { role, worker } = useAuth();
   const { language } = useLanguage();
+  const { jobCategories, refresh: refreshSettings } = usePlatformSettings();
   const t = translations[language];
   const L = (en: string, hi: string, mr: string) =>
     language === "hi" ? hi : language === "mr" ? mr : en;
 
   useEffect(() => {
-    getJobs()
-      .then((data) => {
-        setJobs(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        setLoadError(true);
-        setLoading(false);
-      });
-  }, []);
+    let active = true;
+    const loadLatestJobs = (initialLoad = false) => {
+      getJobs()
+        .then((data) => {
+          if (!active) return;
+          setJobs(data);
+          setFailedImageKeys({});
+          if (initialLoad) setLoading(false);
+        })
+        .catch(() => {
+          if (!active) return;
+          if (initialLoad) {
+            setLoadError(true);
+            setLoading(false);
+          }
+        });
+    };
+    loadLatestJobs(true);
+    const onRefresh = () => {
+      void refreshSettings();
+      loadLatestJobs(false);
+    };
+    const onFocus = () => loadLatestJobs(false);
+    window.addEventListener(PLATFORM_REFRESH_EVENT, onRefresh);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      active = false;
+      window.removeEventListener(PLATFORM_REFRESH_EVENT, onRefresh);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [refreshSettings]);
 
   useEffect(() => {
     if (role !== "worker" || !worker?.phone) return;
@@ -275,7 +319,7 @@ export default function Jobs() {
       if (filterMinSalary > 0 && Number(job.salary) < filterMinSalary)
         return false;
       if (savedOnly && !saved.includes(job._id)) return false;
-      if (filterCategory && categoryOf(job) !== filterCategory) return false;
+      if (filterCategory && resolveJobCategoryInfo(job, jobCategories).slug !== filterCategory) return false;
       if (
         filterSkill &&
         !skillsOf(job, language).some(
@@ -296,7 +340,20 @@ export default function Jobs() {
     );
 
   const urgentCount = jobs.filter((j) => j.isUrgent).length;
-  const categoryOptions = Array.from(new Set(jobs.map(categoryOf))).sort();
+  const categoryOptions = Array.from(
+    new Map<string, { slug: string; name: string }>([
+      ...jobCategories.map((c): [string, { slug: string; name: string }] => [
+        c.slug,
+        { slug: c.slug, name: c.name },
+      ]),
+      ...jobs
+        .filter((j) => rawCategoryText(j).trim() !== "" || j.categorySlug)
+        .map((j): [string, { slug: string; name: string }] => {
+          const info = resolveJobCategoryInfo(j, jobCategories);
+          return [info.slug, { slug: info.slug, name: info.name }];
+        }),
+    ]).values(),
+  ).sort((a, b) => a.name.localeCompare(b.name));
   const skillOptions = Array.from(
     new Map(
       jobs
@@ -546,8 +603,8 @@ export default function Jobs() {
                       {L("All categories", "सभी श्रेणियां", "सर्व प्रवर्ग")}
                     </option>
                     {categoryOptions.map((c) => (
-                      <option key={c} value={c}>
-                        {localizedCategory(c, language)}
+                      <option key={c.slug} value={c.slug}>
+                        {localizedCategory(c.name, language)}
                       </option>
                     ))}
                   </select>
@@ -675,7 +732,8 @@ export default function Jobs() {
             job.jobTitle?.[language] || job.jobTitle?.en || "",
             language,
           );
-          const Icon = getJobIcon(job.jobTitle?.en || title);
+          const categoryInfo = resolveJobCategoryInfo(job, jobCategories);
+          const Icon = getJobIcon(categoryInfo.name || job.jobTitle?.en || title);
           const banner =
             BANNERS[
               (job._id.charCodeAt(job._id.length - 1) || 0) % BANNERS.length
@@ -691,31 +749,47 @@ export default function Jobs() {
           const dist = distOf(job);
           const pay = payPeriod(job.salary, language);
           const isSaved = saved.includes(job._id);
-          const photo =
+          const employerPhotoUrl =
             (job.photoCount ?? 0) > 0
               ? jobPhotoUrl(job._id, 0, job.revision)
               : null;
+          const employerPhotoOk =
+            Boolean(employerPhotoUrl) && !failedImageKeys[`emp:${employerPhotoUrl}`];
+          const categoryPhotoUrl = resolveMediaUrl(categoryInfo.imageUrl);
+          const categoryPhotoOk =
+            Boolean(categoryPhotoUrl) && !failedImageKeys[`cat:${categoryPhotoUrl}`];
+          const bannerSrc = employerPhotoOk
+            ? employerPhotoUrl
+            : categoryPhotoOk
+              ? categoryPhotoUrl
+              : null;
+          const bannerSrcKey = employerPhotoOk
+            ? `emp:${employerPhotoUrl}`
+            : categoryPhotoOk
+              ? `cat:${categoryPhotoUrl}`
+              : "";
           return (
             <article
               key={job._id}
               className="flex flex-col rounded-2xl border border-[#e6ecf5] bg-white p-3.5 shadow-[0_6px_24px_rgba(20,50,110,0.06)] transition hover:shadow-[0_10px_30px_rgba(20,50,110,0.12)]"
             >
               <div
-                className={`relative flex ${photo ? "h-[150px]" : "h-[92px]"} items-center justify-end overflow-hidden rounded-xl pr-6 ${banner}`}
+                className={`relative flex ${bannerSrc ? "h-[150px] bg-slate-900" : `h-[92px] pr-6 ${banner}`} items-center justify-end overflow-hidden rounded-xl`}
               >
-                {photo ? (
+                {bannerSrc ? (
                   <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={photo}
-                      alt={title}
+                      src={bannerSrc}
+                      alt={employerPhotoOk ? title : `${categoryInfo.name} - ${title}`}
                       loading="lazy"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
+                      onError={() =>
+                        setFailedImageKeys((prev) => ({ ...prev, [bannerSrcKey]: true }))
+                      }
                       className="absolute inset-0 h-full w-full object-cover"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/25" />
-                    {(job.photoCount ?? 0) > 1 && (
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-black/25" />
+                    {employerPhotoOk && (job.photoCount ?? 0) > 1 && (
                       <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-black/45 px-2 py-0.5 text-[11px] font-bold text-white">
                         <FiImage size={12} aria-hidden="true" />{" "}
                         {job.photoCount}

@@ -55,6 +55,10 @@ import {
   updateSettings,
 } from "../services/adminPortalSettingsService.js";
 import {
+  removeCategoryImage,
+  upsertCategoryImage,
+} from "../services/categoryImages.js";
+import {
   auditOptions,
   getAuditLog,
   listAuditLogs,
@@ -445,6 +449,30 @@ export async function settingsUpdate(req, res) {
     });
   } catch (err) {
     sendError(res, err, "Could not save settings");
+  }
+}
+
+export async function categoryImageUpload(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Category image saved.",
+      data: await upsertCategoryImage(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not save category image");
+  }
+}
+
+export async function categoryImageDelete(req, res) {
+  try {
+    res.json({
+      success: true,
+      message: "Category image removed.",
+      data: await removeCategoryImage(req),
+    });
+  } catch (err) {
+    sendError(res, err, "Could not remove category image");
   }
 }
 

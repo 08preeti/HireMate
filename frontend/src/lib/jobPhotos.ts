@@ -1,7 +1,17 @@
 import { API_URL } from "@/config/env";
 
 export const MAX_JOB_PHOTOS = 4;
+export const MAX_CATEGORY_IMAGE_BYTES = 5 * 1024 * 1024;
 const TARGET_BYTES = 450 * 1024; // the server accepts up to 600 KB per photo
+const ALLOWED_CATEGORY_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+const ALLOWED_CATEGORY_EXT = /\.(jpe?g|png|webp)$/i;
+
+/** Resolves a backend-relative media URL (or data/http URL) against API_URL. */
+export const resolveMediaUrl = (url?: string | null): string | null => {
+  if (!url) return null;
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  return `${API_URL}${url.startsWith("/") ? url : `/${url}`}`;
+};
 
 /** URL of one job photo. `version` (the job's revision) makes the browser fetch it again after an edit. */
 export const jobPhotoUrl = (jobId: string, index: number, version?: number): string =>
@@ -18,6 +28,42 @@ function load(file: File): Promise<HTMLImageElement> {
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("decode")); };
     img.src = url;
   });
+}
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      typeof reader.result === "string"
+        ? resolve(reader.result)
+        : reject(new Error("Could not read image file."));
+    reader.onerror = () => reject(new Error("Could not read image file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Validates and reads a category image (JPG, PNG, WebP up to 5 MB) as a data URL
+ * while preserving PNG/WebP formats and crisp quality for category cards.
+ */
+export async function readCategoryImageFile(file: File): Promise<string> {
+  const mime = (file.type || "").toLowerCase();
+  const mimeOk = mime ? ALLOWED_CATEGORY_MIME.has(mime) : ALLOWED_CATEGORY_EXT.test(file.name);
+  if (!mimeOk) {
+    throw new Error("Please select a JPG, PNG, or WebP image.");
+  }
+  if (file.size <= 0) {
+    throw new Error("The selected image file is empty.");
+  }
+  if (file.size > MAX_CATEGORY_IMAGE_BYTES) {
+    throw new Error("Category image must be 5 MB or smaller.");
+  }
+  try {
+    await load(file);
+  } catch {
+    throw new Error("This image could not be read. Please use a valid JPG, PNG, or WebP file.");
+  }
+  return readAsDataUrl(file);
 }
 
 /**

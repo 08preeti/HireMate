@@ -38,8 +38,12 @@ export interface Job {
   /** Admin's reason; the API sends it to the owning employer only. */
   moderationReason?: string;
   // ── Optional employer-supplied details shown on the job page (each section hides when empty) ──
-  /** Trade category tag, e.g. "Automobile Repair". */
+  /** Trade category tag, e.g. "Cook" or "Security Guard". */
   category?: string | LocalizedText;
+  /** Canonical category slug resolved dynamically by the backend. */
+  categorySlug?: string;
+  /** Admin-managed category image URL resolved dynamically by the backend. */
+  categoryImageUrl?: string | null;
   ownerName?: string;
   employerVerified?: boolean;
   /** Wage period. Without it the page shows the amount with no "/ Day" label. */
