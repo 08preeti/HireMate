@@ -19,13 +19,16 @@ const OPEN_STATUSES = ["open", "under_review"];
 export const openReportKey = ({ reporterType, reporterId, subjectType, subjectId }) =>
   [reporterType, reporterId, subjectType, subjectId].map(String).join(":");
 
-// Visible to the REPORTED party (never the reporter's identity): admin warnings, actions and outcome.
-export const SUBJECT_NOTICE_KINDS = ["warning", "suspended", "job_suspended", "outcome"];
+// Visible to the REPORTED party (never the reporter's identity): admin warnings, actions, disclosure, ask_side and outcome.
+export const SUBJECT_NOTICE_KINDS = ["warning", "suspended", "job_suspended", "disclosure", "ask_side", "outcome"];
 const subjectNoticeSchema = new mongoose.Schema(
   {
     kind: { type: String, enum: SUBJECT_NOTICE_KINDS, required: true },
     message: { type: String, required: true, maxlength: 1000 },
     at: { type: Date, default: Date.now },
+    // Admin-internal reference to who took the action (never sent to reporter/subject DTOs).
+    actionAdminId: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    jobId: { type: mongoose.Schema.Types.ObjectId, ref: "Job" },
   },
   { _id: false },
 );
@@ -52,10 +55,17 @@ const reportTimelineSchema = new mongoose.Schema(
 
 // Only set on appeals. `decisionNote` is the message the user is shown, so admins must write it
 // for the user; internal discussion goes in the report's private notes instead.
+export const APPEAL_KINDS = ["account_suspension", "warning", "job_suspension"];
+
 const appealSchema = new mongoose.Schema(
   {
+    kind: { type: String, enum: APPEAL_KINDS, default: "account_suspension" },
     accountType: { type: String, enum: ["worker", "employer"], required: true },
     accountId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
+    sourceReportId: { type: mongoose.Schema.Types.ObjectId, ref: "Report" },
+    sourceReportRef: { type: String, default: "" },
+    jobId: { type: mongoose.Schema.Types.ObjectId, ref: "Job" },
+    actionAdminId: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
     suspendedAt: Date,
     decision: { type: String, enum: APPEAL_DECISIONS },
     decidedAt: Date,
@@ -88,14 +98,76 @@ const reportSchema = new mongoose.Schema(
     subjectNotices: { type: [subjectNoticeSchema], default: [] },
     description: { type: String, required: true, maxlength: REPORT_DESCRIPTION_MAX },
     attachments: {
-      type: [{ name: String, url: String }],
+      type: [
+        {
+          _id: false,
+          id: String,
+          name: String,
+          url: String,
+          contentType: String,
+          sizeBytes: Number,
+          uploadedAt: Date,
+        },
+      ],
       default: [],
+    },
+    evidenceFiles: {
+      type: [
+        {
+          _id: false,
+          id: { type: String, required: true },
+          name: { type: String, required: true },
+          contentType: { type: String, required: true },
+          data: { type: Buffer, required: true },
+          sizeBytes: { type: Number, required: true },
+          uploadedAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+      select: false,
     },
     status: { type: String, enum: REPORT_STATUSES, default: "open", index: true },
     priority: { type: String, enum: REPORT_PRIORITIES, default: "medium", index: true },
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
     assignedToName: { type: String, default: "" },
     resolution: { type: String, default: "" },
+    // Stage 1: safe, user-facing outcome messages written on close (never internal notes).
+    reporterOutcomeMessage: { type: String, default: "", maxlength: 1000 },
+    subjectOutcomeMessage: { type: String, default: "", maxlength: 1000 },
+    closedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    // Stage 1: escalation to admins who can suspend accounts or jobs.
+    escalatedAt: Date,
+    escalatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    escalatedByName: { type: String, default: "" },
+    escalationReason: { type: String, default: "", maxlength: 1000 },
+    // Stage 1: set atomically by the overdue-alerts scheduler so each report notifies admins once.
+    overdueAlertedAt: Date,
+    // Stage 2: reporter withdrawal, re-review, reported-person reply and job-fixed notice.
+    outcome: { type: String, default: "" },
+    withdrawnAt: Date,
+    reReviewRequestedAt: Date,
+    reReviewReason: { type: String, default: "", maxlength: 1000 },
+    reReviewExcludedAdminId: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    subjectReply: {
+      text: { type: String, default: "", maxlength: 1000 },
+      createdAt: Date,
+      updatedAt: Date,
+      editCount: { type: Number, default: 0 },
+    },
+    subjectJobFixedAt: Date,
+    subjectJobFixedNote: { type: String, default: "", maxlength: 1000 },
+    // Stage 5: admin-only anti-abuse flags (never exposed to reporter or reported views).
+    flags: {
+      type: [
+        {
+          _id: false,
+          type: { type: String, enum: ["serial_reporter", "possible_retaliation"], required: true },
+          at: { type: Date, default: Date.now },
+          detail: { type: String, default: "", maxlength: 500 },
+        },
+      ],
+      default: [],
+    },
     notes: { type: [reportNoteSchema], default: [] },
     timeline: { type: [reportTimelineSchema], default: [] },
     appeal: { type: appealSchema, default: undefined },

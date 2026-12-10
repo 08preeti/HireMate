@@ -84,24 +84,82 @@ export const CATEGORY_PRIORITY = Object.freeze({
 
 // Hours an admin has to review a report, by priority.
 export const REVIEW_DEADLINE_HOURS = Object.freeze({ critical: 24, high: 48, medium: 72, low: 168 });
+export const MIN_DEADLINE_HOURS = 1;
+export const MAX_DEADLINE_HOURS = 720;
+export const OUTCOME_MESSAGE_MIN = 5;
+export const OUTCOME_MESSAGE_MAX = 1000;
+export const REPORT_DETAILS_MIN = 3;
+export const REPORT_DETAILS_MAX = 1000;
+export const SUBJECT_REPLY_MIN = 5;
+export const SUBJECT_REPLY_MAX = 1000;
+export const SUBJECT_REPLY_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const HOUR_MS = 60 * 60 * 1000;
 
+export function normalizeDeadlineHours(raw) {
+  const out = { ...REVIEW_DEADLINE_HOURS };
+  if (!raw || typeof raw !== "object") return out;
+  for (const priority of Object.keys(REVIEW_DEADLINE_HOURS)) {
+    if (raw[priority] !== undefined) {
+      const n = Number(raw[priority]);
+      if (Number.isInteger(n) && n >= MIN_DEADLINE_HOURS && n <= MAX_DEADLINE_HOURS) out[priority] = n;
+    }
+  }
+  return out;
+}
+
 export const priorityForCategory = (category, fallback = "medium") => CATEGORY_PRIORITY[category] || fallback;
 
-export const dueAtFor = (priority, from = new Date()) =>
-  new Date(new Date(from).getTime() + (REVIEW_DEADLINE_HOURS[priority] || REVIEW_DEADLINE_HOURS.medium) * HOUR_MS);
+export const dueAtFor = (priority, from = new Date(), deadlineHours = REVIEW_DEADLINE_HOURS) => {
+  const hoursMap = normalizeDeadlineHours(deadlineHours);
+  const hours = hoursMap[priority] || hoursMap.medium || REVIEW_DEADLINE_HOURS.medium;
+  return new Date(new Date(from).getTime() + hours * HOUR_MS);
+};
 
 /** Deadline of a stored report. Reports saved before deadlines existed are worked out from their priority. */
-export const reportDueAt = (report) =>
-  report?.dueAt ? new Date(report.dueAt) : report?.submittedAt ? dueAtFor(report.priority, report.submittedAt) : null;
+export const reportDueAt = (report, deadlineHours = REVIEW_DEADLINE_HOURS) =>
+  report?.dueAt
+    ? new Date(report.dueAt)
+    : report?.submittedAt
+      ? dueAtFor(report.priority, report.submittedAt, deadlineHours)
+      : null;
 
 /** Still waiting for a decision after its deadline. Appeals have their own flow and are never flagged. */
-export function isOverdue(report, now = new Date()) {
+export function isOverdue(report, now = new Date(), deadlineHours = REVIEW_DEADLINE_HOURS) {
   if (!report || report.type === "appeal") return false;
   if (report.status !== "open" && report.status !== "under_review") return false;
-  const due = reportDueAt(report);
+  const due = reportDueAt(report, deadlineHours);
   return !!due && due.getTime() < new Date(now).getTime();
+}
+
+export function cleanOutcomeMessage(input, { required = false, label = "message" } = {}) {
+  if (input === undefined || input === null) {
+    if (required) throw new HttpError(400, `Add a short ${label} before closing this report.`);
+    return "";
+  }
+  if (typeof input !== "string") throw new HttpError(400, `The ${label} must be text.`);
+  const cleaned = input.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  if (required && cleaned.length < OUTCOME_MESSAGE_MIN)
+    throw new HttpError(400, `Write a short ${label} (at least ${OUTCOME_MESSAGE_MIN} characters).`);
+  if (cleaned.length > OUTCOME_MESSAGE_MAX)
+    throw new HttpError(400, `The ${label} must be ${OUTCOME_MESSAGE_MAX} characters or fewer.`);
+  return cleaned;
+}
+
+export function cleanBoundedText(input, { min = 3, max = 1000, label = "text" } = {}) {
+  if (typeof input !== "string") throw new HttpError(400, `Please enter ${label}.`);
+  const cleaned = input.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+  if (cleaned.length < min)
+    throw new HttpError(400, `${label.charAt(0).toUpperCase() + label.slice(1)} must be at least ${min} characters.`);
+  if (cleaned.length > max)
+    throw new HttpError(400, `${label.charAt(0).toUpperCase() + label.slice(1)} must be ${max} characters or fewer.`);
+  return cleaned;
+}
+
+export function canEditSubjectReply(reply, now = new Date()) {
+  if (!reply || !reply.text || !reply.createdAt) return false;
+  if ((reply.editCount || 0) >= 1) return false;
+  return new Date(now).getTime() - new Date(reply.createdAt).getTime() <= SUBJECT_REPLY_EDIT_WINDOW_MS;
 }
 
 // ── Lifecycle ───────────────────────────────────────────────────────────────────────────────
@@ -109,10 +167,62 @@ export function isOverdue(report, now = new Date()) {
 // `status` keeps its four stored values (open, under_review, resolved, rejected). The last two
 // stages are worked out from the time the report was decided, so no status is renamed.
 export const APPEAL_WINDOW_DAYS = 14;
+export const MIN_APPEAL_WINDOW_DAYS = 1;
+export const MAX_APPEAL_WINDOW_DAYS = 90;
+export const STRIKE_EXPIRY_DAYS = 90;
+export const STRIKE_REVIEW_THRESHOLD = 3;
+export const SERIAL_REPORTER_WINDOW_DAYS = 90;
+export const SERIAL_REPORTER_MIN_REPORTS = 5;
+export const SERIAL_REPORTER_DISMISSED_PCT = 70;
+export const RETALIATION_WINDOW_DAYS = 14;
+export const REPORT_FLAG_TYPES = Object.freeze(["serial_reporter", "possible_retaliation"]);
+export const SUSPENSION_DURATION_DAYS = Object.freeze({
+  "7d": 7,
+  "30d": 30,
+  permanent: null,
+});
 const DAY_MS = 24 * HOUR_MS;
 
 export const appealDeadlineFor = (decidedAt = new Date(), days = APPEAL_WINDOW_DAYS) =>
   new Date(new Date(decidedAt).getTime() + days * DAY_MS);
+
+export const strikeExpiresAt = (from = new Date(), days = STRIKE_EXPIRY_DAYS) =>
+  new Date(new Date(from).getTime() + days * DAY_MS);
+
+export function suspendedUntilFor(duration = "permanent", from = new Date()) {
+  if (!(duration in SUSPENSION_DURATION_DAYS))
+    throw new HttpError(400, "Choose a valid suspension duration (7d, 30d, or permanent).");
+  const days = SUSPENSION_DURATION_DAYS[duration];
+  return days === null ? null : new Date(new Date(from).getTime() + days * DAY_MS);
+}
+
+export function isStrikeActive(strike, now = new Date()) {
+  if (!strike || strike.removedAt) return false;
+  return !!strike.expiresAt && new Date(strike.expiresAt).getTime() > new Date(now).getTime();
+}
+
+export function suggestedEnforcementRung({ activeStrikes = 0, isJob = false, jobSuspended = false } = {}) {
+  if (activeStrikes >= STRIKE_REVIEW_THRESHOLD) return "suspend_account_30d";
+  if (activeStrikes >= 1) return isJob && !jobSuspended ? "suspend_job" : "suspend_account_7d";
+  return "warn";
+}
+
+/**
+ * Pure serial-reporter check: flags when total90d >= minReports AND dismissed share > thresholdPct.
+ * Never reduces priority and never blocks filing.
+ */
+export function evaluateSerialReporter({
+  total90d = 0,
+  dismissed90d = 0,
+  minReports = SERIAL_REPORTER_MIN_REPORTS,
+  dismissedPctThreshold = SERIAL_REPORTER_DISMISSED_PCT,
+} = {}) {
+  if (total90d <= 0) return { flagged: false, total90d: 0, dismissed90d: 0, dismissedPct: 0 };
+  const exactPct = (dismissed90d / total90d) * 100;
+  const dismissedPct = Math.round(exactPct * 10) / 10;
+  const flagged = total90d >= minReports && exactPct > dismissedPctThreshold;
+  return { flagged, total90d, dismissed90d, dismissedPct };
+}
 
 export function lifecycleStage(report, now = new Date()) {
   if (!report) return "submitted";

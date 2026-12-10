@@ -36,6 +36,23 @@ export const ALL_ADMIN_PERMISSIONS = Object.freeze(
   Object.values(ADMIN_PERMISSIONS),
 );
 
+// Permission presets for creating/editing Staff Admin accounts.
+// Still permission-based underneath: no new role system is introduced.
+export const ADMIN_ROLE_PRESETS = Object.freeze({
+  moderator: Object.freeze([ADMIN_PERMISSIONS.REPORTS_MANAGE]),
+  admin: Object.freeze([
+    ADMIN_PERMISSIONS.REPORTS_MANAGE,
+    ADMIN_PERMISSIONS.USERS_MANAGE,
+    ADMIN_PERMISSIONS.JOBS_MANAGE,
+  ]),
+});
+
+export const resolvePresetPermissions = (preset) => {
+  if (!preset || typeof preset !== "string") return null;
+  const list = ADMIN_ROLE_PRESETS[preset.toLowerCase()];
+  return list ? [...list] : null;
+};
+
 export const hasAdminPermission = (admin, permission) =>
   !!admin &&
   admin.status === ADMIN_STATUS.ACTIVE &&

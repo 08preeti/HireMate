@@ -149,7 +149,16 @@ export const portalReportsApi = {
   list: (query: Record<string, QueryValue> = {}) =>
     adminPortalRequest<Paginated<PortalReport>>("GET", `/reports${toQuery(query)}`),
   get: (id: string) => adminPortalRequest<ApiEnvelope<PortalReport>>("GET", `/reports/${enc(id)}`),
-  setStatus: (id: string, input: { status: "under_review" | "resolved" | "rejected"; note?: string; resolution?: string }) =>
+  setStatus: (
+    id: string,
+    input: {
+      status: "under_review" | "resolved" | "rejected";
+      note?: string;
+      resolution?: string;
+      reporterMessage?: string;
+      subjectMessage?: string;
+    },
+  ) =>
     adminPortalRequest<ApiEnvelope<{ status: string }>>("POST", `/reports/${enc(id)}/status`, input),
   addNote: (id: string, note: string) =>
     adminPortalRequest<ApiEnvelope<{ note: string; authorName: string }>>("POST", `/reports/${enc(id)}/notes`, { note }),
@@ -160,9 +169,32 @@ export const portalReportsApi = {
     }),
   assign: (id: string, input: { assignToSelf?: boolean; adminId?: string } = {}) =>
     adminPortalRequest<ApiEnvelope<{ assignedToName: string }>>("POST", `/reports/${enc(id)}/assign`, input),
-  /** Act on the reported party: warn, suspend their account, or suspend the reported job. */
-  act: (id: string, input: { action: PortalReportAction; message?: string; reason?: string; confirmation?: boolean }) =>
+  /** Act on the reported party: warn, suspend their account (7d/30d/permanent), or suspend the reported job. */
+  act: (
+    id: string,
+    input: {
+      action: PortalReportAction;
+      message?: string;
+      reason?: string;
+      duration?: "7d" | "30d" | "permanent";
+      confirmation?: boolean;
+    },
+  ) =>
     adminPortalRequest<ApiEnvelope<{ action: string; status: string }>>("POST", `/reports/${enc(id)}/action`, input),
+  escalate: (id: string, reason?: string) =>
+    adminPortalRequest<ApiEnvelope<{ escalatedAt: string; escalationReason: string }>>("POST", `/reports/${enc(id)}/escalate`, { reason }),
+  disclose: (id: string, message: string) =>
+    adminPortalRequest<ApiEnvelope<{ isDisclosed: boolean; status: string }>>("POST", `/reports/${enc(id)}/disclose`, { message }),
+  askSide: (id: string, message: string) =>
+    adminPortalRequest<ApiEnvelope<{ isDisclosed: boolean; status: string }>>("POST", `/reports/${enc(id)}/ask-side`, { message }),
+  reopen: (id: string, reason: string) =>
+    adminPortalRequest<ApiEnvelope<{ status: string; dueAt: string }>>("POST", `/reports/${enc(id)}/reopen`, { reason }),
+  changeCategory: (id: string, category: string) =>
+    adminPortalRequest<ApiEnvelope<{ category: string; priority: string; dueAt: string; isDisclosed: boolean }>>(
+      "POST",
+      `/reports/${enc(id)}/category`,
+      { category },
+    ),
 };
 
 export const portalAnnouncementsApi = {
@@ -203,13 +235,20 @@ export const portalJarvisApi = {
     adminPortalRequest<ApiEnvelope<PortalJarvis>>("GET", `/jarvis${toQuery({ days })}`),
 };
 
+export interface AdminRolePreset {
+  key: "moderator" | "admin";
+  label: string;
+  permissions: string[];
+}
+
 export const portalAdminsApi = {
   list: (query: Record<string, QueryValue> = {}) =>
     adminPortalRequest<Paginated<PortalAdmin>>("GET", `/admins${toQuery(query)}`),
-  permissions: () => adminPortalRequest<ApiEnvelope<string[]>>("GET", "/admins/permissions"),
-  create: (input: { name: string; email: string; password: string; permissions: string[] }) =>
+  permissions: () =>
+    adminPortalRequest<ApiEnvelope<string[]> & { presets?: AdminRolePreset[] }>("GET", "/admins/permissions"),
+  create: (input: { name: string; email: string; password: string; permissions: string[]; preset?: string }) =>
     adminPortalRequest<ApiEnvelope<PortalAdmin>>("POST", "/admins", input),
-  update: (id: string, input: { name?: string; email?: string; permissions?: string[] }) =>
+  update: (id: string, input: { name?: string; email?: string; permissions?: string[]; preset?: string }) =>
     adminPortalRequest<ApiEnvelope<PortalAdmin>>("PATCH", `/admins/${enc(id)}`, input),
   toggle: (id: string) =>
     adminPortalRequest<ApiEnvelope<{ status: string }>>("POST", `/admins/${enc(id)}/toggle`, {}),

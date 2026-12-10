@@ -31,6 +31,7 @@ import { refreshAdminBadges } from "@/hooks/useAdminBadges";
 import { useAsyncData, useDebouncedValue } from "@/hooks/usePortalData";
 import { portalReportsApi } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
+import EvidenceThumbnails from "@/components/ui/EvidenceThumbnails";
 import type {
   PortalReport,
   PortalReportAction,
@@ -48,14 +49,15 @@ export default function AdminReports() {
   const [priority, setPriority] = useState<PortalReportPriority | "">("");
   const [type, setType] = useState<PortalReportType | "">("");
   const [overdue, setOverdue] = useState(false);
+  const [flag, setFlag] = useState<"" | "any" | "serial_reporter" | "possible_retaliation">("");
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState<PortalReport | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const debounced = useDebouncedValue(search);
 
   const { data, loading, error, reload } = useAsyncData(
-    () => portalReportsApi.list({ page, limit: PAGE_SIZE, search: debounced, status, priority, type, overdue: overdue ? "true" : "" }),
-    [page, debounced, status, priority, type, overdue],
+    () => portalReportsApi.list({ page, limit: PAGE_SIZE, search: debounced, status, priority, type, flag, overdue: overdue ? "true" : "" }),
+    [page, debounced, status, priority, type, flag, overdue],
   );
 
   // Keep the open report in the URL so Back from a profile (or a shared link) reopens it.
@@ -123,7 +125,13 @@ export default function AdminReports() {
       render: (row) => (
         <div className="flex flex-wrap items-center gap-1">
           <Badge tone={statusTone(row.priority)}>{titleCase(row.priority)}</Badge>
+          {row.isEscalated && <Badge tone="warning">Escalated</Badge>}
           {row.isOverdue && <Badge tone="danger">Overdue</Badge>}
+          {(row.flags || []).map((f) => (
+            <Badge key={f.type} tone={f.type === "possible_retaliation" ? "danger" : "warning"}>
+              {f.type === "possible_retaliation" ? "Retaliation" : "Serial reporter"}
+            </Badge>
+          ))}
         </div>
       ),
     },
@@ -218,6 +226,20 @@ export default function AdminReports() {
               <option value="overdue">Overdue only</option>
             </Select>
           </Field>
+          <Field label="Flags">
+            <Select
+              value={flag}
+              onChange={(event) => {
+                setFlag(event.target.value as "" | "any" | "serial_reporter" | "possible_retaliation");
+                setPage(1);
+              }}
+            >
+              <option value="">All reports</option>
+              <option value="any">Any flag</option>
+              <option value="serial_reporter">Serial reporter</option>
+              <option value="possible_retaliation">Possible retaliation</option>
+            </Select>
+          </Field>
         </div>
 
         <DataTable
@@ -249,18 +271,57 @@ export default function AdminReports() {
   );
 }
 
+const REPORT_CATEGORY_OPTIONS = [
+  "payment",
+  "safety",
+  "harassment",
+  "fraud",
+  "asking_for_money",
+  "fake_job",
+  "wrong_info",
+  "spam",
+  "no_show",
+  "misconduct",
+  "job_content",
+  "other",
+];
+
 function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: () => Promise<void> }) {
   const { admin } = useAdminAuth();
   const closed = report.status === "resolved" || report.status === "rejected";
   const isAppeal = report.type === "appeal";
-  const canApprove = Boolean(admin?.permissions.includes("users.manage"));
+  const isSuperAdmin = admin?.accountType === "super_admin";
+  const appealKind = report.appeal?.kind || "account_suspension";
+  const canApprove =
+    appealKind === "warning"
+      ? true
+      : appealKind === "job_suspension"
+        ? Boolean(admin?.permissions.includes("jobs.manage"))
+        : Boolean(admin?.permissions.includes("users.manage"));
   const [appealMessage, setAppealMessage] = useState("");
   const [confirmDecision, setConfirmDecision] = useState<"approve" | "deny" | null>(null);
   const [action, setAction] = useState<PortalReportStatus>("under_review");
   const [note, setNote] = useState("");
   const [resolution, setResolution] = useState("");
+  const [reporterMessage, setReporterMessage] = useState("");
+  const [subjectMessage, setSubjectMessage] = useState("");
   const [noteOnly, setNoteOnly] = useState("");
+  const [escalateOpen, setEscalateOpen] = useState(false);
+  const [escalateReason, setEscalateReason] = useState("");
+  const [discloseOpen, setDiscloseOpen] = useState(false);
+  const [discloseMessage, setDiscloseMessage] = useState("");
+  const [askSideOpen, setAskSideOpen] = useState(false);
+  const [askSideMessage, setAskSideMessage] = useState("");
+  const [reopenReason, setReopenReason] = useState("");
+  const [nextCategory, setNextCategory] = useState(report.category);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setNextCategory(report.category);
+  }, [report.category]);
+
+  const isClosing = !isAppeal && (action === "resolved" || action === "rejected");
+  const isDisclosed = report.isDisclosed !== false;
 
   const submitStatus = async () => {
     if (action === "resolved" && resolution.trim().length < 5) {
@@ -271,19 +332,120 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
       toast("Add a short reason before rejecting.", "error");
       return;
     }
+    if (isClosing && reporterMessage.trim().length < 5) {
+      toast("Write a short outcome message for the reporter (at least 5 characters).", "error");
+      return;
+    }
+    if (isClosing && isDisclosed && subjectMessage.trim().length < 5) {
+      toast("Write a short outcome message for the reported person (at least 5 characters).", "error");
+      return;
+    }
     setSaving(true);
     try {
       await portalReportsApi.setStatus(report.id, {
         status: action as "under_review" | "resolved" | "rejected",
         note: note.trim(),
         resolution: resolution.trim(),
+        ...(isClosing
+          ? {
+              reporterMessage: reporterMessage.trim(),
+              ...(isDisclosed ? { subjectMessage: subjectMessage.trim() } : {}),
+            }
+          : {}),
       });
       toast("Report updated.");
       setNote("");
       setResolution("");
+      setReporterMessage("");
+      setSubjectMessage("");
       await onRefresh();
     } catch (caught) {
       toast(caught instanceof Error ? caught.message : "Could not update report", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const escalate = async () => {
+    setSaving(true);
+    try {
+      await portalReportsApi.escalate(report.id, escalateReason.trim());
+      toast("Report escalated to senior admins.");
+      setEscalateOpen(false);
+      setEscalateReason("");
+      await onRefresh();
+    } catch (caught) {
+      toast(caught instanceof Error ? caught.message : "Could not escalate report", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const disclose = async () => {
+    if (discloseMessage.trim().length < 5) {
+      toast("Write a short message for the reported person (at least 5 characters).", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      await portalReportsApi.disclose(report.id, discloseMessage.trim());
+      toast("Report disclosed to the reported person.");
+      setDiscloseOpen(false);
+      setDiscloseMessage("");
+      await onRefresh();
+    } catch (caught) {
+      toast(caught instanceof Error ? caught.message : "Could not disclose report", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const askSide = async () => {
+    if (askSideMessage.trim().length < 5) {
+      toast("Write a short message for the reported person (at least 5 characters).", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      await portalReportsApi.askSide(report.id, askSideMessage.trim());
+      toast("Message sent to the reported person.");
+      setAskSideOpen(false);
+      setAskSideMessage("");
+      await onRefresh();
+    } catch (caught) {
+      toast(caught instanceof Error ? caught.message : "Could not send message", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const reopen = async () => {
+    if (reopenReason.trim().length < 5) {
+      toast("Provide a short reason (at least 5 characters) to reopen.", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      await portalReportsApi.reopen(report.id, reopenReason.trim());
+      toast("Report reopened.");
+      setReopenReason("");
+      await onRefresh();
+    } catch (caught) {
+      toast(caught instanceof Error ? caught.message : "Could not reopen report", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const changeCategory = async () => {
+    if (!nextCategory || nextCategory === report.category) return;
+    setSaving(true);
+    try {
+      await portalReportsApi.changeCategory(report.id, nextCategory);
+      toast("Category updated and priority/deadline recalculated.");
+      await onRefresh();
+    } catch (caught) {
+      toast(caught instanceof Error ? caught.message : "Could not change category", "error");
     } finally {
       setSaving(false);
     }
@@ -345,7 +507,14 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
             {isAppeal && <Badge tone="warning">Appeal</Badge>}
             <Badge tone={statusTone(report.status)}>{titleCase(report.status)}</Badge>
             <Badge tone={statusTone(report.priority)}>{titleCase(report.priority)}</Badge>
+            {report.isEscalated && <Badge tone="warning">Escalated</Badge>}
             {report.isOverdue && <Badge tone="danger">Overdue</Badge>}
+            {!isAppeal && !isDisclosed && <Badge tone="neutral">Undisclosed</Badge>}
+            {(report.flags || []).map((f) => (
+              <Badge key={f.type} tone={f.type === "possible_retaliation" ? "danger" : "warning"}>
+                {f.type === "possible_retaliation" ? "Possible retaliation" : "Serial reporter"}
+              </Badge>
+            ))}
           </div>
           <p className="mt-1 text-sm text-slate-500">
             {titleCase(report.category)} · reported {formatDateTime(report.submittedAt)}
@@ -353,30 +522,136 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
             {!report.resolvedAt && report.dueAt ? ` · review by ${formatDateTime(report.dueAt)}` : ""}
             {report.stage === "appeal_window" && report.appealDeadline ? ` · appeals open until ${formatDateTime(report.appealDeadline)}` : ""}
           </p>
+          {report.escalatedAt && (
+            <p className="mt-1 text-xs text-amber-700">
+              Escalated by {report.escalatedByName || "Admin"} on {formatDateTime(report.escalatedAt)}
+              {report.escalationReason ? `: ${report.escalationReason}` : ""}
+            </p>
+          )}
         </div>
         {!closed && (
-          <Button size="sm" variant="secondary" onClick={assignToMe} loading={saving}>
-            Assign to me
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={assignToMe} loading={saving}>
+              Assign to me
+            </Button>
+            {!isAppeal && (
+              <Button size="sm" variant="secondary" onClick={() => setEscalateOpen((v) => !v)} disabled={saving}>
+                Escalate
+              </Button>
+            )}
+            {!isAppeal && !isDisclosed && (
+              <Button size="sm" variant="secondary" onClick={() => setDiscloseOpen((v) => !v)} disabled={saving}>
+                Disclose to reported person
+              </Button>
+            )}
+            {!isAppeal && (
+              <Button size="sm" variant="secondary" onClick={() => setAskSideOpen((v) => !v)} disabled={saving}>
+                Ask for their side
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
+      {askSideOpen && !closed && !isAppeal && (
+        <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
+          <div className="text-xs font-semibold uppercase tracking-wide text-blue-800">
+            Ask the reported person for their side
+          </div>
+          <Textarea
+            value={askSideMessage}
+            onChange={(event) => setAskSideMessage(event.target.value)}
+            placeholder="Ask a clear question (this also discloses the report if hidden)…"
+          />
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setAskSideOpen(false)} disabled={saving}>
+              Cancel
+            </Button>
+            <Button size="sm" onClick={() => void askSide()} loading={saving}>
+              Send message
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {escalateOpen && !closed && !isAppeal && (
+        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+          <div className="text-xs font-semibold uppercase tracking-wide text-amber-800">Escalate report</div>
+          <Input
+            value={escalateReason}
+            onChange={(event) => setEscalateReason(event.target.value)}
+            placeholder="Optional reason (e.g. needs account suspension)…"
+          />
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setEscalateOpen(false)} disabled={saving}>
+              Cancel
+            </Button>
+            <Button size="sm" onClick={() => void escalate()} loading={saving}>
+              Confirm escalation
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {discloseOpen && !closed && !isAppeal && !isDisclosed && (
+        <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
+          <div className="text-xs font-semibold uppercase tracking-wide text-blue-800">
+            Disclose safety/harassment report to reported person
+          </div>
+          <Textarea
+            value={discloseMessage}
+            onChange={(event) => setDiscloseMessage(event.target.value)}
+            placeholder="Safe message to the reported person (never name the reporter)…"
+          />
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setDiscloseOpen(false)} disabled={saving}>
+              Cancel
+            </Button>
+            <Button size="sm" onClick={() => void disclose()} loading={saving}>
+              Send disclosure
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {!isAppeal && ((report.flags && report.flags.length > 0) || report.reporterStanding?.serialReporterFlag) && (
+        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+          <div className="font-semibold uppercase tracking-wide text-amber-900">
+            Admin-only context flags (for review weighting only — never shown to users)
+          </div>
+          {(report.flags || []).map((f) => (
+            <div key={f.type}>
+              <span className="font-semibold">
+                {f.type === "possible_retaliation" ? "Possible retaliation:" : "Serial reporter:"}
+              </span>{" "}
+              {f.detail || f.type}
+            </div>
+          ))}
+          {report.reporterStanding?.serialReporterFlag &&
+            !(report.flags || []).some((f) => f.type === "serial_reporter") && (
+              <div>
+                <span className="font-semibold">Serial reporter:</span>{" "}
+                {report.reporterStanding.dismissed90d} of {report.reporterStanding.total90d} reports dismissed in the last 90 days ({report.reporterStanding.dismissedPct}%).
+              </div>
+            )}
+        </div>
+      )}
+
       <div className="rounded-lg border border-slate-200 bg-slate-25 p-4">
         <p className="whitespace-pre-line text-sm text-slate-700">{report.description}</p>
+        {report.withdrawnAt && (
+          <p className="mt-2 text-xs font-medium text-slate-500">
+            Withdrawn by reporter on {formatDateTime(report.withdrawnAt)}.
+          </p>
+        )}
+        {report.reReviewRequestedAt && (
+          <p className="mt-2 text-xs font-medium text-amber-700">
+            Re-review requested on {formatDateTime(report.reReviewRequestedAt)}
+            {report.reReviewReason ? `: ${report.reReviewReason}` : ""}
+          </p>
+        )}
         {report.attachments.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {report.attachments.map((file) => (
-              <a
-                key={file.url}
-                href={file.url}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-brand-600 hover:bg-slate-50"
-              >
-                {file.name || "Attachment"}
-              </a>
-            ))}
-          </div>
+          <EvidenceThumbnails attachments={report.attachments} mode="admin" />
         )}
       </div>
 
@@ -417,6 +692,31 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
         <DetailItem label="Resolution">{report.resolution || "Not resolved"}</DetailItem>
       </DetailGrid>
 
+      {!isAppeal && (report.subjectReply?.text || report.subjectJobFixedAt) && (
+        <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/60 p-4">
+          <div className="text-xs font-semibold uppercase tracking-wide text-blue-900">
+            Reported party response
+          </div>
+          {report.subjectReply?.text && (
+            <div>
+              <p className="whitespace-pre-line text-sm text-slate-800">{report.subjectReply.text}</p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Replied {formatDateTime(report.subjectReply.createdAt)}
+                {report.subjectReply.editCount > 0 && report.subjectReply.updatedAt
+                  ? ` · edited ${formatDateTime(report.subjectReply.updatedAt)}`
+                  : ""}
+              </p>
+            </div>
+          )}
+          {report.subjectJobFixedAt && (
+            <div className="rounded-md border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-900">
+              <span className="font-semibold">Marked job as fixed</span> ({formatDateTime(report.subjectJobFixedAt)}):{" "}
+              {report.subjectJobFixedNote}
+            </div>
+          )}
+        </div>
+      )}
+
       {!isAppeal && report.subject && (
         <ReportedParty report={report} subject={report.subject} closed={closed} onRefresh={onRefresh} />
       )}
@@ -443,7 +743,12 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
       {isAppeal && report.appeal && (
         <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
           <div className="text-xs font-semibold uppercase tracking-wide text-amber-800">
-            Appeal from a suspended {report.appeal.accountType}
+            {appealKind === "warning"
+              ? `Warning appeal from ${report.appeal.accountType}`
+              : appealKind === "job_suspension"
+                ? `Job suspension appeal from ${report.appeal.accountType}`
+                : `Account suspension appeal from ${report.appeal.accountType}`}
+            {report.appeal.sourceReportRef ? ` · report ${report.appeal.sourceReportRef}` : ""}
             {report.appeal.suspendedAt ? ` · suspended ${formatDateTime(report.appeal.suspendedAt)}` : ""}
           </div>
           {report.appeal.decision ? (
@@ -464,8 +769,12 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
                 <div className="flex flex-wrap items-center justify-end gap-2">
                   <span className="mr-auto text-sm text-slate-700">
                     {confirmDecision === "approve"
-                      ? "Approve and reactivate this account now?"
-                      : "Deny the appeal? The account stays suspended."}
+                      ? appealKind === "warning"
+                        ? "Approve appeal and remove the warning strike?"
+                        : appealKind === "job_suspension"
+                          ? "Approve appeal and restore this job?"
+                          : "Approve and reactivate this account now?"
+                      : "Deny the appeal?"}
                   </span>
                   <Button variant="secondary" size="sm" disabled={saving} onClick={() => setConfirmDecision(null)}>
                     Back
@@ -486,10 +795,18 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
                   </Button>
                   {canApprove ? (
                     <Button variant="success" size="sm" onClick={() => setConfirmDecision("approve")}>
-                      Approve &amp; reactivate
+                      {appealKind === "warning"
+                        ? "Approve & remove strike"
+                        : appealKind === "job_suspension"
+                          ? "Approve & restore job"
+                          : "Approve & reactivate"}
                     </Button>
                   ) : (
-                    <span className="self-center text-xs text-slate-500">Approving needs the “Suspend &amp; reactivate users” permission.</span>
+                    <span className="self-center text-xs text-slate-500">
+                      {appealKind === "job_suspension"
+                        ? "Approving needs the “Manage jobs” permission."
+                        : "Approving needs the “Suspend & reactivate users” permission."}
+                    </span>
                   )}
                 </div>
               )}
@@ -518,6 +835,36 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
           <Field label="Note" hint={action === "rejected" ? "Required when rejecting." : "Added to the internal note history."}>
             <Textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Add context for the audit trail…" />
           </Field>
+          {isClosing && (
+            <div className="grid gap-3 rounded-md border border-slate-100 bg-slate-25 p-3 sm:grid-cols-2">
+              <Field
+                label="Outcome message to reporter"
+                hint="Required. Shown to the reporter only; never include internal notes."
+              >
+                <Textarea
+                  value={reporterMessage}
+                  onChange={(event) => setReporterMessage(event.target.value)}
+                  placeholder="Safe message explaining the outcome…"
+                />
+              </Field>
+              {isDisclosed ? (
+                <Field
+                  label="Outcome message to reported person"
+                  hint="Required because this report is disclosed to them."
+                >
+                  <Textarea
+                    value={subjectMessage}
+                    onChange={(event) => setSubjectMessage(event.target.value)}
+                    placeholder="Safe message to the reported person…"
+                  />
+                </Field>
+              ) : (
+                <div className="flex items-center text-xs text-slate-500">
+                  Undisclosed safety/harassment report: the reported person will not be notified on close.
+                </div>
+              )}
+            </div>
+          )}
           <div className="flex justify-end">
             <Button loading={saving} onClick={submitStatus}>
               Save status
@@ -536,6 +883,46 @@ function ReportDetail({ report, onRefresh }: { report: PortalReport; onRefresh: 
         </div>
       )}
 
+      {isSuperAdmin && !isAppeal && (
+        <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-25 p-4">
+          <div className="text-xs font-semibold uppercase tracking-wide text-slate-600">Super Admin controls</div>
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label="Change category" className="min-w-[200px] flex-1">
+              <Select value={nextCategory} onChange={(event) => setNextCategory(event.target.value)}>
+                {REPORT_CATEGORY_OPTIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {titleCase(c)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={saving}
+              disabled={nextCategory === report.category}
+              onClick={() => void changeCategory()}
+            >
+              Update category
+            </Button>
+          </div>
+          {closed && (
+            <div className="flex flex-wrap items-end gap-2 border-t border-slate-200 pt-3">
+              <Field label="Reopen closed report" className="min-w-[220px] flex-1">
+                <Input
+                  value={reopenReason}
+                  onChange={(event) => setReopenReason(event.target.value)}
+                  placeholder="Reason for reopening (at least 5 characters)…"
+                />
+              </Field>
+              <Button size="sm" variant="secondary" loading={saving} onClick={() => void reopen()}>
+                Reopen report
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
       {closed && !report.notes.length && <ErrorState message="This report is closed." />}
     </div>
   );
@@ -545,6 +932,13 @@ const ACTION_COPY: Record<PortalReportAction, { title: string; button: string; c
   warn: { title: "Send a warning", button: "Send warning", confirm: "Send this warning to the reported user?" },
   suspend_account: { title: "Suspend the account", button: "Suspend account", confirm: "Suspend this account now? They are signed out and can appeal." },
   suspend_job: { title: "Suspend the job", button: "Suspend job", confirm: "Take this job off the platform now?" },
+};
+
+const SUGGESTED_RUNG_LABEL: Record<string, string> = {
+  warn: "Warning (90-day strike)",
+  suspend_job: "Suspend job",
+  suspend_account_7d: "Temporary suspension (7 days)",
+  suspend_account_30d: "Temporary suspension (30 days)",
 };
 
 function ReportedParty({
@@ -560,6 +954,7 @@ function ReportedParty({
 }) {
   const { admin } = useAdminAuth();
   const [open, setOpen] = useState<PortalReportAction | null>(null);
+  const [duration, setDuration] = useState<"7d" | "30d" | "permanent">("7d");
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const { account, job } = subject;
@@ -579,7 +974,13 @@ function ReportedParty({
     try {
       await portalReportsApi.act(report.id, {
         action: open,
-        ...(open === "warn" ? { message: text.trim() } : { reason: text.trim(), confirmation: true }),
+        ...(open === "warn"
+          ? { message: text.trim() }
+          : {
+              reason: text.trim(),
+              confirmation: true,
+              ...(open === "suspend_account" ? { duration } : {}),
+            }),
       });
       toast(open === "warn" ? "Warning sent." : "Action completed.");
       setOpen(null);
@@ -613,9 +1014,20 @@ function ReportedParty({
           </DetailItem>
           <DetailItem label="Account status">
             <Badge tone={statusTone(account.status)}>{titleCase(account.status)}</Badge>
+            {accountSuspended && account.suspendedUntil ? (
+              <span className="mt-1 block text-xs text-slate-500">Until {formatDateTime(account.suspendedUntil)}</span>
+            ) : null}
             {accountSuspended && account.suspensionReason ? (
               <span className="mt-1 block text-xs text-slate-500">{account.suspensionReason}</span>
             ) : null}
+          </DetailItem>
+          <DetailItem label="Strikes (90d)">
+            <span className="font-semibold text-slate-800">{account.strikeCount ?? 0}</span>
+            {account.strikeReviewFlag && (
+              <span className="ml-2 inline-block">
+                <Badge tone="danger">3+ strikes — review needed</Badge>
+              </span>
+            )}
           </DetailItem>
           <DetailItem label="Phone">{account.phone || "—"}</DetailItem>
           <DetailItem label="Email">{account.email || "—"}</DetailItem>
@@ -674,15 +1086,51 @@ function ReportedParty({
 
       {!closed && (
         <div className="space-y-3 border-t border-rose-100 pt-3">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Actions on the reported party</div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Enforcement ladder (warn first · restrict next · remove last)
+            </div>
+            {account?.suggestedRung && (
+              <Badge tone="neutral">
+                Suggested next step: {SUGGESTED_RUNG_LABEL[account.suggestedRung] || "Warning"}
+              </Badge>
+            )}
+          </div>
+          {account?.pastActions && account.pastActions.length > 0 && (
+            <div className="text-xs text-slate-600">
+              Past actions:{" "}
+              {account.pastActions
+                .slice(0, 5)
+                .map((a) => `${titleCase(a.kind.replace(/_/g, " "))} (${a.reportRef})`)
+                .join(", ")}
+            </div>
+          )}
           {open ? (
             <div className="space-y-3 rounded-md border border-slate-200 bg-white p-3">
-              <div className="text-sm font-semibold text-slate-800">{ACTION_COPY[open].title}</div>
+              <div className="text-sm font-semibold text-slate-800">
+                {ACTION_COPY[open].title}
+                {open === "suspend_account"
+                  ? duration === "7d"
+                    ? " (7 days)"
+                    : duration === "30d"
+                      ? " (30 days)"
+                      : " (Permanent)"
+                  : ""}
+              </div>
+              {open === "suspend_account" && (
+                <Field label="Suspension duration">
+                  <Select value={duration} onChange={(event) => setDuration(event.target.value as "7d" | "30d" | "permanent")}>
+                    <option value="7d">7 days (temporary)</option>
+                    <option value="30d">30 days (temporary)</option>
+                    <option value="permanent">Permanent</option>
+                  </Select>
+                </Field>
+              )}
               <Field
                 label={open === "warn" ? "Message to the user" : "Reason"}
                 hint={
                   open === "warn"
-                    ? "The reported user sees this text in their notifications and My Reports. The reporter is never named."
+                    ? "The reported user sees this text in their notifications and My Reports. Adds 1 strike (90 days)."
                     : "Saved in the audit log. The user sees only that action was taken."
                 }
               >
@@ -700,16 +1148,49 @@ function ReportedParty({
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => toast("Use “Update status” below to close with no action.", "info")}>
+                No action
+              </Button>
               <Button size="sm" variant="secondary" disabled={!account} onClick={() => setOpen("warn")}>
-                Send warning
+                Send warning (strike)
               </Button>
               {isJob && (
                 <Button size="sm" variant="danger" disabled={!canSuspendJobs || jobSuspended || !job} onClick={() => setOpen("suspend_job")}>
                   {jobSuspended ? "Job suspended" : "Suspend job"}
                 </Button>
               )}
-              <Button size="sm" variant="danger" disabled={!canSuspendUsers || accountSuspended || !account} onClick={() => setOpen("suspend_account")}>
-                {accountSuspended ? "Account suspended" : isJob ? "Suspend employer account" : "Suspend account"}
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={!canSuspendUsers || accountSuspended || !account}
+                onClick={() => {
+                  setDuration("7d");
+                  setOpen("suspend_account");
+                }}
+              >
+                {accountSuspended ? "Account suspended" : "Suspend 7d"}
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={!canSuspendUsers || accountSuspended || !account}
+                onClick={() => {
+                  setDuration("30d");
+                  setOpen("suspend_account");
+                }}
+              >
+                Suspend 30d
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={!canSuspendUsers || accountSuspended || !account}
+                onClick={() => {
+                  setDuration("permanent");
+                  setOpen("suspend_account");
+                }}
+              >
+                Permanent suspend
               </Button>
             </div>
           )}

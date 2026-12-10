@@ -36,6 +36,7 @@ const employerSchema = new mongoose.Schema(
     rejectionReason: { type: String, default: "" },
     suspensionReason: { type: String, default: "" },
     suspendedAt: Date,
+    suspendedUntil: { type: Date, default: null },
     suspendedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
   },
   { timestamps: true },

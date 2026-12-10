@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
 import Worker from "../models/Worker.js";
 import Application from "../models/Application.js";
+import Admin from "../models/Admin.js";
+import { ADMIN_ACCOUNT_TYPES, ADMIN_PERMISSIONS } from "../constants/adminRoles.js";
 import { ROLES } from "../constants/roles.js";
 import { HttpError } from "../utils/httpError.js";
 import { distanceKm } from "../utils/geo.js";
@@ -735,10 +737,22 @@ export async function deleteNotification(auth, id) {
  * Note: a user whose appeal is denied stays suspended and cannot open the notification list,
  * so the same text is also returned by GET /api/appeals/mine (the page they CAN open).
  */
-export async function notifyAppealDecision({ role, recipient, reference, decision, note }) {
+export async function notifyAppealDecision({ role, recipient, reference, decision, note, kind = "account_suspension" }) {
   if (!recipient || !["worker", "employer"].includes(role)) return;
   const approved = decision === "approved";
   const tail = note ? ` Message from the team: ${note}` : "";
+  const approvedMsg =
+    kind === "warning"
+      ? `Your appeal ${reference} was approved and the warning strike was removed.${tail}`
+      : kind === "job_suspension"
+        ? `Your appeal ${reference} was approved and your job is active again.${tail}`
+        : `Your appeal ${reference} was approved and your account is active again.${tail}`;
+  const deniedMsg =
+    kind === "warning"
+      ? `Your appeal ${reference} was reviewed and the warning remains on record.${tail}`
+      : kind === "job_suspension"
+        ? `Your appeal ${reference} was reviewed and the job remains suspended.${tail}`
+        : `Your appeal ${reference} was reviewed and your account stays suspended.${tail}`;
   await createMany(
     [
       {
@@ -746,9 +760,7 @@ export async function notifyAppealDecision({ role, recipient, reference, decisio
         role,
         type: approved ? "appeal_approved" : "appeal_denied",
         title: approved ? "Appeal approved" : "Appeal not approved",
-        message: approved
-          ? `Your appeal ${reference} was approved and your account is active again.${tail}`
-          : `Your appeal ${reference} was reviewed and your account stays suspended.${tail}`,
+        message: approved ? approvedMsg : deniedMsg,
         dedupeKey: `appeal_decision:${reference}`,
       },
     ],
@@ -786,6 +798,9 @@ export async function notifyReportUpdate(report, status) {
   const copy = REPORT_UPDATE_COPY[status];
   if (!copy || !report?.reporterId) return;
   if (!["worker", "employer"].includes(report.reporterType)) return;
+  const isClosing = status === "resolved" || status === "rejected";
+  const customMessage = isClosing && report.reporterOutcomeMessage ? report.reporterOutcomeMessage : "";
+  const closeStamp = isClosing && report.closedAt ? `:${new Date(report.closedAt).getTime()}` : "";
   await createMany(
     [
       {
@@ -793,8 +808,8 @@ export async function notifyReportUpdate(report, status) {
         role: report.reporterType,
         type: copy.type,
         title: copy.title,
-        message: copy.message(report.reference, report.subjectLabel),
-        dedupeKey: `report:${report.reference}:${status}`,
+        message: customMessage || copy.message(report.reference, report.subjectLabel),
+        dedupeKey: `report:${report.reference}:${status}${closeStamp}`,
       },
     ],
     "report_update",
@@ -808,11 +823,27 @@ const SUBJECT_COPY = {
     message: `Report ${ref}${label ? ` (${label})` : ""} is waiting for review by our team. The reporter's identity is not shared. You can follow it under My Reports → Reports about me.`,
     dedupeKey: `report_subject:${ref}:received`,
   }),
-  outcome: (ref, label) => ({
+  disclosure: (ref, label, isJob, text) => ({
+    type: "report_received",
+    title: isJob ? "A report was filed about your job" : "A report was filed about you",
+    message: text
+      ? `${text} (Report ${ref})`
+      : `Report ${ref}${label ? ` (${label})` : ""} is under review by our team. See My Reports → Reports about me.`,
+    dedupeKey: `report_subject:${ref}:disclosure`,
+  }),
+  ask_side: (ref, label, isJob, text) => ({
+    type: "report_received",
+    title: isJob ? "Our team asked for your side on a job report" : "Our team asked for your side on a report",
+    message: `${text} (Report ${ref})`,
+    dedupeKey: `report_subject:${ref}:ask_side:${Date.now()}`,
+  }),
+  outcome: (ref, label, _isJob, text, stamp = "") => ({
     type: "report_outcome",
     title: "A report about you was closed",
-    message: `Report ${ref}${label ? ` (${label})` : ""} was reviewed and closed by our team. See My Reports → Reports about me for details.`,
-    dedupeKey: `report_subject:${ref}:outcome`,
+    message: text
+      ? `${text} (Report ${ref})`
+      : `Report ${ref}${label ? ` (${label})` : ""} was reviewed and closed by our team. See My Reports → Reports about me for details.`,
+    dedupeKey: `report_subject:${ref}:outcome${stamp ? `:${stamp}` : ""}`,
   }),
   warning: (ref, label, _isJob, text) => ({
     type: "report_warning",
@@ -829,9 +860,71 @@ const SUBJECT_COPY = {
 export async function notifyReportSubject(report, kind, account, text = "") {
   const build = SUBJECT_COPY[kind];
   if (!build || !account?.id || !["worker", "employer"].includes(account.type)) return;
-  const copy = build(report.reference, report.subjectLabel, report.subjectType === "job", text);
+  const stamp = kind === "outcome" && report.closedAt ? new Date(report.closedAt).getTime() : "";
+  const copy = build(report.reference, report.subjectLabel, report.subjectType === "job", text, stamp);
   await createMany(
     [{ recipient: account.id, role: account.type, type: copy.type, title: copy.title, message: copy.message, dedupeKey: copy.dedupeKey }],
     "report_subject",
+  );
+}
+
+/**
+ * Notifies one or more admin accounts (e.g. escalation, overdue alert). Best effort and deduped.
+ */
+export async function notifyAdmins({ adminIds = [], type, title, message, dedupeKey, meta }) {
+  const uniqueIds = [...new Set(adminIds.map(String))].filter((id) => mongoose.isValidObjectId(id));
+  if (!uniqueIds.length) return { created: 0, existing: 0 };
+  return createMany(
+    uniqueIds.map((id) => ({
+      recipient: id,
+      role: "admin",
+      type,
+      title,
+      message,
+      meta,
+      dedupeKey: `${dedupeKey}:${id}`,
+    })),
+    type,
+  );
+}
+
+export async function listAdminNotifications(adminId, { page = 1, limit = 20 } = {}) {
+  return listNotifications({ id: adminId, role: "admin" }, { page, limit });
+}
+
+export async function markAdminNotificationRead(adminId, id) {
+  return markRead({ id: adminId, role: "admin" }, id);
+}
+
+export async function notifyModerationAdmins({ type, title, message, dedupeKey, meta, excludeAdminId } = {}) {
+  const admins = await Admin.find({
+    status: "active",
+    $or: [
+      { accountType: ADMIN_ACCOUNT_TYPES.SUPER_ADMIN },
+      { permissions: ADMIN_PERMISSIONS.REPORTS_MANAGE },
+    ],
+  })
+    .select("_id")
+    .lean();
+  const ids = admins
+    .map((a) => String(a._id))
+    .filter((id) => !excludeAdminId || id !== String(excludeAdminId));
+  return notifyAdmins({ adminIds: ids, type, title, message, dedupeKey, meta });
+}
+
+export async function notifySuspensionExpired({ role, recipient }) {
+  if (!recipient || !["worker", "employer"].includes(role)) return;
+  await createMany(
+    [
+      {
+        recipient,
+        role,
+        type: "suspension_expired",
+        title: "Your temporary suspension has ended",
+        message: "Your temporary suspension period is over and your account is active again.",
+        dedupeKey: `suspension_expired:${role}:${recipient}:${Date.now()}`,
+      },
+    ],
+    "suspension_expired",
   );
 }

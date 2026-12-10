@@ -5,7 +5,15 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/services/api";
 import { useL } from "@/hooks/useL";
-import { REPORT_REASON_MAX, submitReport, type ReportCategory, type ReportTargetType } from "@/services/reports";
+import {
+  MAX_REPORT_EVIDENCE,
+  REPORT_REASON_MAX,
+  readEvidenceFile,
+  submitReport,
+  type EvidenceAttachmentInput,
+  type ReportCategory,
+  type ReportTargetType,
+} from "@/services/reports";
 
 interface ReasonOption {
   /** English text saved with the report, so the review team always reads one language. */
@@ -62,6 +70,7 @@ export default function ReportDialog({ open, targetType, targetId, targetName, o
   const { L } = useL();
   const [reason, setReason] = useState<ReasonOption | null>(null);
   const [details, setDetails] = useState("");
+  const [photos, setPhotos] = useState<EvidenceAttachmentInput[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
@@ -72,6 +81,7 @@ export default function ReportDialog({ open, targetType, targetId, targetName, o
     if (open) return;
     setReason(null);
     setDetails("");
+    setPhotos([]);
     setError("");
     setReference("");
   }, [open]);
@@ -88,6 +98,30 @@ export default function ReportDialog({ open, targetType, targetId, targetName, o
   // The saved text is "<reason>: <details>", so the details get what is left of the server's limit.
   const detailsMax = Math.max(0, REPORT_REASON_MAX - (reason ? reason.en.length + 2 : 0));
 
+  const pickPhotos = async (files: FileList | null) => {
+    if (!files || !files.length) return;
+    setError("");
+    const room = MAX_REPORT_EVIDENCE - photos.length;
+    if (files.length > room) {
+      setError(
+        L(
+          `You can attach up to ${MAX_REPORT_EVIDENCE} photos.`,
+          `आप अधिकतम ${MAX_REPORT_EVIDENCE} फ़ोटो जोड़ सकते हैं।`,
+          `तुम्ही जास्तीत जास्त ${MAX_REPORT_EVIDENCE} फोटो जोडू शकता.`,
+        ),
+      );
+    }
+    const next: EvidenceAttachmentInput[] = [];
+    for (const file of Array.from(files).slice(0, room)) {
+      try {
+        next.push(await readEvidenceFile(file));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : L("Could not read photo.", "फ़ोटो नहीं पढ़ा जा सका।", "फोटो वाचता आला नाही."));
+      }
+    }
+    if (next.length) setPhotos((prev) => [...prev, ...next]);
+  };
+
   const submit = async () => {
     if (!reason) return setError(L("Please choose a reason.", "कृपया कारण चुनें।", "कृपया कारण निवडा."));
     setBusy(true);
@@ -96,7 +130,13 @@ export default function ReportDialog({ open, targetType, targetId, targetName, o
       // Switching to a longer reason after typing could push the text past the limit, so trim to fit.
       const extra = details.trim().slice(0, Math.max(0, REPORT_REASON_MAX - reason.en.length - 2)).trim();
       const text = extra ? `${reason.en}: ${extra}` : reason.en;
-      const receipt = await submitReport({ targetType, targetId, reason: text, category: reason.category });
+      const receipt = await submitReport({
+        targetType,
+        targetId,
+        reason: text,
+        category: reason.category,
+        ...(photos.length ? { attachments: photos } : {}),
+      });
       setReference(receipt.reference);
     } catch (err) {
       // 409 (already reported) and 429 (too many) carry a readable message from the server.
@@ -160,6 +200,50 @@ export default function ReportDialog({ open, targetType, targetId, targetName, o
             <p className="mb-0 mt-1 text-right text-[12px] text-[#8a96ae]" aria-live="polite">
               {details.length}/{detailsMax}
             </p>
+            <div className="mt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-[12.5px] font-medium text-[#5b6a88]">
+                  {L(
+                    `Evidence photos (optional, max ${MAX_REPORT_EVIDENCE}, JPG/PNG/WebP)`,
+                    `सबूत फ़ोटो (वैकल्पिक, अधिकतम ${MAX_REPORT_EVIDENCE})`,
+                    `पुराव्याचे फोटो (पर्यायी, कमाल ${MAX_REPORT_EVIDENCE})`,
+                  )}
+                </label>
+                {photos.length < MAX_REPORT_EVIDENCE && (
+                  <label className="cursor-pointer rounded-lg border border-[#dde4f0] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#1a4fc4] hover:bg-[#f3f6fb]">
+                    {L("Add photos", "फ़ोटो जोड़ें", "फोटो जोडा")}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        void pickPhotos(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                )}
+              </div>
+              {photos.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {photos.map((p, idx) => (
+                    <div key={`${p.name}-${idx}`} className="relative h-14 w-16 overflow-hidden rounded-lg border border-[#dde4f0]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.dataUrl} alt={p.name} className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                        aria-label="Remove photo"
+                        className="absolute right-0.5 top-0.5 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border-0 bg-black/70 text-[10px] text-white"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             {error && <p role="alert" className="mb-0 mt-2 text-[13px] font-medium text-[#d6203a]">{error}</p>}
             <div className="mt-5 flex justify-end gap-3">
               <button type="button" onClick={onClose} disabled={busy} className="cursor-pointer rounded-lg border border-[#dde4f0] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0b1b3d] disabled:opacity-50">

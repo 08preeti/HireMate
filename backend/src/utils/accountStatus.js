@@ -8,10 +8,15 @@ export const ACCOUNT_SUSPENDED = "ACCOUNT_SUSPENDED";
  * treated the same, so a new status can never silently grant access).
  * Legacy records with no status field (undefined, null or "") are ACTIVE.
  */
-export function isAccountBlocked(account) {
+export function isAccountBlocked(account, now = new Date()) {
   const status =
     typeof account?.status === "string" ? account.status.trim().toLowerCase() : "";
-  return status !== "" && status !== "active";
+  if (status === "" || status === "active") return false;
+  if (status === "suspended" && account?.suspendedUntil) {
+    const until = new Date(account.suspendedUntil).getTime();
+    if (Number.isFinite(until) && until <= new Date(now).getTime()) return false;
+  }
+  return true;
 }
 
 const MESSAGES = {
@@ -28,6 +33,7 @@ export function accountSuspendedError(account, role) {
     role,
     reason: String(account?.suspensionReason || ""),
     suspendedAt: account?.suspendedAt || null,
+    suspendedUntil: account?.suspendedUntil || null,
   });
 }
 

@@ -171,7 +171,35 @@ export interface PortalAccountReports {
   }[];
 }
 
+export interface PortalStrikesSummary {
+  activeCount: number;
+  reviewFlag: boolean;
+  items: {
+    id: string;
+    reportRef: string;
+    reason: string;
+    createdAt: string;
+    expiresAt: string;
+  }[];
+}
+
+export interface PortalReporterStanding {
+  total90d: number;
+  dismissed90d: number;
+  dismissedPct: number;
+  serialReporterFlag: boolean;
+}
+
+export interface PortalReportFlag {
+  type: "serial_reporter" | "possible_retaliation";
+  at: string;
+  detail: string;
+}
+
 export interface PortalWorkerDetail extends PortalWorkerSummary {
+  suspendedUntil?: string | null;
+  strikes?: PortalStrikesSummary;
+  reportingActivity?: PortalReporterStanding;
   reports?: PortalAccountReports;
   applications?: PortalApplicationSummary[];
   workHistory?: PortalWorkRecord[];
@@ -186,6 +214,9 @@ export interface PortalWorkerDetail extends PortalWorkerSummary {
 }
 
 export interface PortalEmployerDetail extends PortalEmployerSummary {
+  suspendedUntil?: string | null;
+  strikes?: PortalStrikesSummary;
+  reportingActivity?: PortalReporterStanding;
   reports?: PortalAccountReports;
   jobs?: PortalJobSummary[];
   applications?: PortalApplicationSummary[];
@@ -231,8 +262,12 @@ export interface PortalWorkRecord {
 export type PortalReportType = "report" | "appeal";
 
 export interface PortalAppealInfo {
+  kind?: "account_suspension" | "warning" | "job_suspension";
   accountType: "worker" | "employer";
   accountId: string;
+  sourceReportId?: string | null;
+  sourceReportRef?: string;
+  jobId?: string | null;
   suspendedAt: string | null;
   decision: "approved" | "denied" | null;
   decidedAt: string | null;
@@ -272,6 +307,12 @@ export interface PortalReportSubject {
     status: string;
     suspensionReason: string;
     suspendedAt: string | null;
+    suspendedUntil?: string | null;
+    strikeCount?: number;
+    strikeReviewFlag?: boolean;
+    strikes?: PortalStrikesSummary["items"];
+    pastActions?: { reportRef: string; kind: string; at: string }[];
+    suggestedRung?: string;
     rating: number;
     completedJobs?: number;
     verified?: boolean;
@@ -324,6 +365,27 @@ export interface PortalReport {
   dueAt?: string | null;
   /** Still open or under review after its deadline. */
   isOverdue?: boolean;
+  isEscalated?: boolean;
+  escalatedAt?: string | null;
+  escalatedByName?: string;
+  escalationReason?: string;
+  isDisclosed?: boolean;
+  reporterOutcomeMessage?: string;
+  subjectOutcomeMessage?: string;
+  outcome?: string;
+  withdrawnAt?: string | null;
+  reReviewRequestedAt?: string | null;
+  reReviewReason?: string;
+  subjectReply?: {
+    text: string;
+    createdAt: string;
+    updatedAt: string;
+    editCount: number;
+  } | null;
+  subjectJobFixedAt?: string | null;
+  subjectJobFixedNote?: string;
+  flags?: PortalReportFlag[];
+  reporterStanding?: PortalReporterStanding;
   /** Where it is in its life: submitted, under_review, appeal_window or closed. */
   stage?: "submitted" | "under_review" | "appeal_window" | "closed";
   closedAt?: string | null;
@@ -401,6 +463,15 @@ export interface PortalSettings {
     requireReasonForSuspension: boolean;
     requireApprovalForNewEmployers: boolean;
     defaultReportPriority: PortalReportPriority;
+    reportDeadlineHours?: {
+      critical: number;
+      high: number;
+      medium: number;
+      low: number;
+    };
+    appealWindowDays?: number;
+    serialReporterMinReports?: number;
+    serialReporterDismissedPct?: number;
   };
   jarvis: {
     enabled: boolean;

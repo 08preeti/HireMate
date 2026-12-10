@@ -79,6 +79,25 @@ export default function AdminSettings() {
   const patchModeration = (value: Partial<SettingsForm["moderation"]>) =>
     setForm((current) => (current ? { ...current, moderation: { ...current.moderation, ...value } } : current));
 
+  const patchDeadlineHours = (priority: "critical" | "high" | "medium" | "low", hours: number) =>
+    setForm((current) =>
+      current
+        ? {
+            ...current,
+            moderation: {
+              ...current.moderation,
+              reportDeadlineHours: {
+                critical: current.moderation.reportDeadlineHours?.critical ?? 24,
+                high: current.moderation.reportDeadlineHours?.high ?? 48,
+                medium: current.moderation.reportDeadlineHours?.medium ?? 72,
+                low: current.moderation.reportDeadlineHours?.low ?? 168,
+                [priority]: hours,
+              },
+            },
+          }
+        : current,
+    );
+
   const patchJarvis = (value: Partial<SettingsForm["jarvis"]>) =>
     setForm((current) => (current ? { ...current, jarvis: { ...current.jarvis, ...value } } : current));
 
@@ -247,6 +266,53 @@ export default function AdminSettings() {
                 <option value="critical">Critical</option>
               </Select>
             </Field>
+          </div>
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Report review deadline hours (1–720)
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {(["critical", "high", "medium", "low"] as const).map((prio) => (
+                <Field key={prio} label={`${titleCase(prio)} (hours)`}>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={720}
+                    value={form.moderation.reportDeadlineHours?.[prio] ?? { critical: 24, high: 48, medium: 72, low: 168 }[prio]}
+                    onChange={(event) => patchDeadlineHours(prio, Number(event.target.value))}
+                  />
+                </Field>
+              ))}
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
+              <Field label="Appeal window (days)" hint="Days after an action or decision when an appeal may be filed (1–90).">
+                <Input
+                  type="number"
+                  min={1}
+                  max={90}
+                  value={form.moderation.appealWindowDays ?? 14}
+                  onChange={(event) => patchModeration({ appealWindowDays: Number(event.target.value) })}
+                />
+              </Field>
+              <Field label="Serial reporter min reports (90d)" hint="Minimum reports in 90 days before flagging (1–100).">
+                <Input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={form.moderation.serialReporterMinReports ?? 5}
+                  onChange={(event) => patchModeration({ serialReporterMinReports: Number(event.target.value) })}
+                />
+              </Field>
+              <Field label="Serial reporter dismissed %" hint="Flag when dismissed share is above this % (1–100).">
+                <Input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={form.moderation.serialReporterDismissedPct ?? 70}
+                  onChange={(event) => patchModeration({ serialReporterDismissedPct: Number(event.target.value) })}
+                />
+              </Field>
+            </div>
           </div>
         </SectionCard>
 

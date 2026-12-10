@@ -31,7 +31,7 @@ import {
   type Column,
 } from "@/components/admin/portal/PortalUI";
 import { useAsyncData, useDebouncedValue } from "@/hooks/usePortalData";
-import { portalAdminsApi } from "@/services/adminPortalApi";
+import { portalAdminsApi, type AdminRolePreset } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
 import type { PortalAdmin, PortalAuditLog } from "@/types/adminPortal";
 
@@ -95,7 +95,18 @@ export default function AdminAdmins() {
     () => portalAdminsApi.list({ page, limit: PAGE_SIZE, search: debounced, status }),
     [page, debounced, status],
   );
-  const { data: permissions } = useAsyncData(() => portalAdminsApi.permissions().then((response) => response.data), []);
+  const { data: permMeta } = useAsyncData(() => portalAdminsApi.permissions(), []);
+  const permissions = permMeta?.data;
+  const presets = useMemo<AdminRolePreset[]>(
+    () =>
+      permMeta?.presets?.length
+        ? permMeta.presets
+        : [
+            { key: "moderator", label: "Moderator", permissions: ["reports.manage"] },
+            { key: "admin", label: "Admin", permissions: ["reports.manage", "users.manage", "jobs.manage"] },
+          ],
+    [permMeta],
+  );
 
   useEffect(() => {
     if (editing) {
@@ -417,6 +428,11 @@ export default function AdminAdmins() {
           <Field label="Temporary password" hint="At least 12 characters with upper-case, lower-case, a number and a symbol.">
             <Input type="password" value={createForm.password} onChange={(event) => setCreateForm({ ...createForm, password: event.target.value })} />
           </Field>
+          <PresetBar
+            presets={presets}
+            selected={createForm.permissions}
+            onSelect={(perms) => setCreateForm({ ...createForm, permissions: perms })}
+          />
           <PermissionPicker
             catalogue={catalogue.length ? catalogue : Object.keys(PERMISSION_LABELS)}
             selected={createForm.permissions}
@@ -451,6 +467,11 @@ export default function AdminAdmins() {
               <Input type="email" value={editForm.email} maxLength={254} onChange={(event) => setEditForm({ ...editForm, email: event.target.value })} />
             </Field>
           </div>
+          <PresetBar
+            presets={presets}
+            selected={editForm.permissions}
+            onSelect={(perms) => setEditForm({ ...editForm, permissions: perms })}
+          />
           <PermissionPicker
             catalogue={catalogue.length ? catalogue : Object.keys(PERMISSION_LABELS)}
             selected={editForm.permissions}
@@ -522,6 +543,46 @@ export default function AdminAdmins() {
         confirmLabel={confirmToggle?.status === "active" ? "Deactivate" : "Activate"}
         tone={confirmToggle?.status === "active" ? "danger" : "primary"}
       />
+    </div>
+  );
+}
+
+function PresetBar({
+  presets,
+  selected,
+  onSelect,
+}: {
+  presets: AdminRolePreset[];
+  selected: string[];
+  onSelect: (permissions: string[]) => void;
+}) {
+  const isSame = (a: string[], b: string[]) =>
+    a.length === b.length && a.every((p) => b.includes(p));
+  return (
+    <div>
+      <div className="mb-1.5 text-xs font-medium text-slate-700">Role presets</div>
+      <div className="flex flex-wrap gap-2">
+        {presets.map((preset) => {
+          const active = isSame(selected, preset.permissions);
+          return (
+            <button
+              key={preset.key}
+              type="button"
+              onClick={() => onSelect([...preset.permissions])}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                active
+                  ? "border-brand-500 bg-brand-50 text-brand-700"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {preset.label}{" "}
+              <span className="text-[11px] opacity-75">
+                ({preset.key === "moderator" ? "reports only" : "reports + users + jobs"})
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

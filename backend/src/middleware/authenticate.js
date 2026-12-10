@@ -2,6 +2,7 @@ import Employer from "../models/Employer.js";
 import Worker from "../models/Worker.js";
 import { ROLES } from "../constants/roles.js";
 import { verifyToken } from "../utils/token.js";
+import { isAccountBlocked } from "../utils/accountStatus.js";
 
 function readBearer(req) {
   const header = req.headers.authorization || "";
@@ -18,7 +19,7 @@ export async function resolveIdentity(token) {
       ? {
           auth: { id: employer._id.toString(), role },
           user: employer,
-          suspended: employer.status === "suspended",
+          suspended: employer.status === "suspended" && isAccountBlocked(employer),
         }
       : null;
   }
@@ -30,7 +31,7 @@ export async function resolveIdentity(token) {
       ? {
           auth: { id: worker._id.toString(), role, phone: worker.phone },
           user: worker,
-          suspended: worker.status === "suspended",
+          suspended: worker.status === "suspended" && isAccountBlocked(worker),
         }
       : null;
   }

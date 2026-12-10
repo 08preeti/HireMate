@@ -3,6 +3,7 @@ import { env } from "../config/env.js";
 import JobLock from "../models/JobLock.js";
 import { processDueAnnouncements } from "./adminPortalAnnouncementService.js";
 import { purgeExpiredJarvisEvents } from "./telemetryRetentionService.js";
+import { processExpiredSuspensions, processOverdueReportAlerts } from "./adminPortalReportService.js";
 
 export const INSTANCE_ID = `${process.pid}-${randomUUID().slice(0, 8)}`;
 
@@ -70,6 +71,24 @@ export function defaultJobs() {
       run: async () => {
         const { deleted, retentionDays } = await purgeExpiredJarvisEvents();
         if (deleted) console.log(`[scheduler] jarvis retention: deleted ${deleted} events older than ${retentionDays} days`);
+      },
+    },
+    {
+      name: "reports.overdue-alerts",
+      intervalMs: 15 * 60_000,
+      lockTtlMs: 5 * 60_000,
+      run: async () => {
+        const { alerted } = await processOverdueReportAlerts();
+        if (alerted) console.log(`[scheduler] overdue reports: alerted ${alerted}`);
+      },
+    },
+    {
+      name: "accounts.restore-expired-suspensions",
+      intervalMs: 15 * 60_000,
+      lockTtlMs: 5 * 60_000,
+      run: async () => {
+        const { restored } = await processExpiredSuspensions();
+        if (restored) console.log(`[scheduler] expired suspensions restored=${restored}`);
       },
     },
   ];
