@@ -29,7 +29,14 @@ export type NotificationType =
   | "report_dismissed"
   | "report_received"
   | "report_warning"
-  | "report_outcome";
+  | "report_outcome"
+  | "employer_approved"
+  | "employer_rejected"
+  | "verification_submitted"
+  | "verification_resubmitted"
+  | "verification_approved"
+  | "verification_rejected"
+  | "verification_more_info";
 
 export interface AppNotification {
   _id: string;
@@ -43,6 +50,8 @@ export interface AppNotification {
     moderationStatus?: string;
     outcome?: string;
     reason?: string;
+    verificationStatus?: string;
+    missingFields?: string[];
   };
   isRead: boolean;
   createdAt: string;

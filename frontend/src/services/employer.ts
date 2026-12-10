@@ -1,5 +1,11 @@
 import api from "./api";
-import type { EmployerDashboardResponse, WorkersListResponse } from "@/types";
+import type {
+  Employer,
+  EmployerDashboardResponse,
+  ProfileVerificationSummary,
+  VerificationDocMeta,
+  WorkersListResponse,
+} from "@/types";
 
 /** Employer-only. */
 export const getEmployerDashboard = (): Promise<EmployerDashboardResponse> =>
@@ -8,3 +14,40 @@ export const getEmployerDashboard = (): Promise<EmployerDashboardResponse> =>
 /** Employer-only: every worker who has created a work profile, newest first. */
 export const getWorkersList = (): Promise<WorkersListResponse> =>
   api.get<WorkersListResponse>("/api/employer/workers", true);
+
+export const getEmployerProfile = (): Promise<Employer> =>
+  api.get<Employer>("/api/employer/profile", true);
+
+export const updateEmployerProfile = (body: {
+  companyName?: string;
+  contactName?: string;
+  phone?: string;
+  industry?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  website?: string;
+  companySize?: string;
+  about?: string;
+  governmentIdType?: string;
+  governmentIdNumber?: string;
+}): Promise<Employer> =>
+  api.put<Employer>("/api/employer/profile", body, true);
+
+export const getEmployerVerification = (): Promise<ProfileVerificationSummary> =>
+  api.get<ProfileVerificationSummary>("/api/employer/verification", true);
+
+export const uploadEmployerVerificationDoc = (body: {
+  docType: string;
+  title: string;
+  fileDataUrl: string;
+  filename?: string;
+}): Promise<VerificationDocMeta> =>
+  api.post<VerificationDocMeta>("/api/employer/verification/documents", body, true);
+
+export const deleteEmployerVerificationDoc = (docId: string): Promise<{ deleted: boolean; id: string }> =>
+  api.delete<{ deleted: boolean; id: string }>(`/api/employer/verification/documents/${encodeURIComponent(docId)}`, true);
+
+export const submitEmployerVerification = (): Promise<ProfileVerificationSummary> =>
+  api.post<ProfileVerificationSummary>("/api/employer/verification/submit", {}, true);

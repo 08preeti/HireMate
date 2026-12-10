@@ -145,6 +145,26 @@ const COPY: Record<string, Record<Language, [string, string]>> = {
     hi: ["नई समीक्षा मिली", "आपको एक नई समीक्षा मिली है।"],
     mr: ["नवीन अभिप्राय मिळाला", "तुम्हाला नवीन अभिप्राय मिळाला आहे."],
   },
+  employer_approved: {
+    en: ["Profile verified and approved", "Your employer account is verified. You can now post jobs and hire workers."],
+    hi: ["प्रोफ़ाइल सत्यापित और स्वीकृत", "आपका नियोक्ता खाता सत्यापित हो गया है। अब आप नौकरियां पोस्ट कर सकते हैं।"],
+    mr: ["प्रोफाइल पडताळणी मंजूर", "तुमचे नियोक्ता खाते सत्यापित झाले आहे. आता तुम्ही नोकऱ्या पोस्ट करू शकता."],
+  },
+  verification_approved: {
+    en: ["Profile verified and approved", "Your worker profile is verified. You now have full access to apply for jobs."],
+    hi: ["प्रोफ़ाइल सत्यापित और स्वीकृत", "आपकी कामगार प्रोफ़ाइल सत्यापित हो गई है। अब आप नौकरियों के लिए आवेदन कर सकते हैं।"],
+    mr: ["प्रोफाइल पडताळणी मंजूर", "तुमची कामगार प्रोफाइल सत्यापित झाली आहे. आता तुम्ही नोकऱ्यांसाठी अर्ज करू शकता."],
+  },
+  verification_submitted: {
+    en: ["Verification submitted", "Your profile and documents were submitted for admin verification."],
+    hi: ["सत्यापन सबमिट किया गया", "आपकी प्रोफ़ाइल और दस्तावेज़ सत्यापन समीक्षा के लिए भेजे गए हैं।"],
+    mr: ["पडताळणीसाठी पाठवले", "तुमची प्रोफाइल आणि कागदपत्रे पडताळणीसाठी पाठवली आहेत."],
+  },
+  verification_resubmitted: {
+    en: ["Verification resubmitted", "Your updated profile and documents have been resubmitted for review."],
+    hi: ["सत्यापन फिर से सबमिट किया गया", "आपकी अपडेट की गई प्रोफ़ाइल और दस्तावेज़ फिर से समीक्षा के लिए भेजे गए हैं।"],
+    mr: ["पडताळणी पुन्हा पाठवली", "तुमची अद्ययावत प्रोफाइल आणि कागदपत्रे पुन्हा पडताळणीसाठी पाठवली आहेत."],
+  },
 };
 
 // Moderation texts are built from the notification's structured `meta`, so the
@@ -256,6 +276,36 @@ export function localizedNotification(n: AppNotification, language: Language) {
     return {
       title: UNAVAILABLE_TITLE[language],
       message: UNAVAILABLE[n.meta.outcome][language],
+    };
+  }
+  const reason = n.meta?.reason?.trim();
+  if (n.type === "employer_rejected" || n.type === "verification_rejected") {
+    const titles: Record<Language, string> = {
+      en: "Profile verification not approved",
+      hi: "प्रोफ़ाइल सत्यापन अस्वीकार किया गया",
+      mr: "प्रोफाइल पडताळणी नाकारली",
+    };
+    const bodies: Record<Language, string> = {
+      en: "Please update your profile details and resubmit for review.",
+      hi: "कृपया अपनी प्रोफ़ाइल जानकारी सुधारें और फिर से सबमिट करें।",
+      mr: "कृपया तुमची प्रोफाइल माहिती सुधारा आणि पुन्हा सबमिट करा.",
+    };
+    const label: Record<Language, string> = { en: "Reason", hi: "कारण", mr: "कारण" };
+    return {
+      title: titles[language],
+      message: reason ? `${label[language]}: ${reason}. ${bodies[language]}` : bodies[language],
+    };
+  }
+  if (n.type === "verification_more_info") {
+    const titles: Record<Language, string> = {
+      en: "Additional verification details needed",
+      hi: "सत्यापन के लिए अतिरिक्त जानकारी चाहिए",
+      mr: "पडताळणीसाठी अधिक माहिती आवश्यक आहे",
+    };
+    const fields = n.meta?.missingFields?.length ? ` (${n.meta.missingFields.join(", ")})` : "";
+    return {
+      title: titles[language],
+      message: reason ? `${reason}${fields}` : n.message,
     };
   }
   const copy = COPY[n.type]?.[language];

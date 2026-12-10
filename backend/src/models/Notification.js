@@ -41,6 +41,13 @@ export const NOTIFICATION_TYPES = [
   "report_job_fixed",
   "account_three_strikes",
   "suspension_expired",
+  "employer_approved",
+  "employer_rejected",
+  "verification_submitted",
+  "verification_resubmitted",
+  "verification_approved",
+  "verification_rejected",
+  "verification_more_info",
 ];
 
 const notificationSchema = new mongoose.Schema(

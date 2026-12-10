@@ -3,7 +3,9 @@
 import { useCallback, useState, type ReactNode } from "react";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { toast } from "@/components/ui/Toast";
+import { useAuth } from "@/context/AuthContext";
 import { useL } from "@/hooks/useL";
+import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
 import { jobTitleOf, reasonNeeded } from "@/lib/workerApplications";
 import { ApiError } from "@/services/api";
 import {
@@ -25,6 +27,7 @@ export interface WorkActions {
 }
 
 export function useWorkActions(reload: () => void): WorkActions {
+  const { worker } = useAuth();
   const { L, language } = useL();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [dialogState, setDialogState] = useState<Dialog>(null);
@@ -186,9 +189,18 @@ export function useWorkActions(reload: () => void): WorkActions {
     </ConfirmDialog>
   );
 
+  const guardVerified = () => {
+    if (worker && !isClientAccountVerified(worker, "worker")) {
+      publishVerificationGate(noticeFromSessionUser(worker, "worker"));
+      return false;
+    }
+    return true;
+  };
+
   return {
     busyId,
-    markOnTheWay: (a) =>
+    markOnTheWay: (a) => {
+      if (!guardVerified()) return;
       void run(
         a,
         () => updateApplicationStatus(a._id, "on_the_way"),
@@ -198,8 +210,10 @@ export function useWorkActions(reload: () => void): WorkActions {
           "मार्गावर नोंदवले. मालकाला कळवले.",
         ),
         failText,
-      ),
-    markArrived: (a) =>
+      );
+    },
+    markArrived: (a) => {
+      if (!guardVerified()) return;
       void run(
         a,
         () => updateApplicationStatus(a._id, "arrived"),
@@ -209,9 +223,16 @@ export function useWorkActions(reload: () => void): WorkActions {
           "पोहोचल्याचे नोंदवले. मालकाला कळवले.",
         ),
         failText,
-      ),
-    askComplete: (a) => setDialogState({ kind: "complete", app: a }),
-    askCancel: (a) => setDialogState({ kind: "cancel", app: a }),
+      );
+    },
+    askComplete: (a) => {
+      if (!guardVerified()) return;
+      setDialogState({ kind: "complete", app: a });
+    },
+    askCancel: (a) => {
+      if (!guardVerified()) return;
+      setDialogState({ kind: "cancel", app: a });
+    },
     dialog,
   };
 }

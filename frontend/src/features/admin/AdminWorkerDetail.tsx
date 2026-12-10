@@ -25,6 +25,7 @@ import {
   type Column,
 } from "@/components/admin/portal/PortalUI";
 import AccountReportsCard from "@/components/admin/portal/AccountReportsCard";
+import VerificationReviewCard from "@/components/admin/portal/VerificationReviewCard";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useAsyncData } from "@/hooks/usePortalData";
 import { portalWorkersApi } from "@/services/adminPortalApi";
@@ -131,6 +132,25 @@ export default function AdminWorkerDetail() {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{worker.fullName || "Unnamed worker"}</h1>
             <Badge tone={statusTone(worker.status)}>{titleCase(worker.status)}</Badge>
+            <Badge
+              tone={
+                worker.verification?.status === "approved"
+                  ? "success"
+                  : worker.verification?.status === "rejected"
+                    ? "danger"
+                    : worker.verification?.status === "more_info_requested"
+                      ? "warning"
+                      : "info"
+              }
+            >
+              {worker.verification?.status === "approved"
+                ? "Verified"
+                : worker.verification?.status === "more_info_requested"
+                  ? "Info requested"
+                  : worker.verification?.status === "rejected"
+                    ? "Rejected"
+                    : "Pending verification"}
+            </Badge>
             {worker.availability === "available" ? <Badge tone="success">Available</Badge> : <Badge tone="neutral">Unavailable</Badge>}
             {worker.strikes && worker.strikes.activeCount > 0 && (
               <Badge tone={worker.strikes.reviewFlag ? "danger" : "warning"}>
@@ -211,8 +231,11 @@ export default function AdminWorkerDetail() {
           <DetailGrid>
             <DetailItem label="Experience">{worker.experienceYears ? `${worker.experienceYears} years` : "Not specified"}</DetailItem>
             <DetailItem label="Registered">{formatDate(worker.registeredAt)}</DetailItem>
-            <DetailItem label="City">{worker.city || "—"}</DetailItem>
-            <DetailItem label="State">{worker.state || "—"}</DetailItem>
+            <DetailItem label="Residential address">{worker.address || "—"}</DetailItem>
+            <DetailItem label="City / State / PIN">{[worker.city, worker.state, worker.pincode].filter(Boolean).join(", ") || "—"}</DetailItem>
+            <DetailItem label="Government ID">
+              {worker.governmentIdType ? `${worker.governmentIdType.replace(/_/g, " ").toUpperCase()} (${worker.governmentIdMasked || "On file"})` : "Not provided"}
+            </DetailItem>
             <DetailItem label="Skills">
               {worker.skills.length ? (
                 <div className="flex flex-wrap gap-1">
@@ -239,6 +262,20 @@ export default function AdminWorkerDetail() {
           />
         </SectionCard>
       </div>
+
+      {worker.verification && (
+        <VerificationReviewCard
+          entity="worker"
+          entityId={worker.id}
+          displayName={worker.fullName || worker.phone || "Worker"}
+          accountStatus={worker.status}
+          canManage={Boolean(canManage)}
+          verification={worker.verification}
+          onChanged={async () => {
+            await reload();
+          }}
+        />
+      )}
 
       <AccountReportsCard reports={worker.reports} />
 

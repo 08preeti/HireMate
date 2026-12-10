@@ -25,6 +25,7 @@ import {
   type Column,
 } from "@/components/admin/portal/PortalUI";
 import AccountReportsCard from "@/components/admin/portal/AccountReportsCard";
+import VerificationReviewCard from "@/components/admin/portal/VerificationReviewCard";
 import { refreshAdminBadges } from "@/hooks/useAdminBadges";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useAsyncData } from "@/hooks/usePortalData";
@@ -220,6 +221,11 @@ export default function AdminEmployerDetail() {
             <DetailItem label="Contact person">{employer.contactName || "—"}</DetailItem>
             <DetailItem label="Industry">{employer.industry || "—"}</DetailItem>
             <DetailItem label="Company size">{employer.companySize || "—"}</DetailItem>
+            <DetailItem label="Business address">{employer.address || "—"}</DetailItem>
+            <DetailItem label="City / State / PIN">{[employer.city, employer.state, employer.pincode].filter(Boolean).join(", ") || "—"}</DetailItem>
+            <DetailItem label="Government ID">
+              {employer.governmentIdType ? `${employer.governmentIdType.replace(/_/g, " ").toUpperCase()} (${employer.governmentIdMasked || "On file"})` : "Not provided"}
+            </DetailItem>
             <DetailItem label="Registered">{formatDate(employer.registeredAt)}</DetailItem>
             <DetailItem label="About">{employer.about || "No description provided"}</DetailItem>
           </DetailGrid>
@@ -229,6 +235,20 @@ export default function AdminEmployerDetail() {
           <AccountReportsCard reports={employer.reports} />
         </div>
       </div>
+
+      {employer.verification && (
+        <VerificationReviewCard
+          entity="employer"
+          entityId={employer.id}
+          displayName={employer.companyName || employer.email || "Employer"}
+          accountStatus={employer.status}
+          canManage={Boolean(canManage)}
+          verification={employer.verification}
+          onChanged={async () => {
+            await reload();
+          }}
+        />
+      )}
 
       <SectionCard title="Jobs" description="Open a job to moderate it" bodyClassName="p-0">
         <DataTable

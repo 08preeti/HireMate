@@ -6,6 +6,7 @@ import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/context/AuthContext";
 import { useL } from "@/hooks/useL";
 import { jobTitleOf, reasonNeeded } from "@/lib/workerApplications";
+import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
 import { ApiError } from "@/services/api";
 import { respondToOffer, withdrawApplication } from "@/services/applications";
 import { getMyJobs } from "@/services/workers";
@@ -174,9 +175,27 @@ export function useWorkerApplications(): WorkerApplications {
     error,
     reload: load,
     busyId,
-    withdraw: (a) => setPending({ kind: "withdraw", app: a }),
-    confirmOffer: (a) => setPending({ kind: "confirm", app: a }),
-    rejectOffer: (a) => setPending({ kind: "reject", app: a }),
+    withdraw: (a) => {
+      if (worker && !isClientAccountVerified(worker, "worker")) {
+        publishVerificationGate(noticeFromSessionUser(worker, "worker"));
+        return;
+      }
+      setPending({ kind: "withdraw", app: a });
+    },
+    confirmOffer: (a) => {
+      if (worker && !isClientAccountVerified(worker, "worker")) {
+        publishVerificationGate(noticeFromSessionUser(worker, "worker"));
+        return;
+      }
+      setPending({ kind: "confirm", app: a });
+    },
+    rejectOffer: (a) => {
+      if (worker && !isClientAccountVerified(worker, "worker")) {
+        publishVerificationGate(noticeFromSessionUser(worker, "worker"));
+        return;
+      }
+      setPending({ kind: "reject", app: a });
+    },
     dialog,
   };
 }

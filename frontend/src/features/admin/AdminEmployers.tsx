@@ -38,6 +38,7 @@ export default function AdminEmployers() {
   const canManage = admin?.permissions.includes("users.manage");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [verificationStatus, setVerificationStatus] = useState("");
   const [verified, setVerified] = useState("");
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
@@ -49,8 +50,8 @@ export default function AdminEmployers() {
   const debounced = useDebouncedValue(search);
 
   const { data, loading, error, reload } = useAsyncData(
-    () => portalEmployersApi.list({ page, limit: PAGE_SIZE, search: debounced, status, verified, sort }),
-    [page, debounced, status, verified, sort],
+    () => portalEmployersApi.list({ page, limit: PAGE_SIZE, search: debounced, status, verificationStatus, verified, sort }),
+    [page, debounced, status, verificationStatus, verified, sort],
   );
 
   const close = () => {
@@ -150,7 +151,11 @@ export default function AdminEmployers() {
     {
       key: "verified",
       header: "Verified",
-      render: (row) => <Badge tone={row.verified ? "success" : "neutral"}>{row.verified ? "Verified" : "Unverified"}</Badge>,
+      render: (row) => {
+        const vs = row.verificationStatus;
+        if (vs === "more_info_requested") return <Badge tone="warning">Info requested</Badge>;
+        return <Badge tone={row.verified ? "success" : "neutral"}>{row.verified ? "Verified" : "Unverified"}</Badge>;
+      },
     },
     { key: "status", header: "Status", render: (row) => <Badge tone={statusTone(row.status)}>{titleCase(row.status)}</Badge> },
     { key: "registered", header: "Registered", render: (row) => <span className="text-xs text-slate-500">{formatDate(row.registeredAt)}</span> },
@@ -240,10 +245,20 @@ export default function AdminEmployers() {
             </Select>
           </Field>
           <Field label="Verification">
-            <Select value={verified} onChange={(event) => setVerified(event.target.value)}>
-              <option value="">Any</option>
-              <option value="true">Verified</option>
-              <option value="false">Unverified</option>
+            <Select
+              value={verificationStatus || (verified === "true" ? "approved" : verified === "false" ? "" : "")}
+              onChange={(event) => {
+                const v = event.target.value;
+                setVerificationStatus(v);
+                setVerified(v === "approved" ? "true" : "");
+                setPage(1);
+              }}
+            >
+              <option value="">Any verification</option>
+              <option value="pending">Pending review</option>
+              <option value="more_info_requested">Info requested</option>
+              <option value="approved">Verified</option>
+              <option value="rejected">Rejected</option>
             </Select>
           </Field>
           <Field label="Sort">

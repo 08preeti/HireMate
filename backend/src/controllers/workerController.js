@@ -7,6 +7,13 @@ import {
   acceptJob,
   updateLocation,
 } from "../services/workerService.js";
+import {
+  deleteVerificationDoc,
+  getUserVerification,
+  streamVerificationDoc,
+  submitVerification,
+  uploadVerificationDoc,
+} from "../services/verificationService.js";
 import { HttpError, sendError } from "../utils/httpError.js";
 import { validateWorkerProfile } from "../validators/workerValidators.js";
 
@@ -78,5 +85,52 @@ export async function location(req, res) {
     res.json({ message: "Location updated" });
   } catch (err) {
     sendError(res, err, "Failed");
+  }
+}
+
+export async function verificationStatus(req, res) {
+  try {
+    res.json(await getUserVerification("worker", req.auth.id));
+  } catch (err) {
+    sendError(res, err, "Failed to load verification status");
+  }
+}
+
+export async function verificationUpload(req, res) {
+  try {
+    res.status(201).json(await uploadVerificationDoc("worker", req.auth.id, req.body || {}));
+  } catch (err) {
+    sendError(res, err, "Failed to upload document");
+  }
+}
+
+export async function verificationDelete(req, res) {
+  try {
+    res.json(await deleteVerificationDoc("worker", req.auth.id, req.params.docId));
+  } catch (err) {
+    sendError(res, err, "Failed to remove document");
+  }
+}
+
+export async function verificationDocument(req, res) {
+  try {
+    const doc = await streamVerificationDoc("worker", req.auth.id, req.params.docId);
+    res.set({
+      "Content-Type": doc.contentType,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": `inline; filename="${doc.filename}"`,
+    });
+    res.send(doc.data);
+  } catch (err) {
+    sendError(res, err, "Document not found");
+  }
+}
+
+export async function verificationSubmit(req, res) {
+  try {
+    res.json(await submitVerification("worker", req.auth.id));
+  } catch (err) {
+    sendError(res, err, "Failed to submit verification");
   }
 }

@@ -26,18 +26,19 @@ before(async () => {
     skipReason = `no test database available: ${err.message.slice(0, 120)}`;
     return;
   }
-  const [{ default: Employer }, { default: Setting }, { default: Notification }, { default: AuditLog }, jobSvc, authSvc, adminSvc, empSvc] =
+  const [{ default: Employer }, { default: Setting }, { default: Notification }, { default: AuditLog }, { default: VerificationDocument }, jobSvc, authSvc, adminSvc, empSvc] =
     await Promise.all([
       import("../src/models/Employer.js"),
       import("../src/models/Setting.js"),
       import("../src/models/Notification.js"),
       import("../src/models/AuditLog.js"),
+      import("../src/models/VerificationDocument.js"),
       import("../src/services/jobService.js"),
       import("../src/services/employerAuthService.js"),
       import("../src/services/adminPortalEmployerService.js"),
       import("../src/services/employerService.js"),
     ]);
-  m = { Employer, Setting, Notification, AuditLog, ...jobSvc, ...authSvc, ...adminSvc, ...empSvc };
+  m = { Employer, Setting, Notification, AuditLog, VerificationDocument, ...jobSvc, ...authSvc, ...adminSvc, ...empSvc };
   ready = true;
 });
 
@@ -60,6 +61,30 @@ const setApproval = (on) =>
 const register = async () => {
   const s = await m.registerEmployer({ companyName: `Co ${uniq()}`, email: `${uniq()}@t.test`, password: "secret123" });
   return s.employer;
+};
+const completeEmployerProfileForApproval = async (empId) => {
+  await m.updateEmployerProfile(String(empId), {
+    contactName: "Asha Director",
+    phone: "9876543210",
+    industry: "Hospitality",
+    address: "101 Main Road, Shivaji Nagar",
+    city: "Nashik",
+    state: "Maharashtra",
+    pincode: "422001",
+    about: "Commercial kitchen and catering facility in Nashik.",
+    governmentIdType: "pan",
+    governmentIdNumber: "ABCDE1234F",
+  });
+  await m.VerificationDocument.create({
+    ownerType: "employer",
+    ownerId: empId,
+    docType: "owner_id",
+    title: "Owner PAN",
+    filename: "pan.pdf",
+    contentType: "application/pdf",
+    sizeBytes: 12,
+    data: Buffer.from("%PDF-1.4\n"),
+  });
 };
 const adminReq = (id, body = {}) => ({
   params: { id: String(id) },
@@ -103,6 +128,7 @@ test("after approval the employer can post; approval verifies, notifies and is a
   const emp = await register();
   await rejectsWith(m.createJob(String(emp._id), jobFields()), 403);
 
+  await completeEmployerProfileForApproval(emp._id);
   const out = await m.approveEmployer(adminReq(emp._id));
   assert.deepEqual(out, { status: "active", verified: true });
   const saved = await m.Employer.findById(emp._id).lean();
@@ -158,7 +184,8 @@ test("rejecting needs a reason; the reason is stored, shown to the employer and 
   assert.equal(dash.account.status, "rejected");
   assert.equal(dash.account.rejectionReason, "Company details could not be verified");
 
-  // A rejected employer can be approved later (admin changed their mind).
+  // A rejected employer can be approved once complete & reviewed.
+  await completeEmployerProfileForApproval(emp._id);
   await m.approveEmployer(adminReq(emp._id));
   assert.equal((await m.Employer.findById(emp._id).lean()).rejectionReason, "");
   await assert.doesNotReject(m.createJob(String(emp._id), jobFields()));
@@ -196,6 +223,7 @@ test("admin list filters pending and verified; suspend/reactivate cannot bypass 
   await rejectsWith(m.suspendEmployer(adminReq(emp._id, { reason: "Some long reason", confirmation: true })), 409);
   assert.equal((await m.Employer.findById(emp._id).lean()).status, "pending");
 
+  await completeEmployerProfileForApproval(emp._id);
   await m.approveEmployer(adminReq(emp._id));
   const verified = await m.listEmployers({ verified: "true", limit: 100 });
   assert.ok(verified.data.some((e) => e.id === String(emp._id) && e.verified === true));

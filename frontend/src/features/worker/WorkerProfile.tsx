@@ -15,8 +15,8 @@ import { dateOf, isCompleted, jobTitleOf, splitSkills } from "@/lib/workerApplic
 import { ApiError } from "@/services/api";
 import { getMyJobs, getWorkerProfile, updateWorkerProfile } from "@/services/workers";
 import { onAssistantDataChanged } from "@/lib/assistantEvents";
-import type { Application, Worker } from "@/types";
-import ProfileDocuments from "./profile/ProfileDocuments";
+import type { Application, ProfileVerificationSummary, Worker } from "@/types";
+import ProfileVerificationSection from "@/components/profile/ProfileVerificationSection";
 import { localizedTradeLabel } from "@/i18n/jobLabels";
 
 const SKILL_OPTIONS = ["Electrician", "Plumber", "Cook", "Driver", "Carpenter", "Painter", "Cleaner", "Security Guard", "Gardener", "Delivery Boy", "Mechanic", "Mason", "House Maid", "Waiter", "Helper", "Welder"];
@@ -31,12 +31,18 @@ const DAYS: { key: string; en: string; hi: string; mr: string }[] = [
   { key: "sun", en: "Sun", hi: "रवि", mr: "रवि" },
 ];
 
-type SectionKey = "personal" | "contact" | "skills" | "experience" | "preferred" | "availability" | "about";
+type SectionKey = "personal" | "contact" | "identity" | "skills" | "experience" | "preferred" | "availability" | "about";
 
 interface Draft {
   name: string;
   gender: Gender | "";
   location: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+  governmentIdType: string;
+  governmentIdNumber: string;
   skills: string[];
   experienceYears: string;
   experienceDetails: string;
@@ -52,6 +58,12 @@ const draftFrom = (w: Worker): Draft => ({
   name: w.name || "",
   gender: w.gender || "",
   location: w.location || "",
+  address: w.address || "",
+  city: w.city || "",
+  state: w.state || "",
+  pincode: w.pincode || "",
+  governmentIdType: w.governmentIdType || "",
+  governmentIdNumber: "",
   skills: splitSkills(w.skills),
   experienceYears: w.experienceYears != null ? String(w.experienceYears) : "",
   experienceDetails: w.experienceDetails || "",
@@ -168,7 +180,15 @@ export default function WorkerProfile() {
       if (n.length < 2) e.name = L("Enter your name (at least 2 characters).", "अपना नाम लिखें (कम से कम 2 अक्षर)।", "तुमचे नाव लिहा (किमान 2 अक्षरे).");
       else if (n.length > 60) e.name = L("Name can be at most 60 characters.", "नाम अधिकतम 60 अक्षर का हो सकता है।", "नाव जास्तीत जास्त 60 अक्षरांचे असू शकते.");
     }
-    if (key === "contact" && d.location.length > 100) e.location = L("At most 100 characters.", "अधिकतम 100 अक्षर।", "जास्तीत जास्त 100 अक्षरे.");
+    if (key === "contact") {
+      if (d.location.length > 100) e.location = L("At most 100 characters.", "अधिकतम 100 अक्षर।", "जास्तीत जास्त 100 अक्षरे.");
+      if (d.address.trim() && d.address.trim().length < 5) e.address = L("Enter full street/house address (min 5 chars).", "पूरा घर/सड़क पता लिखें (कम से कम 5 अक्षर)।", "संपूर्ण पत्ता लिहा (किमान 5 अक्षरे).");
+      if (d.pincode.trim() && !/^\d{6}$/.test(d.pincode.trim())) e.pincode = L("PIN code must be 6 digits.", "पिन कोड 6 अंकों का होना चाहिए।", "पिन कोड 6 अंकी असावा.");
+    }
+    if (key === "identity") {
+      if (!d.governmentIdType) e.governmentIdType = L("Select a government ID type.", "सरकारी पहचान पत्र चुनें।", "शासकीय ओळखपत्र प्रकार निवडा.");
+      if (!worker.governmentIdMasked && !d.governmentIdNumber.trim()) e.governmentIdNumber = L("Enter your government ID number.", "सरकारी पहचान पत्र नंबर लिखें।", "ओळखपत्र क्रमांक लिहा.");
+    }
     if (key === "skills") {
       if (d.skills.length === 0) e.skills = L("Choose at least one skill.", "कम से कम एक कौशल चुनें।", "किमान एक कौशल्य निवडा.");
       else if (d.skills.join(", ").length > 200) e.skills = L("Too many skills selected.", "बहुत ज़्यादा कौशल चुने गए।", "खूप कौशल्ये निवडली.");
@@ -195,7 +215,18 @@ export default function WorkerProfile() {
       case "personal":
         return { name: d.name.trim(), gender: d.gender };
       case "contact":
-        return { location: d.location.trim() };
+        return {
+          location: d.location.trim(),
+          address: d.address.trim(),
+          city: d.city.trim(),
+          state: d.state.trim(),
+          pincode: d.pincode.trim(),
+        };
+      case "identity":
+        return {
+          governmentIdType: d.governmentIdType,
+          ...(d.governmentIdNumber.trim() ? { governmentIdNumber: d.governmentIdNumber.trim() } : {}),
+        };
       case "skills":
         return { skills: d.skills.join(", ") };
       case "experience":
@@ -366,16 +397,61 @@ export default function WorkerProfile() {
 
       {section(
         "contact",
-        L("Contact Information", "संपर्क जानकारी", "संपर्क माहिती"),
+        L("Contact & Residential Address", "संपर्क और आवासीय पता", "संपर्क आणि निवासी पत्ता"),
         <dl className="m-0 grid gap-4 sm:grid-cols-2">
           <Value label={L("Phone", "फ़ोन", "फोन")}>{worker.phone || worker.contact}</Value>
           <Value label={L("Home area", "घर का इलाका", "घराचा परिसर")}>{localizedLocation(worker.location, language)}</Value>
+          <Value label={L("Residential address", "पूरा पता", "संपूर्ण पत्ता")}>{worker.address}</Value>
+          <Value label={L("City / State / PIN", "शहर / राज्य / पिन", "शहर / राज्य / पिन")}>
+            {[worker.city, worker.state, worker.pincode].filter(Boolean).join(", ")}
+          </Value>
         </dl>,
         d && (
           <>
             <Field label={L("Phone (used to sign in, cannot be changed)", "फ़ोन (साइन इन के लिए, बदला नहीं जा सकता)", "फोन (साइन इनसाठी, बदलता येत नाही)")}><input value={worker.phone || worker.contact || ""} readOnly disabled className={`${inputCls} bg-[#f3f5f9]`} /></Field>
             <Field label={L("Home area", "घर का इलाका", "घराचा परिसर")} error={err("location")}><input value={d.location} onChange={(e) => patch({ location: e.target.value })} maxLength={100} className={inputCls} /></Field>
+            <Field label={L("Complete residential address *", "पूरा आवासीय पता *", "संपूर्ण निवासी पत्ता *")} error={err("address")}><input value={d.address} onChange={(e) => patch({ address: e.target.value })} placeholder={L("House/flat no., street, landmark", "मकान नंबर, गली, लैंडमार्क", "घर क्र., रस्ता, खूण")} maxLength={200} className={inputCls} /></Field>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label={L("City *", "शहर *", "शहर *")}><input value={d.city} onChange={(e) => patch({ city: e.target.value })} maxLength={80} className={inputCls} /></Field>
+              <Field label={L("State *", "राज्य *", "राज्य *")}><input value={d.state} onChange={(e) => patch({ state: e.target.value })} maxLength={80} className={inputCls} /></Field>
+              <Field label={L("PIN Code *", "पिन कोड *", "पिन कोड *")} error={err("pincode")}><input value={d.pincode} onChange={(e) => patch({ pincode: e.target.value.replace(/\D/g, "").slice(0, 6) })} maxLength={6} className={inputCls} /></Field>
+            </div>
           </>
+        ),
+      )}
+
+      {section(
+        "identity",
+        L("Government ID Proof", "सरकारी पहचान पत्र", "शासकीय ओळखपत्र पुरावा"),
+        <dl className="m-0 grid gap-4 sm:grid-cols-2">
+          <Value label={L("ID Type", "पहचान प्रकार", "ओळखपत्र प्रकार")}>{worker.governmentIdType ? worker.governmentIdType.replace(/_/g, " ").toUpperCase() : ""}</Value>
+          <Value label={L("ID Number (Masked)", "पहचान नंबर", "ओळखपत्र क्रमांक")}>{worker.governmentIdMasked || ""}</Value>
+        </dl>,
+        d && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={L("Government ID Type *", "सरकारी पहचान प्रकार *", "शासकीय ओळखपत्र प्रकार *")} error={err("governmentIdType")}>
+              <select value={d.governmentIdType} onChange={(e) => patch({ governmentIdType: e.target.value })} className={inputCls}>
+                <option value="">{L("Select ID type", "चुनें", "निवडा")}</option>
+                <option value="aadhaar">Aadhaar Card</option>
+                <option value="pan">PAN Card</option>
+                <option value="driving_license">Driving License</option>
+                <option value="voter_id">Voter ID</option>
+                <option value="passport">Passport</option>
+              </select>
+            </Field>
+            <Field
+              label={L("ID Number *", "पहचान नंबर *", "ओळखपत्र क्रमांक *")}
+              error={err("governmentIdNumber")}
+            >
+              <input
+                value={d.governmentIdNumber}
+                onChange={(e) => patch({ governmentIdNumber: e.target.value })}
+                placeholder={worker.governmentIdMasked ? `${worker.governmentIdMasked} (re-enter to change)` : L("Enter Aadhaar / PAN / DL number", "नंबर दर्ज करें", "क्रमांक लिहा")}
+                maxLength={30}
+                className={inputCls}
+              />
+            </Field>
+          </div>
         ),
       )}
 
@@ -452,10 +528,10 @@ export default function WorkerProfile() {
 
       {section(
         "about",
-        L("About Me", "मेरे बारे में", "माझ्याबद्दल"),
+        L("About Me (Optional)", "मेरे बारे में (वैकल्पिक)", "माझ्याबद्दल (पर्यायी)"),
         <p className="m-0 whitespace-pre-line text-[15px] leading-relaxed text-[#0b1b3d]">{worker.about || <span className="text-[#8a96ae]">{L("Tell employers a little about yourself.", "नियोक्ताओं को अपने बारे में थोड़ा बताएं।", "मालकांना तुमच्याबद्दल थोडे सांगा.")}</span>}</p>,
         d && (
-          <Field label={L("A short introduction", "संक्षिप्त परिचय", "थोडक्यात परिचय")} error={err("about")}>
+          <Field label={L("A short introduction (optional)", "संक्षिप्त परिचय (वैकल्पिक)", "थोडक्यात परिचय (पर्यायी)")} error={err("about")}>
             <textarea rows={5} maxLength={500} value={d.about} onChange={(e) => patch({ about: e.target.value })} className={`${inputCls} resize-none`} />
             <span className="mt-1 block text-right text-[12px] text-[#8a96ae]">{d.about.length}/500</span>
           </Field>
@@ -486,7 +562,34 @@ export default function WorkerProfile() {
         <p className="mb-0 mt-4 text-[13px]"><Link href="/work-history" className="font-semibold text-[#1a4fc4] no-underline hover:underline">{L("See Work History", "कार्य इतिहास देखें", "कामाचा इतिहास पहा")}</Link></p>
       </section>
 
-      <ProfileDocuments worker={worker} />
+      <ProfileVerificationSection
+        role="worker"
+        refreshTrigger={`${worker.name}|${worker.skills}|${worker.location}|${worker.address ?? ""}|${worker.city ?? ""}|${worker.state ?? ""}|${worker.pincode ?? ""}|${worker.governmentIdType ?? ""}|${worker.governmentIdMasked ?? ""}|${worker.about}|${worker.gender ?? ""}|${worker.experienceYears ?? ""}|${worker.experienceDetails ?? ""}`}
+        onStatusChanged={(s: ProfileVerificationSummary) => {
+          setWorker((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  verified: s.verified,
+                  verificationStatus: s.status,
+                  rejectionReason: s.rejectionReason,
+                  verificationNotes: s.notes,
+                  verificationMissingFields: s.missingFields,
+                }
+              : prev,
+          );
+          if (sessionWorker && (sessionWorker.verified !== s.verified || sessionWorker.verificationStatus !== s.status)) {
+            cacheWorker({
+              ...sessionWorker,
+              verified: s.verified,
+              verificationStatus: s.status,
+              rejectionReason: s.rejectionReason,
+              verificationNotes: s.notes,
+              verificationMissingFields: s.missingFields,
+            });
+          }
+        }}
+      />
 
       {preview && (
         <div className="fixed inset-0 z-[9997] flex items-end justify-center bg-[rgba(11,27,61,0.5)] sm:items-center sm:p-5" onClick={() => setPreview(false)}>

@@ -35,6 +35,7 @@ import { useAuth } from "@/context/AuthContext";
 import JobPhotoGallery from "@/components/ui/JobPhotoGallery";
 import { jobPhotoUrls } from "@/lib/jobPhotos";
 import { ROLE_LOGIN } from "@/config/routes";
+import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
 import JobRouteMap from "./JobRouteMap";
 import ApplicationSentDialog from "./ApplicationSentDialog";
 import { haversine } from "@/lib/geo";
@@ -95,9 +96,12 @@ export default function JobDetails() {
   const { language } = useLanguage();
   const t = translations[language];
   const router = useRouter();
-  const { worker, role } = useAuth();
+  const { worker, role, loading: authLoading } = useAuth();
   const L = (en: string, hi: string, mr: string) =>
     language === "hi" ? hi : language === "mr" ? mr : en;
+
+  const workerBlockedByVerification =
+    !authLoading && role === "worker" && Boolean(worker) && !isClientAccountVerified(worker, "worker");
 
   const [job, setJob] = useState<Job | null>(null);
   const [loading, setLoading] = useState(true);
@@ -121,13 +125,19 @@ export default function JobDetails() {
   useEffect(() => () => stopSpeaking(), []);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (workerBlockedByVerification && worker) {
+      setLoading(false);
+      publishVerificationGate(noticeFromSessionUser(worker, "worker"));
+      return;
+    }
     getJob(id)
       .then((data) => {
         setJob(data);
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [id]);
+  }, [id, authLoading, workerBlockedByVerification, worker]);
 
   useEffect(() => {
     if (!worker?.phone) return;
@@ -172,6 +182,10 @@ export default function JobDetails() {
     }
     if (!worker) {
       router.push(ROLE_LOGIN.worker);
+      return;
+    }
+    if (!isClientAccountVerified(worker, "worker")) {
+      publishVerificationGate(noticeFromSessionUser(worker, "worker"));
       return;
     }
     const phone = worker.phone || worker.contact || "";
@@ -248,6 +262,44 @@ export default function JobDetails() {
     if (mins < 1440) return rtf.format(-Math.round(mins / 60), "hour");
     return rtf.format(-Math.round(mins / 1440), "day");
   })();
+
+  if (workerBlockedByVerification && worker) {
+    return (
+      <div className="mx-auto max-w-[640px] px-4 py-12">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center shadow-sm">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+            <FiShield size={24} />
+          </div>
+          <h1 className="m-0 text-[20px] font-bold text-[#0b1b3d]">
+            {L("Verification Required", "सत्यापन आवश्यक है", "पडताळणी आवश्यक आहे")}
+          </h1>
+          <p className="mb-0 mt-2 text-[14px] leading-relaxed text-amber-950">
+            {L(
+              "Only verified workers can view full job details and apply.",
+              "केवल सत्यापित कामगार ही काम का पूरा विवरण देख सकते हैं और आवेदन कर सकते हैं।",
+              "फक्त सत्यापित कामगारच कामाचा संपूर्ण तपशील पाहू आणि अर्ज करू शकतात.",
+            )}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => publishVerificationGate(noticeFromSessionUser(worker, "worker"))}
+              className="cursor-pointer rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#0b1b3d] hover:bg-amber-100/50"
+            >
+              {L("View Status", "स्थिति देखें", "स्थिती पहा")}
+            </button>
+            <button
+              type="button"
+              onClick={() => router.push("/worker-profile#verification")}
+              className="cursor-pointer rounded-xl bg-[#0b2a5c] px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[#09214a]"
+            >
+              {L("Complete Verification", "सत्यापन पूरा करें", "पडताळणी पूर्ण करा")}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) return <div className="p-10 text-center">{t.loading}</div>;
   if (!job) return <div className="p-10 text-center">{t.jobNotFound}</div>;

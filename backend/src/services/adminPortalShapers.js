@@ -14,11 +14,13 @@ import {
   workCompletedAt,
   workStartedAt,
 } from "../utils/adminPortalUtils.js";
+import { effectiveVerificationStatus } from "../utils/profileVerification.js";
 
 export const idOf = (value) => (value ? String(value._id || value) : "");
 
 export function workerSummary(worker) {
   if (!worker) return null;
+  const verificationStatus = effectiveVerificationStatus(worker, "worker");
   return {
     id: idOf(worker),
     fullName: worker.name || "",
@@ -26,11 +28,20 @@ export function workerSummary(worker) {
     phone: worker.phone || "",
     city: worker.city || worker.location || "",
     state: worker.state || "",
+    address: worker.address || worker.location || "",
+    pincode: worker.pincode || "",
+    governmentIdType: worker.governmentIdType || "",
+    governmentIdMasked: worker.governmentIdMasked || "",
     skills: splitSkills(worker.skills),
     experienceYears: numberOr(worker.experienceYears),
     availability: worker.availability?.isAvailable === false ? "unavailable" : "available",
     bio: worker.about || "",
     status: worker.status || "active",
+    verified: worker.verified === true || verificationStatus === "approved",
+    verificationStatus,
+    verificationSubmittedAt: worker.verificationSubmittedAt || worker.createdAt || null,
+    verificationReviewedAt: worker.verificationReviewedAt || worker.approvedAt || worker.rejectedAt || null,
+    rejectionReason: verificationStatus === "rejected" ? worker.rejectionReason || "" : "",
     rating: numberOr(worker.rating),
     reviewCount: numberOr(worker.totalReviews),
     completedJobs: numberOr(worker.completedJobs),
@@ -42,6 +53,7 @@ export function workerSummary(worker) {
 
 export function employerSummary(employer) {
   if (!employer) return null;
+  const verificationStatus = effectiveVerificationStatus(employer, "employer");
   return {
     id: idOf(employer),
     companyName: employer.companyName || "",
@@ -51,13 +63,21 @@ export function employerSummary(employer) {
     industry: employer.industry || "",
     city: employer.city || "",
     state: employer.state || "",
+    address: employer.address || "",
+    pincode: employer.pincode || "",
+    governmentIdType: employer.governmentIdType || "",
+    governmentIdMasked: employer.governmentIdMasked || "",
     website: employer.website || "",
     companySize: employer.companySize || "",
     about: employer.about || "",
     status: employer.status || "active",
+    verified: employer.verified === true,
+    verificationStatus,
+    verificationSubmittedAt: employer.verificationSubmittedAt || employer.createdAt || null,
+    verificationReviewedAt: employer.verificationReviewedAt || employer.approvedAt || employer.rejectedAt || null,
+    rejectionReason: verificationStatus === "rejected" ? employer.rejectionReason || "" : "",
     rating: numberOr(employer.rating),
     reviewCount: numberOr(employer.reviewCount),
-    verified: employer.verified === true,
     registeredAt: employer.createdAt,
     suspensionReason: employer.suspensionReason || "",
     suspendedAt: employer.suspendedAt || null,

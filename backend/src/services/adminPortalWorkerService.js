@@ -16,6 +16,14 @@ import { jobRef } from "./adminPortalShapers.js";
 import { applicationSummary, workerSummary } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
 import { reportsAgainstAccount, reporterStandingForAccount, strikesForAccount } from "./adminAccountReports.js";
+import {
+  adminApproveProfile,
+  adminRejectProfile,
+  adminRequestMoreInfo,
+  buildVerificationSummary,
+  listVerificationDocuments,
+  streamVerificationDoc,
+} from "./verificationService.js";
 import { suspendedUntilFor } from "../utils/reportRules.js";
 
 const SORTS = {
@@ -32,6 +40,14 @@ export function buildWorkerFilter(rawQuery = {}) {
   const filter = {};
   if (rawQuery.status === "suspended") filter.status = "suspended";
   else if (rawQuery.status === "active") filter.status = { $ne: "suspended" };
+  if (["pending", "more_info_requested", "rejected"].includes(rawQuery.verificationStatus)) {
+    filter.verificationStatus = rawQuery.verificationStatus;
+  } else if (rawQuery.verificationStatus === "approved") {
+    filter.$and = [
+      ...(filter.$and || []),
+      { $or: [{ verificationStatus: "approved" }, { verificationStatus: { $exists: false } }, { verificationStatus: null }] },
+    ];
+  }
   if (rawQuery.availability === "available") filter["availability.isAvailable"] = { $ne: false };
   if (rawQuery.availability === "unavailable") filter["availability.isAvailable"] = false;
   if (rawQuery.availability === "busy") filter._id = null; // no stored "busy" flag
@@ -54,6 +70,7 @@ export function buildWorkerFilter(rawQuery = {}) {
   if (search) {
     const rx = new RegExp(escapeRegex(search), "i");
     filter.$and = [
+      ...(filter.$and || []),
       {
         $or: [
           { name: rx },
@@ -131,18 +148,24 @@ export async function getWorkerDetail(id) {
   const stats = Object.fromEntries(statusCounts.map((row) => [row._id, row.count]));
   const detailed = workerSummary({ ...worker, completedJobs: completed });
 
-  const [reports, strikes, reportingActivity] = await Promise.all([
+  const [reports, strikes, reportingActivity, docs] = await Promise.all([
     reportsAgainstAccount("worker", worker._id),
     strikesForAccount("worker", worker._id),
     reporterStandingForAccount("worker", worker._id),
+    listVerificationDocuments("worker", worker._id, { forAdmin: true }),
   ]);
+  const verification = await buildVerificationSummary("worker", worker, docs, { forAdmin: true });
 
   return {
     ...detailed,
+    experienceDetails: worker.experienceDetails || "",
+    serviceAreas: Array.isArray(worker.serviceAreas) ? worker.serviceAreas : [],
+    availability: worker.availability || {},
     suspendedUntil: worker.suspendedUntil || null,
     strikes,
     reportingActivity,
     reports,
+    verification,
     applications: applications.map((application) =>
       applicationSummary(application, {
         worker,
@@ -239,3 +262,9 @@ export async function reactivateWorker(req) {
 
   return { status: worker.status };
 }
+
+export const approveWorker = (req) => adminApproveProfile(req, "worker");
+export const rejectWorker = (req) => adminRejectProfile(req, "worker");
+export const requestWorkerVerificationInfo = (req) => adminRequestMoreInfo(req, "worker");
+export const getWorkerVerificationDocument = (req) =>
+  streamVerificationDoc("worker", req.params.id, req.params.docId);

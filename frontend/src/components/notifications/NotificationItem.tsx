@@ -88,6 +88,13 @@ const ICONS: Record<NotificationType, { icon: ReactNode; tone: string }> = {
   announcement: { icon: <FiAlertCircle />, tone: "bg-blue-50 text-blue-600" },
   job_moderated: { icon: <FiAlertCircle />, tone: "bg-amber-50 text-amber-600" },
   job_unavailable: { icon: <FiXCircle />, tone: "bg-rose-50 text-rose-600" },
+  employer_approved: { icon: <FiCheckCircle />, tone: "bg-emerald-50 text-emerald-600" },
+  employer_rejected: { icon: <FiXCircle />, tone: "bg-rose-50 text-rose-600" },
+  verification_submitted: { icon: <FiSend />, tone: "bg-blue-50 text-blue-600" },
+  verification_resubmitted: { icon: <FiSend />, tone: "bg-indigo-50 text-indigo-600" },
+  verification_approved: { icon: <FiCheckCircle />, tone: "bg-emerald-50 text-emerald-600" },
+  verification_rejected: { icon: <FiXCircle />, tone: "bg-rose-50 text-rose-600" },
+  verification_more_info: { icon: <FiAlertCircle />, tone: "bg-amber-50 text-amber-600" },
 };
 
 function timeAgo(iso: string): string {
