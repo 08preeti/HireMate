@@ -31,6 +31,7 @@ export async function postJob(req, res) {
 
 export async function listJobs(req, res) {
   try {
+    res.set("Cache-Control", "no-store");
     res.json(await listActiveJobs());
   } catch (err) {
     sendError(res, err, "Failed to fetch jobs");
@@ -39,6 +40,7 @@ export async function listJobs(req, res) {
 
 export async function getJobById(req, res) {
   try {
+    res.set("Cache-Control", "no-store");
     res.json(await getPublicJob(req.params.id, req.auth));
   } catch (err) {
     sendError(res, err, "Failed to fetch job");

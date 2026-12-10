@@ -1,10 +1,17 @@
 import api from "./api";
 
+export interface PublicJobCategory {
+  name: string;
+  slug: string;
+  imageUrl?: string | null;
+  imageVersion?: number;
+}
+
 /** What GET /api/public/settings returns: the parts of Admin Settings the app needs at runtime. */
 export interface PublicSettings {
   platform: { name: string; supportEmail: string };
   maintenance: { enabled: boolean; message: string };
-  jobCategories: { name: string; slug: string }[];
+  jobCategories: PublicJobCategory[];
   languages: string[];
   /** The enabled languages the app has translations for (en / hi / mr). */
   languageCodes: string[];
@@ -13,4 +20,8 @@ export interface PublicSettings {
 
 export function fetchPublicSettings(): Promise<PublicSettings> {
   return api.get<PublicSettings>("/api/public/settings");
+}
+
+export function fetchPublicJobCategories(): Promise<{ categories: PublicJobCategory[] }> {
+  return api.get<{ categories: PublicJobCategory[] }>("/api/public/job-categories");
 }

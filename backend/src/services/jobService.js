@@ -8,7 +8,11 @@ import { notifyMatchingWorkers } from "./notificationService.js";
 import { composeDescription } from "../constants/jobRules.js";
 import { loggable } from "../utils/privacy.js";
 import { resolvePhotos } from "./jobPhotos.js";
-import { resolveNewJobCategory } from "./platformSettings.js";
+import {
+  attachCategoryMediaToJob,
+  attachCategoryMediaToJobs,
+  resolveNewJobCategory,
+} from "./platformSettings.js";
 import { createReport } from "./reportService.js";
 
 const everyLanguage = (value) => ({ en: value, hi: value, mr: value });
@@ -50,21 +54,24 @@ export async function createJob(employerId, fields) {
   });
   notifyMatchingWorkers(job);
   const { photos: _bytes, ...plain } = withVacancyCounts(job);
-  return plain;
+  return attachCategoryMediaToJob(plain);
 }
 
 export async function listActiveJobs() {
   const jobs = await Job.find({ status: "active" })
     .select("-contactInfo")
     .sort({ createdAt: -1 });
-  return withVacancyCountsFor(jobs);
+  const counted = await withVacancyCountsFor(jobs);
+  return attachCategoryMediaToJobs(counted);
 }
 
 export async function getPublicJob(id, auth) {
   const job = await Job.findById(id).select("-contactInfo");
   if (!job) throw new HttpError(404, "Job not found");
-  if (auth?.role !== ROLES.WORKER)
-    return (await withVacancyCountsFor([job]))[0];
+  if (auth?.role !== ROLES.WORKER) {
+    const [counted] = await withVacancyCountsFor([job]);
+    return attachCategoryMediaToJob(counted);
+  }
 
   const mine = [{ worker: auth.id }];
   if (auth.phone) mine.push({ applicantContact: auth.phone });
@@ -75,12 +82,15 @@ export async function getPublicJob(id, auth) {
       $in: ["accepted", "confirmed", "on_the_way", "arrived", "completed"],
     },
   });
-  if (!accepted) return (await withVacancyCountsFor([job]))[0];
+  if (!accepted) {
+    const [counted] = await withVacancyCountsFor([job]);
+    return attachCategoryMediaToJob(counted);
+  }
 
-  const withContact = (await withVacancyCountsFor([job]))[0];
+  const [withContact] = await withVacancyCountsFor([job]);
   withContact.contactInfo =
     (await Job.findById(id).select("contactInfo").lean())?.contactInfo || "";
-  return withContact;
+  return attachCategoryMediaToJob(withContact);
 }
 
 export async function getJob(id) {

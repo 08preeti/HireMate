@@ -1,7 +1,14 @@
 import mongoose from "mongoose";
+import CategoryImage from "../models/CategoryImage.js";
 import Setting, { DEFAULT_JOB_CATEGORIES } from "../models/Setting.js";
 import { HttpError } from "../utils/httpError.js";
-import { classifyJobCategory, jobCategoryError } from "../utils/jobCategories.js";
+import {
+  categoryImageUrlFor,
+  classifyJobCategory,
+  jobCategoryError,
+  normalizeCategorySlug,
+  resolveJobCategoryMedia,
+} from "../utils/jobCategories.js";
 
 // Runtime view of the admin Settings screen (maintenance, job categories, languages, JARVIS).
 // Reads are cached in memory for a short TTL; the admin Settings save calls clearSettingsCache().
@@ -27,12 +34,18 @@ export function languageCodeOf(name) {
 }
 
 /** Turns a raw Setting document (or nothing) into the shape the runtime uses, with safe defaults. */
-export function normalizeSettings(raw) {
+export function normalizeSettings(raw, categoryImages = raw?.categoryImages) {
   const platform = raw?.platform || {};
   const jarvis = raw?.jarvis || {};
   const categories = Array.isArray(raw?.jobCategories)
     ? raw.jobCategories
     : DEFAULT_JOB_CATEGORIES;
+  const imageBySlug = new Map(
+    (Array.isArray(categoryImages) ? categoryImages : []).map((img) => [
+      normalizeCategorySlug(img.slug),
+      img,
+    ]),
+  );
   const languages =
     Array.isArray(raw?.languages) && raw.languages.length
       ? raw.languages.filter((l) => typeof l === "string" && l.trim())
@@ -46,9 +59,27 @@ export function normalizeSettings(raw) {
       maintenanceMessage: (platform.maintenanceMessage || "").trim(),
     }),
     jobCategories: Object.freeze(
-      categories.map((c) =>
-        Object.freeze({ name: c.name, slug: c.slug, active: c.active !== false }),
-      ),
+      categories.map((c) => {
+        const slugKey = normalizeCategorySlug(c.slug || c.name);
+        const img = imageBySlug.get(slugKey);
+        const version = Number.isInteger(img?.version)
+          ? img.version
+          : Number.isInteger(c.imageVersion)
+            ? c.imageVersion
+            : null;
+        const imageUrl =
+          img?.imageUrl ||
+          (version ? categoryImageUrlFor(c.slug || slugKey, version) : null) ||
+          c.imageUrl ||
+          null;
+        return Object.freeze({
+          name: c.name,
+          slug: c.slug,
+          active: c.active !== false,
+          imageUrl,
+          imageVersion: version,
+        });
+      }),
     ),
     languages: Object.freeze(languages.length ? languages : DEFAULT_LANGUAGES),
     jarvis: Object.freeze({
@@ -68,8 +99,14 @@ async function load() {
   if (mongoose.connection.readyState !== 1)
     return { value: lastGood ?? normalizeSettings(null), cacheable: false };
   try {
-    const raw = await Setting.findOne({ key: "platform" }).lean();
-    const value = normalizeSettings(raw);
+    const hasLiveDb = Boolean(mongoose.connection.db);
+    const [raw, categoryImages] = await Promise.all([
+      Setting.findOne({ key: "platform" }).lean(),
+      hasLiveDb
+        ? CategoryImage.find({}).select("slug version").lean().catch(() => [])
+        : Promise.resolve([]),
+    ]);
+    const value = normalizeSettings(raw, categoryImages);
     lastGood = value;
     return { value, cacheable: true };
   } catch (err) {
@@ -154,11 +191,37 @@ export async function getPublicSettings() {
     maintenance,
     jobCategories: settings.jobCategories
       .filter((c) => c.active)
-      .map(({ name, slug }) => ({ name, slug })),
+      .map(({ name, slug, imageUrl, imageVersion }) => ({
+        name,
+        slug,
+        imageUrl: imageUrl || null,
+        ...(imageVersion ? { imageVersion } : {}),
+      })),
     languages: languages.names,
     languageCodes: languages.codes,
     jarvis: { ...settings.jarvis },
   };
+}
+
+/** Attaches dynamically resolved `categorySlug` and `categoryImageUrl` onto plain job DTOs. */
+export async function attachCategoryMediaToJobs(jobs) {
+  if (!Array.isArray(jobs) || !jobs.length) return jobs;
+  const categories = await getJobCategories();
+  return jobs.map((job) => {
+    const plain = typeof job?.toObject === "function" ? job.toObject() : { ...job };
+    const media = resolveJobCategoryMedia(categories, plain.category);
+    return {
+      ...plain,
+      categorySlug: media.categorySlug,
+      categoryImageUrl: media.categoryImageUrl,
+    };
+  });
+}
+
+export async function attachCategoryMediaToJob(job) {
+  if (!job) return job;
+  const [enriched] = await attachCategoryMediaToJobs([job]);
+  return enriched;
 }
 
 function categoryHttpError(state, input) {
