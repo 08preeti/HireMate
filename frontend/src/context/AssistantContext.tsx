@@ -20,8 +20,10 @@ import {
   greetAdmin,
   respondToAdmin,
   resetAdminAssistantCache,
+  executeAdminAction,
   toAssistantResponse,
 } from "@/lib/adminAssistantEngine";
+import { refreshAdminBadges } from "@/hooks/useAdminBadges";
 import { getJarvisRoleProfile, type JarvisRoleProfile } from "@/lib/jarvisRoles";
 import {
   type AssistantResponse,
@@ -165,6 +167,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const [greeting, setGreeting] = useState<AssistantGreeting | null>(null);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [briefing, setBriefing] = useState<DailyBriefing | null>(null);
+  const confirmingRef = useRef(false);
   const [pendingConfirmation, setPendingConfirmation] =
     useState<ConfirmationPayload | null>(null);
 
@@ -520,20 +523,26 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, [startListeningInternal]);
 
   const confirmPendingAction = useCallback(async () => {
-    if (!pendingConfirmation) return;
-    // The Admin role is read-only and never prepares an action; never run one on its behalf.
-    if (isAdminRole) {
+    if (!pendingConfirmation || confirmingRef.current) return;
+    // Admin cards (suspend / reactivate an account) are run by the Admin engine, never by /api/assistant.
+    if (isAdminRole && !adminSignedIn) {
       setPendingConfirmation(null);
       setOrbState("idle");
       return;
     }
+    confirmingRef.current = true;
     setOrbState("executing");
 
     try {
-      const res = await executeAssistantAction(
-        pendingConfirmation.action,
-        pendingConfirmation.details,
-      );
+      let res: { result?: { message?: string; profile?: any } };
+      if (isAdminRole) {
+        const done = await executeAdminAction(admin, pendingConfirmation.action, pendingConfirmation.details);
+        res = { result: { message: done.message } };
+        announceAssistantDataChanged({ area: "admin-users" });
+        refreshAdminBadges();
+      } else {
+        res = await executeAssistantAction(pendingConfirmation.action, pendingConfirmation.details);
+      }
 
       const confirmMsg: AssistantMessage = {
         id: `conf-${Date.now()}`,
@@ -573,8 +582,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       setMessages((prev) => [...prev, errMsg]);
       speakText(`Error: ${err.message}`);
       setTimeout(() => setOrbState("idle"), 3000);
+    } finally {
+      confirmingRef.current = false;
     }
-  }, [pendingConfirmation, speakText, isAdminRole]);
+  }, [pendingConfirmation, speakText, isAdminRole, adminSignedIn, admin]);
 
   const cancelPendingAction = useCallback(() => {
     setPendingConfirmation(null);

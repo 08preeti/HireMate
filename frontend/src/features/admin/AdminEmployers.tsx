@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FiCheck, FiSearch, FiShieldOff, FiUserCheck, FiX } from "react-icons/fi";
@@ -24,6 +24,7 @@ import {
 } from "@/components/admin/portal/PortalUI";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useAsyncData, useDebouncedValue } from "@/hooks/usePortalData";
+import { onAssistantDataChanged } from "@/lib/assistantEvents";
 import { portalEmployersApi } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
 import type { PortalEmployerSummary } from "@/types/adminPortal";
@@ -53,6 +54,8 @@ export default function AdminEmployers() {
     () => portalEmployersApi.list({ page, limit: PAGE_SIZE, search: debounced, status, verificationStatus, verified, sort }),
     [page, debounced, status, verificationStatus, verified, sort],
   );
+
+  useEffect(() => onAssistantDataChanged("admin-users", () => void reload()), [reload]);
 
   const close = () => {
     setTarget(null);

@@ -1,8 +1,8 @@
 // Knowledge + intent matching for the Admin Assistant.
 //
-// Everything here is pure (no React, no network) so it is easy to test. The assistant is
-// deliberately READ-ONLY: it explains, navigates and reports live numbers. It never approves,
-// suspends, deletes or changes anything - those stay explicit clicks on the real admin pages.
+// Everything here is pure (no React, no network) so it is easy to test. The assistant explains,
+// navigates and reports live numbers. The only change it can PREPARE is suspending or reactivating
+// a worker / employer account, and that always waits for the admin to press Confirm on a card.
 import type { AdminUser } from "@/types/admin";
 
 export interface AdminPage {
@@ -157,6 +157,12 @@ export function canOpenPage(admin: AdminUser | null, page: AdminPage): boolean {
   return admin.accountType === "super_admin" || admin.permissions.includes(page.permission);
 }
 
+/** Suspend / reactivate needs users.manage (the Super Admin holds every permission). */
+export function canManageUsers(admin: AdminUser | null): boolean {
+  if (!admin) return false;
+  return admin.accountType === "super_admin" || admin.permissions.includes("users.manage");
+}
+
 export function accessiblePages(admin: AdminUser | null): AdminPage[] {
   return ADMIN_PAGES.filter((page) => canOpenPage(admin, page));
 }
@@ -198,6 +204,7 @@ export type AdminIntent =
   | { type: "platform_stats" }
   | { type: "pending" }
   | { type: "suspended" }
+  | { type: "account_action"; request: AccountActionRequest }
   | { type: "work_stats" }
   | { type: "growth" }
   | { type: "categories" }
@@ -211,6 +218,17 @@ export type AdminIntent =
   | { type: "how_to"; topic: HowToTopic }
   | { type: "out_of_scope" }
   | { type: "unknown" };
+
+export interface AccountActionRequest {
+  action: "suspend" | "reactivate";
+  /** "any" when the admin did not say worker or employer (or said the ambiguous word "employee"). */
+  entity: "worker" | "employer" | "any";
+  /** Name as typed, lower-cased. Empty when the admin used a pronoun ("activate him") or gave no name. */
+  name: string;
+  /** The admin pointed back at the account from the last turn ("him", "her", "again"). */
+  pronoun: boolean;
+  reason: string;
+}
 
 export type HowToTopic =
   | "approve_employer"
@@ -271,6 +289,96 @@ function bestPageMatch(text: string): AdminPage | null {
   return best?.page ?? null;
 }
 
+
+// ── Suspend / reactivate requests ───────────────────────────────────────────
+
+const SUSPEND_VERB = /^(susp\w*|ban|banned|block|blocked|deactivate\w*|disable\w*)$/;
+const REACTIVATE_VERB = /^(reactivate\w*|unsuspend\w*|unban\w*|unblock\w*|restore\w*|enable\w*|activate\w*|activat\w*|active)$/;
+const PAST_TENSE = /(ed)$/;
+const DESIRE = ["want to", "wants to", "wanna", "need to", "please", "pls", "can you", "could you", "would you", "should", "lets", "let us", "go ahead", "kindly"];
+const REASON_MARKERS = [" because ", " reason is ", " reason ", " due to ", " as he ", " as she ", " as they ", " for violating ", " for "];
+const NAME_FILLER = new Set([
+  "i", "we", "me", "my", "want", "wants", "wanna", "need", "to", "please", "pls", "kindly", "can", "could", "would", "you", "should", "lets", "let", "us", "go", "ahead",
+  "now", "so", "then", "just", "and", "the", "a", "an", "this", "that", "of", "is", "be", "account", "accounts", "profile", "id", "user", "again", "back", "jarvis", "ok", "okay", "also",
+]);
+const PRONOUNS = new Set(["him", "her", "them", "it", "he", "she", "they", "his", "hers", "their"]);
+const STAT_WORDS = new Set(["work", "works", "job", "jobs", "application", "applications", "status", "count", "stats", "total", "today", "list", "all", "report", "reports", "pending", "listing", "workers", "employers", "everyone", "everybody", "maintenance", "mode", "setting", "settings", "mfa", "2fa", "announcement", "announcements", "voice", "dashboard", "feature", "features", "category", "categories"]);
+const QUESTION_START = /^(how|what|who|whom|which|why|when|where|list|show|count|tell|explain)\b/;
+
+/**
+ * Reads "suspend Saurabh", "so activate sham", "i want to active him", "ban employer Raj because he posted fake jobs".
+ * Returns null for anything that is not a request to change one account (status questions, how-to, stats).
+ */
+export function parseAccountAction(rawText: string): AccountActionRequest | null {
+  const text = norm(rawText);
+  if (!text || QUESTION_START.test(text)) return null;
+  const tokens = text.split(" ");
+
+  // The LAST verb wins: "i suspended sham now i want to active him" is a reactivate request.
+  let verbIndex = -1;
+  let action: AccountActionRequest["action"] | null = null;
+  tokens.forEach((token, index) => {
+    if (SUSPEND_VERB.test(token)) {
+      verbIndex = index;
+      action = "suspend";
+    } else if (REACTIVATE_VERB.test(token)) {
+      verbIndex = index;
+      action = "reactivate";
+    }
+  });
+  if (verbIndex < 0 || !action) return null;
+
+  // A bare past tense ("sham was suspended") is a statement, not an order.
+  const verb = tokens[verbIndex];
+  const asksNow = DESIRE.some((d) => text.includes(d));
+  if (PAST_TENSE.test(verb) && !asksNow) return null;
+
+  const before = tokens.slice(0, verbIndex).join(" ");
+  const after = tokens.slice(verbIndex + 1).join(" ");
+
+  // Split the part after the verb into the account and an optional reason.
+  let subject = ` ${after} `;
+  let reason = "";
+  for (const marker of REASON_MARKERS) {
+    const at = subject.indexOf(marker);
+    if (at >= 0) {
+      reason = subject.slice(at + marker.length).trim();
+      subject = subject.slice(0, at + 1);
+      break;
+    }
+  }
+  const explicit = text.match(/\breason[:\s]+(.+)$/);
+  if (!reason && explicit) reason = explicit[1].trim();
+
+  const readSubject = (part: string) => {
+    let entity: AccountActionRequest["entity"] = "any";
+    let pronoun = false;
+    const kept: string[] = [];
+    for (const word of part.split(" ").filter(Boolean)) {
+      if (["worker", "workers", "labour", "labor", "labourer", "laborer"].includes(word)) entity = "worker";
+      else if (["employer", "employers", "company", "contractor", "recruiter"].includes(word)) entity = "employer";
+      else if (word === "employee" || SUSPEND_VERB.test(word) || REACTIVATE_VERB.test(word)) continue;
+      else if (PRONOUNS.has(word)) pronoun = true;
+      else if (!NAME_FILLER.has(word)) kept.push(word);
+    }
+    return { entity, pronoun, name: kept.join(" ") };
+  };
+
+  let picked = readSubject(subject);
+  if (!picked.name && before) {
+    // "i suspended sham now i want to activate him": the name came earlier in the same message.
+    const fromBefore = readSubject(` ${before} `);
+    if (fromBefore.name) picked = { ...fromBefore, pronoun: false, entity: picked.entity !== "any" ? picked.entity : fromBefore.entity };
+  }
+  // "active work", "suspend all jobs", "enable reports" and similar are not accounts.
+  const nameTokens = picked.name.split(" ").filter(Boolean);
+  if (nameTokens.length && nameTokens.some((t) => STAT_WORDS.has(t))) return null;
+  // The bare adjective "active" only counts as an order when something clearly follows or JARVIS was asked.
+  if (verb === "active" && !picked.name && !picked.pronoun) return null;
+
+  return { action, entity: picked.entity, name: picked.name, pronoun: picked.pronoun, reason };
+}
+
 export function detectIntent(rawText: string): AdminIntent {
   const text = norm(rawText);
   if (!text) return { type: "unknown" };
@@ -305,6 +413,9 @@ export function detectIntent(rawText: string): AdminIntent {
     if (hasAny(text, ["announce", "broadcast"])) return { type: "how_to", topic: "announce" };
     if (hasAny(text, ["audit", "who changed"])) return { type: "how_to", topic: "audit" };
   }
+
+  const accountRequest = parseAccountAction(rawText);
+  if (accountRequest) return { type: "account_action", request: accountRequest };
 
   if (hasAny(text, ["my access", "my permissions", "what can i access", "what can i do", "what am i allowed", "my role"])) {
     return { type: "my_access" };

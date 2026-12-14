@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FiArrowLeft, FiMail, FiMapPin, FiPhone, FiShieldOff, FiUserCheck } from "react-icons/fi";
@@ -28,6 +28,7 @@ import AccountReportsCard from "@/components/admin/portal/AccountReportsCard";
 import VerificationReviewCard from "@/components/admin/portal/VerificationReviewCard";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useAsyncData } from "@/hooks/usePortalData";
+import { onAssistantDataChanged } from "@/lib/assistantEvents";
 import { portalWorkersApi } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
 import type { PortalApplicationSummary, PortalWorkRecord } from "@/types/adminPortal";
@@ -45,6 +46,8 @@ export default function AdminWorkerDetail() {
     () => portalWorkersApi.get(params.id).then((response) => response.data),
     [params.id],
   );
+
+  useEffect(() => onAssistantDataChanged("admin-users", () => void reload()), [reload]);
 
   if (loading) {
     return (

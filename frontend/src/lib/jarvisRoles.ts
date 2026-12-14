@@ -1,6 +1,7 @@
 // Per-role presentation for the single shared JARVIS. The HUD, orb, voice and confirmation flow are
 // identical for every role; only the strings below (and the "brain" that answers) change with the role.
 import { adminRoleLabel, adminSuggestions } from "@/lib/adminAssistantEngine";
+import { canManageUsers } from "@/lib/adminAssistantKnowledge";
 import type { AdminUser } from "@/types/admin";
 import type { AssistantRole } from "@/types/assistant";
 
@@ -46,7 +47,7 @@ export function getJarvisRoleProfile(
       listenHint: "Speak in English",
       languageTag: "En",
       showWeather: false,
-      statusLabel: `${adminRoleLabel(admin)} · read-only`,
+      statusLabel: `${adminRoleLabel(admin)} · ${canManageUsers(admin) ? "confirms before changes" : "read-only"}`,
     };
   }
   return role === "employer" ? EMPLOYER : WORKER;
