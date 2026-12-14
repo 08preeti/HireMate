@@ -26,12 +26,23 @@ interface AdminAuthValue {
 
 const AdminAuthContext = createContext<AdminAuthValue | null>(null);
 
-export function AdminAuthProvider({ children }: { children: ReactNode }) {
+interface AdminAuthProviderProps {
+  children: ReactNode;
+  /**
+   * The provider lives at the app root so the shared JARVIS can read the admin identity, but the
+   * session is only restored while an /admin route is open: Worker / Employer pages never call the
+   * Admin API.
+   */
+  enabled?: boolean;
+}
+
+export function AdminAuthProvider({ children, enabled = true }: AdminAuthProviderProps) {
   const [admin, setAdmin] = useState<AdminUser | null>(null);
   const [status, setStatus] = useState<AdminAuthStatus>("loading");
 
-  // On every page load, try to restore the session from the HttpOnly refresh cookie.
+  // Once an admin route is open, try to restore the session from the HttpOnly refresh cookie.
   useEffect(() => {
+    if (!enabled || status !== "loading") return;
     let alive = true;
     adminAuthApi
       .restore()
@@ -48,7 +59,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [enabled, status]);
 
   useEffect(() => {
     setAdminSessionLostHandler(() => {
@@ -75,6 +86,11 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ admin, status, setSession, signOut }), [admin, status, setSession, signOut]);
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;
+}
+
+/** Like useAdminAuth, but returns null instead of throwing when no provider is mounted. */
+export function useOptionalAdminAuth(): AdminAuthValue | null {
+  return useContext(AdminAuthContext);
 }
 
 export function useAdminAuth(): AdminAuthValue {

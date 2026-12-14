@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { AuthProvider } from "@/context/AuthContext";
+import { AdminAuthProvider } from "@/context/AdminAuthContext";
+import { isAdminRoute } from "@/lib/adminRoute";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { PlatformSettingsProvider } from "@/context/PlatformSettingsContext";
 import MaintenanceGate from "@/components/platform/MaintenanceGate";
@@ -11,6 +14,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { API_URL } from "@/config/env";
 
 export default function Providers({ children }: { children: ReactNode }) {
+  const onAdminRoute = isAdminRoute(usePathname());
   useEffect(() => {
     // Wake up the (Render) backend on app load to reduce cold start delay
     fetch(`${API_URL}/`).catch(() => {});
@@ -53,12 +57,16 @@ export default function Providers({ children }: { children: ReactNode }) {
     <PlatformSettingsProvider>
       <LanguageProvider>
         <AuthProvider>
-          <AssistantProvider>
-            <ToastProvider>
-              <MaintenanceGate>{children}</MaintenanceGate>
-              <VerificationPopupModal />
-            </ToastProvider>
-          </AssistantProvider>
+          {/* Admin identity is separate from AuthContext (own cookies + API). It sits above the shared
+              JARVIS so the assistant can serve the Admin role on /admin/*; it only restores a session there. */}
+          <AdminAuthProvider enabled={onAdminRoute}>
+            <AssistantProvider>
+              <ToastProvider>
+                <MaintenanceGate>{children}</MaintenanceGate>
+                <VerificationPopupModal />
+              </ToastProvider>
+            </AssistantProvider>
+          </AdminAuthProvider>
         </AuthProvider>
       </LanguageProvider>
     </PlatformSettingsProvider>

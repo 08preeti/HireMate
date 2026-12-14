@@ -11,11 +11,20 @@ import {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "./AuthContext";
+import { useOptionalAdminAuth } from "./AdminAuthContext";
 import { useLanguage } from "./LanguageContext";
 import { usePlatformSettings } from "./PlatformSettingsContext";
 import { announceAssistantDataChanged } from "@/lib/assistantEvents";
-import { isAdminRoute } from "@/lib/adminRoute";
+import { isAdminRoute, resolveJarvisRole } from "@/lib/adminRoute";
 import {
+  greetAdmin,
+  respondToAdmin,
+  resetAdminAssistantCache,
+  toAssistantResponse,
+} from "@/lib/adminAssistantEngine";
+import { getJarvisRoleProfile, type JarvisRoleProfile } from "@/lib/jarvisRoles";
+import {
+  type AssistantResponse,
   fetchGreeting,
   fetchDailyBriefing,
   fetchWeather,
@@ -33,8 +42,10 @@ import {
 } from "@/services/jarvisVoiceConfig";
 import type {
   AssistantGreeting,
+  AssistantLink,
   AssistantMessage,
   AssistantOrbState,
+  AssistantRole,
   ConfirmationPayload,
   DailyBriefing,
   WeatherData,
@@ -63,6 +74,12 @@ type SpeechWindow = Window & {
 export { JARVIS_VOICE_CONFIG };
 
 interface AssistantContextValue {
+  /** Role JARVIS is serving right now ("admin" on /admin/*, otherwise the signed-in Worker / Employer). */
+  assistantRole: AssistantRole | null;
+  /** Whether JARVIS should be shown at all for the current route + identity. */
+  isAvailable: boolean;
+  /** Role-specific labels, suggestion chips and placeholders for the HUD. */
+  roleProfile: JarvisRoleProfile;
   isOpen: boolean;
   isMinimized: boolean;
   orbState: AssistantOrbState;
@@ -104,13 +121,35 @@ const AssistantContext = createContext<AssistantContextValue | undefined>(
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  // The Admin Portal has its own assistant (components/admin/AdminAssistant). This Worker / Employer
-  // provider must stay completely idle there: no greeting, no speech, no location prompt.
-  const onAdminRoute = isAdminRoute(pathname);
   const { authenticated, role, user } = useAuth();
+  const adminAuth = useOptionalAdminAuth();
+
+  // ── Role detection (single source of truth: resolveJarvisRole in lib/adminRoute) ─────────
+  // /admin/* ALWAYS means the Admin role and AdminAuthContext, even if a Worker / Employer session
+  // is still stored in this browser. Everywhere else it is the signed-in Worker / Employer.
+  const onAdminRoute = isAdminRoute(pathname);
+  const admin = adminAuth?.admin ?? null;
+  const resolved = resolveJarvisRole({
+    pathname,
+    admin: adminAuth ? { status: adminAuth.status, id: admin?.id ?? null } : null,
+    site: { authenticated, role: role ?? null, userId: (user as any)?._id || (user as any)?.id || "" },
+  });
+  const assistantRole: AssistantRole | null = resolved.role;
+  const isAdminRole = assistantRole === "admin";
+  const adminSignedIn = isAdminRole && !resolved.adminGuest;
+  const siteRole: AssistantRole | null = isAdminRole ? null : assistantRole;
+  // The identity whose conversation this is. A change wipes the session (see the reset effect).
+  const identityKey = resolved.identityKey;
+  const identityKeyRef = useRef<string | null>(identityKey);
+  identityKeyRef.current = identityKey;
   const { language } = useLanguage();
-  // Admin Settings → JARVIS: `jarvisEnabled` hides/blocks the assistant, `voiceEnabled` the voice features.
+  // Admin Settings → JARVIS: `jarvisEnabled` hides/blocks the assistant for Workers / Employers, `voiceEnabled`
+  // the voice features. The Admin role is not tied to the Worker / Employer switch, so admins keep their help.
   const { jarvisEnabled, voiceEnabled } = usePlatformSettings();
+  const isAvailable = isAdminRole || (!!siteRole && jarvisEnabled);
+  const roleProfile = getJarvisRoleProfile(assistantRole ?? "worker", { admin, pathname: pathname ?? "" });
+  // Admin replies are English-only (voice recognition and speech follow).
+  const voiceLanguage = isAdminRole ? "en" : language;
 
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -170,7 +209,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (onAdminRoute) return;
+    if (onAdminRoute || !siteRole) return;
     if (typeof window !== "undefined" && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -183,7 +222,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         { timeout: 8000 },
       );
     }
-  }, [authenticated, onAdminRoute]);
+  }, [authenticated, onAdminRoute, siteRole]);
 
   const stopSpeaking = useCallback(() => {
     jarvisVoiceService.stop();
@@ -207,20 +246,36 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         timestamp: new Date().toISOString(),
       };
 
+      // No role (signed out, or a route JARVIS does not serve): nothing to talk to.
+      if (!assistantRole) return;
+      const askedAs = identityKeyRef.current;
+
       setMessages((prev) => [...prev, userMsg]);
       setOrbState("thinking");
 
       try {
-        const res = await sendMessageToAssistant({
-          message: text.trim(),
-          context: {
-            currentRoute: pathname,
-            latitude: coordsRef.current.latitude,
-            longitude: coordsRef.current.longitude,
-            inputMode,
-            preferredLanguage: language,
-          },
-        });
+        // Same pipeline for every role; only the "brain" differs. Admin never touches /api/assistant
+        // (Worker / Employer bearer token) — it answers from AdminAuthContext + the Admin API.
+        let res: AssistantResponse & { links?: AssistantLink[]; spokenReply?: string };
+        if (isAdminRole) {
+          res = toAssistantResponse(
+            await respondToAdmin(text, { admin: adminSignedIn ? admin : null, pathname: pathname ?? "" }),
+          );
+        } else {
+          res = await sendMessageToAssistant({
+            message: text.trim(),
+            context: {
+              currentRoute: pathname,
+              latitude: coordsRef.current.latitude,
+              longitude: coordsRef.current.longitude,
+              inputMode,
+              preferredLanguage: language,
+            },
+          });
+        }
+
+        // Signed out / switched account / left the portal while waiting: drop the late answer.
+        if (identityKeyRef.current !== askedAs) return;
 
         const assistantMsg: AssistantMessage = {
           id: `asst-${Date.now()}`,
@@ -229,6 +284,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           timestamp: new Date().toISOString(),
           action: res.action,
           suggestedQueries: res.suggestedQueries,
+          links: res.links,
           error: res.error,
         };
 
@@ -261,8 +317,9 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           setOrbState("idle");
         }
 
-        speakTextRef.current(res.reply);
+        speakTextRef.current(res.spokenReply ?? res.reply);
       } catch (err: any) {
+        if (identityKeyRef.current !== askedAs) return;
         const errorMsg: AssistantMessage = {
           id: `err-${Date.now()}`,
           role: "assistant",
@@ -279,7 +336,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         setTimeout(() => setOrbState("idle"), 3000);
       }
     },
-    [pathname, router, language],
+    [pathname, router, language, assistantRole, isAdminRole, adminSignedIn, admin],
   );
 
   const sendMessage = useCallback(
@@ -338,7 +395,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       if (isMuted || !voiceEnabled || !text) return;
 
       jarvisVoiceService.speak(text, {
-        language,
+        language: voiceLanguage,
         onStart: () => {
           setIsSpeaking(true);
           setOrbState("speaking");
@@ -363,7 +420,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         },
       });
     },
-    [isMuted, voiceEnabled, language, continuousVoice],
+    [isMuted, voiceEnabled, voiceLanguage, continuousVoice],
   );
 
   speakTextRef.current = speakText;
@@ -388,7 +445,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     recog.interimResults = true;
     recog.maxAlternatives = 1;
     recog.lang =
-      language === "hi" ? "hi-IN" : language === "mr" ? "mr-IN" : "en-IN";
+      voiceLanguage === "hi" ? "hi-IN" : voiceLanguage === "mr" ? "mr-IN" : "en-IN";
 
     recog.onstart = () => {
       setIsListening(true);
@@ -456,7 +513,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     } catch {
       setIsListening(false);
     }
-  }, [voiceEnabled, language, stopSpeaking, orbState, commitTranscript]);
+  }, [voiceEnabled, voiceLanguage, stopSpeaking, orbState, commitTranscript]);
 
   const startListening = useCallback(() => {
     startListeningInternal();
@@ -464,6 +521,12 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
 
   const confirmPendingAction = useCallback(async () => {
     if (!pendingConfirmation) return;
+    // The Admin role is read-only and never prepares an action; never run one on its behalf.
+    if (isAdminRole) {
+      setPendingConfirmation(null);
+      setOrbState("idle");
+      return;
+    }
     setOrbState("executing");
 
     try {
@@ -511,7 +574,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       speakText(`Error: ${err.message}`);
       setTimeout(() => setOrbState("idle"), 3000);
     }
-  }, [pendingConfirmation, speakText]);
+  }, [pendingConfirmation, speakText, isAdminRole]);
 
   const cancelPendingAction = useCallback(() => {
     setPendingConfirmation(null);
@@ -526,13 +589,15 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     speakText("Action cancelled.");
   }, [speakText]);
   const loadWeather = useCallback(async () => {
+    if (isAdminRole) return;
     try {
       const w = await fetchWeather(coordsRef.current);
       setWeather(w);
     } catch {}
-  }, []);
+  }, [isAdminRole]);
 
   const loadDailyBriefing = useCallback(async () => {
+    if (isAdminRole) return;
     try {
       setOrbState("thinking");
       const b = await fetchDailyBriefing(coordsRef.current);
@@ -545,14 +610,14 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       setOrbState("error");
       setTimeout(() => setOrbState("idle"), 2000);
     }
-  }, [speakText]);
+  }, [speakText, isAdminRole]);
 
   // Switched off while in use: close the panel / stop any speech and listening right away.
   useEffect(() => {
-    if (jarvisEnabled) return;
+    if (jarvisEnabled || isAdminRole) return;
     setIsOpen(false);
     setOrbState("idle");
-  }, [jarvisEnabled]);
+  }, [jarvisEnabled, isAdminRole]);
 
   useEffect(() => {
     if (voiceEnabled) return;
@@ -565,33 +630,30 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     setAutoplayBlocked(false);
   }, [voiceEnabled]);
 
+  // A different identity (sign in / out, another account, entering or leaving the Admin Portal): wipe the
+  // conversation, silence speech and drop cached platform data, so nothing from one role or session is
+  // ever shown, spoken or answered to the next.
   useEffect(() => {
-    // Entering /admin: drop any Worker / Employer assistant state and silence it, so a leftover
-    // Worker / Employer session in this browser can never greet (or speak) inside the Admin Portal.
-    if (onAdminRoute) {
-      jarvisVoiceService.stop();
-      try {
-        recogRef.current?.abort();
-      } catch {}
-      setIsOpen(false);
-      setIsListening(false);
-      setIsSpeaking(false);
-      setOrbState("idle");
-      setGreeting(null);
-      setBriefing(null);
-      setMessages([]);
-      setPendingConfirmation(null);
-      welcomedUserIdRef.current = null;
-      return;
-    }
+    jarvisVoiceService.stop();
+    try {
+      recogRef.current?.abort();
+    } catch {}
+    resetAdminAssistantCache();
+    setIsOpen(false);
+    setIsListening(false);
+    setIsSpeaking(false);
+    setOrbState("idle");
+    setGreeting(null);
+    setBriefing(null);
+    setWeather(null);
+    setMessages([]);
+    setPendingConfirmation(null);
+    welcomedUserIdRef.current = null;
+  }, [identityKey]);
 
-    if (!authenticated || !user) {
-      setGreeting(null);
-      setBriefing(null);
-      setMessages([]);
-      welcomedUserIdRef.current = null;
-      return;
-    }
+  // Worker / Employer: spoken welcome + panel opens (unchanged behaviour).
+  useEffect(() => {
+    if (!siteRole || !user) return;
 
     // JARVIS off: no greeting call at all (the backend would answer 503).
     if (!jarvisEnabled) return;
@@ -634,7 +696,39 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     return () => {
       isSubscribed = false;
     };
-  }, [authenticated, user, role, isMuted, jarvisEnabled, onAdminRoute]);
+  }, [siteRole, user, role, isMuted, jarvisEnabled]);
+
+  // Admin: the greeting (role + what needs attention) is prepared quietly and shown when the admin opens
+  // JARVIS. No auto-open and no spoken welcome inside the portal.
+  useEffect(() => {
+    if (!isAdminRole || !identityKey) return;
+    if (welcomedUserIdRef.current === identityKey) return;
+    welcomedUserIdRef.current = identityKey;
+
+    let isSubscribed = true;
+    greetAdmin({ admin: adminSignedIn ? admin : null, pathname: pathname ?? "" }).then((reply) => {
+      if (!isSubscribed || identityKeyRef.current !== identityKey) return;
+      const out = toAssistantResponse(reply);
+      setMessages((prev) =>
+        prev.length > 0
+          ? prev
+          : [
+              {
+                id: `greet-${Date.now()}`,
+                role: "assistant",
+                content: out.reply,
+                timestamp: new Date().toISOString(),
+                links: out.links,
+              },
+            ],
+      );
+    });
+
+    return () => {
+      isSubscribed = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdminRole, identityKey, adminSignedIn]);
 
   const startVoiceGreeting = useCallback(() => {
     setAutoplayBlocked(false);
@@ -690,6 +784,9 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, [stopSpeaking]);
 
   const value: AssistantContextValue = {
+    assistantRole,
+    isAvailable,
+    roleProfile,
     isOpen,
     isMinimized,
     orbState,
