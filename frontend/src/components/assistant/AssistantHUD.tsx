@@ -8,7 +8,7 @@ import { usePlatformSettings } from "../../context/PlatformSettingsContext";
 import { AssistantOrb } from "./AssistantOrb";
 
 export function AssistantHUD() {
-  const { role, user } = useAuth();
+  const { user } = useAuth();
   // Voice switched off in Admin Settings: text-only assistant (no mic, mute or hands-free controls).
   const { voiceEnabled } = usePlatformSettings();
   const {
@@ -25,6 +25,7 @@ export function AssistantHUD() {
     voiceState,
     greeting,
     weather,
+    roleProfile,
     pendingConfirmation,
     closeAssistant,
     toggleMute,
@@ -80,20 +81,8 @@ export function AssistantHUD() {
 
   const userLocation = (user as any)?.location || weather?.city || "";
 
-  const quickSuggestions =
-    role === "employer"
-      ? [
-          "Review applicants",
-          "Show active jobs",
-          "Help me post a job",
-          "Compare candidate profiles",
-        ]
-      : [
-          "Show jobs near me",
-          "Check my applications",
-          "Mera experience 3 saal kar do",
-          "Today's weather",
-        ];
+  // Role-specific labels / chips come from the shared role profile (Worker, Employer or Admin).
+  const quickSuggestions = roleProfile.suggestions;
 
   return (
     <div
@@ -111,9 +100,7 @@ export function AssistantHUD() {
                 JARVIS
               </span>
               <span className="text-[9px] px-1.5 py-0.5 rounded font-bold bg-cyan-950/90 text-cyan-300 border border-cyan-600/40 uppercase tracking-wider">
-                {role === "employer"
-                  ? "Contractor Recruiter"
-                  : "Personal Companion"}
+                {roleProfile.badge}
               </span>
             </div>
             <div className="text-[10px] text-slate-400 flex items-center gap-1.5 font-medium">
@@ -135,7 +122,7 @@ export function AssistantHUD() {
                 {jarvisVoice?.name || "Alisha"}
               </span>
               <span className="text-slate-600">•</span>
-              <span className="text-cyan-400/80">Hi · Mr · En</span>
+              <span className="text-cyan-400/80">{roleProfile.languageTag}</span>
             </div>
           </div>
         </div>
@@ -298,7 +285,7 @@ export function AssistantHUD() {
               <div className="text-xs text-emerald-200 italic font-medium truncate mt-0.5">
                 {activeTranscript
                   ? `“${activeTranscript}”`
-                  : "Speak in Hindi, Marathi, or English"}
+                  : roleProfile.listenHint}
               </div>
             </div>
           </div>
@@ -378,6 +365,22 @@ export function AssistantHUD() {
             <div className="text-[13px] leading-relaxed text-slate-100 font-normal whitespace-pre-line">
               {latestAssistantMsg.content}
             </div>
+
+            {/* Quick links a role attaches to a reply (Admin: jump to the matching screen) */}
+            {latestAssistantMsg.links && latestAssistantMsg.links.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {latestAssistantMsg.links.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={closeAssistant}
+                    className="text-[10.5px] px-2.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/80 transition-colors"
+                  >
+                    Open {item.label}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -679,7 +682,7 @@ export function AssistantHUD() {
           )}
 
           {/* Weather / Location Pill */}
-          {weather ? (
+          {roleProfile.showWeather && weather ? (
             <div className="text-[10px] text-right text-slate-400">
               <span className="font-extrabold text-cyan-300 text-[11px]">
                 {weather.temperature}°C
@@ -688,7 +691,9 @@ export function AssistantHUD() {
             </div>
           ) : (
             <div className="text-[10px] text-right text-slate-500">
-              {userLocation || "Live"}
+              {roleProfile.showWeather
+                ? userLocation || "Live"
+                : roleProfile.statusLabel}
             </div>
           )}
         </div>
@@ -703,7 +708,7 @@ export function AssistantHUD() {
               type="text"
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
-              placeholder="Ask in Hindi, Marathi, or English..."
+              placeholder={roleProfile.inputPlaceholder}
               className="flex-1 bg-slate-900 border border-cyan-500/30 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400 transition-colors"
             />
             <button

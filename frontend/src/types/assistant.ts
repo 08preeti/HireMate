@@ -39,6 +39,15 @@ export interface CandidateComparisonData {
   message?: string;
 }
 
+/** Which role JARVIS is currently serving. Resolved from the route + the matching auth context. */
+export type AssistantRole = "worker" | "employer" | "admin";
+
+/** A tappable link a role can attach to a reply (used by the Admin role to jump to a screen). */
+export interface AssistantLink {
+  label: string;
+  href: string;
+}
+
 export interface AssistantMessage {
   id: string;
   role: "user" | "assistant" | "system";
@@ -54,6 +63,7 @@ export interface AssistantMessage {
     data?: any;
   };
   suggestedQueries?: string[];
+  links?: AssistantLink[];
   error?: string;
 }
 
