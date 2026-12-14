@@ -3,7 +3,7 @@ import type { Worker } from "@/types";
 /** The assistant changed saved data (after the user pressed Confirm). Open pages listen and reload. */
 export const ASSISTANT_DATA_CHANGED = "hiremate:assistant-data-changed";
 
-export type AssistantDataArea = "profile" | "jobs";
+export type AssistantDataArea = "profile" | "jobs" | "admin-users";
 export interface AssistantDataChange {
   area: AssistantDataArea;
   /** Present for "profile": the fresh profile the server now holds. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FiArrowLeft, FiGlobe, FiMail, FiMapPin, FiPhone, FiShieldOff, FiUserCheck } from "react-icons/fi";
@@ -29,6 +29,7 @@ import VerificationReviewCard from "@/components/admin/portal/VerificationReview
 import { refreshAdminBadges } from "@/hooks/useAdminBadges";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useAsyncData } from "@/hooks/usePortalData";
+import { onAssistantDataChanged } from "@/lib/assistantEvents";
 import { portalEmployersApi } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
 import type { PortalApplicationSummary, PortalJobSummary } from "@/types/adminPortal";
@@ -46,6 +47,8 @@ export default function AdminEmployerDetail() {
     () => portalEmployersApi.get(params.id).then((response) => response.data),
     [params.id],
   );
+
+  useEffect(() => onAssistantDataChanged("admin-users", () => void reload()), [reload]);
 
   if (loading) {
     return (

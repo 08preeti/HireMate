@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FiSearch, FiShieldOff, FiUserCheck } from "react-icons/fi";
@@ -26,6 +26,7 @@ import { BulkBar, BulkDialog, ExportButton, useRowSelection, type BulkActionDef 
 import { refreshAdminBadges } from "@/hooks/useAdminBadges";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { useAsyncData, useDebouncedValue } from "@/hooks/usePortalData";
+import { onAssistantDataChanged } from "@/lib/assistantEvents";
 import { portalWorkersApi } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
 import type { BulkActionName, PortalWorkerSummary } from "@/types/adminPortal";
@@ -65,6 +66,8 @@ export default function AdminWorkers() {
       }),
     [page, debounced, status, verificationStatus, availability, sort],
   );
+
+  useEffect(() => onAssistantDataChanged("admin-users", () => void reload()), [reload]);
 
   const closeDialog = () => {
     setTarget(null);
