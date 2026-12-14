@@ -18,13 +18,11 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import {
-  FiBox,
   FiCheck,
   FiChevronRight,
   FiClock,
   FiCrosshair,
   FiEdit2,
-  FiHome,
   FiInfo,
   FiLayers,
   FiMapPin,
@@ -33,18 +31,10 @@ import {
   FiNavigation,
   FiPhone,
   FiSend,
-  FiStar,
   FiSun,
-  FiTool,
-  FiTruck,
   FiZap,
-  FiEdit3,
   FiSearch,
-  FiPlus,
-  FiCoffee,
-  FiShield,
-  FiDroplet,
-  FiScissors,
+  FiBriefcase,
 } from "react-icons/fi";
 import {
   getMyJob,
@@ -58,6 +48,7 @@ import { fixLeafletIcons } from "@/lib/leaflet";
 import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
 import { useAuth } from "@/context/AuthContext";
 import { usePlatformSettings } from "@/context/PlatformSettingsContext";
+import type { PublicJobCategory } from "@/services/publicSettings";
 import EmployerShell from "@/components/layout/EmployerShell";
 import type { EmployerJobDetail, JobType, LatLng } from "@/types";
 
@@ -131,250 +122,25 @@ async function reverseGeocode(
   }
 }
 
-const JOB_GROUPS: {
-  key: string;
-  label: string;
-  icon: ReactNode;
-  jobs: string[];
-}[] = [
-  {
-    key: "construction",
-    label: "Construction & Civil",
-    icon: <FiHome />,
-    jobs: [
-      "Construction Helper",
-      "Mason / Rajmistri",
-      "Concrete Worker",
-      "Bar Bender / Steel Fixer",
-      "Shuttering Carpenter",
-      "Scaffolder",
-      "Tile / Marble Fitter",
-      "Plasterer",
-      "Waterproofing Worker",
-      "Road Construction Labour",
-      "Paver Block Worker",
-      "JCB / Crane Operator",
-      "Site Supervisor / Mukadam",
-      "Demolition Labour",
-      "Borewell / Well Digger",
-      "False Ceiling Worker",
-      "Glass & Aluminium Fitter",
-      "Stone Cutter",
-      "Brick Layer",
-    ],
-  },
-  {
-    key: "electrical",
-    label: "Electrical & Repair",
-    icon: <FiZap />,
-    jobs: [
-      "Electrician",
-      "Wireman",
-      "AC Technician",
-      "Fridge / Washing Machine Technician",
-      "Solar Panel Installer",
-      "CCTV Installer",
-      "Mobile Repair Technician",
-      "TV / Appliance Repair",
-      "Inverter / Battery Technician",
-      "Generator Mechanic",
-      "Lift Technician",
-      "Lineman / Cable Puller",
-      "Computer / Laptop Technician",
-      "RO / Water Purifier Technician",
-    ],
-  },
-  {
-    key: "mechanical",
-    label: "Plumbing & Mechanical",
-    icon: <FiTool />,
-    jobs: [
-      "Plumber",
-      "Pipe Fitter",
-      "Sanitary Fitter",
-      "Pump / Motor Mechanic",
-      "Welder",
-      "Fabricator",
-      "Lathe / Turner",
-      "Fitter",
-      "Machine Operator",
-      "Gas Pipeline Fitter",
-      "Bike Mechanic",
-      "Car Mechanic",
-      "Tyre / Puncture Repair",
-      "Car Denter / Painter",
-      "Auto Electrician",
-      "Truck Mechanic",
-    ],
-  },
-  {
-    key: "painting",
-    label: "Painting & Carpentry",
-    icon: <FiEdit3 />,
-    jobs: [
-      "Painter",
-      "Polisher",
-      "POP / Gypsum Worker",
-      "Texture / Wallpaper Painter",
-      "Carpenter",
-      "Furniture Maker",
-      "Modular Kitchen Installer",
-      "Sign Board / Flex Installer",
-      "Door & Window Fitter",
-      "Upholstery Worker",
-    ],
-  },
-  {
-    key: "driving",
-    label: "Driving & Delivery",
-    icon: <FiTruck />,
-    jobs: [
-      "Car Driver",
-      "Auto Rickshaw Driver",
-      "Truck Driver",
-      "Tempo / Pickup Driver",
-      "Bus Driver",
-      "Tractor Driver",
-      "Cab Driver",
-      "Forklift Operator",
-      "Bike Delivery Rider",
-      "Courier Delivery Boy",
-      "Packers & Movers Helper",
-      "Vehicle Cleaner / Helper",
-      "Driver Cum Helper",
-      "School Van Driver",
-    ],
-  },
-  {
-    key: "factory",
-    label: "Warehouse & Factory",
-    icon: <FiBox />,
-    jobs: [
-      "Warehouse & Loader",
-      "Packing Worker",
-      "Factory Worker",
-      "General Helper / Labour",
-      "Quality Checker",
-      "Sorting Worker",
-      "Hamal / Mathadi (Loading-Unloading)",
-      "Tailor / Stitching Worker",
-      "Textile / Power Loom Worker",
-      "Garment Ironing Worker",
-      "Food Processing Worker",
-      "Dispatch Helper",
-      "Store Keeper",
-      "Printing Press Worker",
-      "Bakery Helper",
-      "Brick Kiln Worker",
-    ],
-  },
-  {
-    key: "home",
-    label: "Housekeeping & Home Help",
-    icon: <FiStar />,
-    jobs: [
-      "House Maid",
-      "Cook",
-      "Babysitter / Nanny",
-      "Elderly Care Attendant",
-      "Patient Attendant / Ward Boy",
-      "Post-Work Cleaner",
-      "Office Cleaner",
-      "Sweeper",
-      "Dishwasher",
-      "Laundry / Dhobi",
-      "Gardener / Mali",
-      "Pest Control Worker",
-      "Car Washer",
-      "Water Tank Cleaner",
-      "Sofa / Carpet Cleaner",
-      "Home Shifting Helper",
-    ],
-  },
-  {
-    key: "hospitality",
-    label: "Hotel, Food & Retail",
-    icon: <FiCoffee />,
-    jobs: [
-      "Waiter",
-      "Kitchen Helper",
-      "Chef / Head Cook",
-      "Tandoor / Roti Maker",
-      "Chai / Tea Maker",
-      "Cashier",
-      "Sales Boy / Girl",
-      "Shop Helper",
-      "Street Food Helper",
-      "Catering Boy",
-      "Event Helper",
-      "Tent / Decoration Worker",
-      "Banquet Staff",
-      "Sound / DJ Helper",
-      "Hotel Room Boy",
-      "Delivery Packer",
-    ],
-  },
-  {
-    key: "security",
-    label: "Security & Office",
-    icon: <FiShield />,
-    jobs: [
-      "Security Guard",
-      "Watchman",
-      "Gatekeeper",
-      "Society Caretaker",
-      "Peon / Office Boy",
-      "Receptionist",
-      "Data Entry Operator",
-      "Telecaller",
-      "Office Helper",
-      "Lift Operator",
-      "Parking Attendant",
-      "Bouncer",
-    ],
-  },
-  {
-    key: "farm",
-    label: "Agriculture & Outdoor",
-    icon: <FiDroplet />,
-    jobs: [
-      "Farm Labour",
-      "Harvesting Worker",
-      "Sugarcane Cutter",
-      "Fruit / Vegetable Picker",
-      "Nursery / Plant Worker",
-      "Dairy / Cattle Worker",
-      "Poultry Worker",
-      "Irrigation Worker",
-      "Fishing Worker",
-      "Tree Cutter / Climber",
-      "Sheep / Goat Herder",
-      "Grain Loader",
-    ],
-  },
-  {
-    key: "personal",
-    label: "Beauty & Personal Services",
-    icon: <FiScissors />,
-    jobs: [
-      "Barber / Hair Cutter",
-      "Beautician",
-      "Massage Therapist",
-      "Mehendi Artist",
-      "Cobbler",
-      "Tailor (Ladies / Gents)",
-      "Photographer",
-      "Videographer",
-      "Pharmacy Helper",
-      "Salon Helper",
-    ],
-  },
-];
+const sameName = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
 
-const CUSTOM_JOBS_KEY = "hiremate_custom_jobs";
-const ALL_JOBS = JOB_GROUPS.flatMap((g) =>
-  g.jobs.map((label) => ({ label, group: g.key, icon: g.icon })),
-);
+/** The category whose name or slug is exactly `value` (ignoring case). */
+function findCategory(list: PublicJobCategory[], value: string) {
+  return list.find((c) => sameName(c.name, value) || sameName(c.slug, value));
+}
+
+/** Best category for free text such as a dashboard shortcut or an assistant prefill. */
+function matchCategory(list: PublicJobCategory[], text: string) {
+  const t = text.trim().toLowerCase();
+  return (
+    findCategory(list, t) ??
+    list.find((c) => {
+      const name = c.name.toLowerCase();
+      return c.slug !== "other" && (t.includes(name) || name.includes(t));
+    })
+  );
+}
 
 type ShiftKey = "day" | "night" | "half";
 const SHIFTS: {
@@ -564,15 +330,18 @@ const fmt = (n: number) =>
 export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   const { employer } = useAuth();
   // Job categories come from Admin Settings (active ones only); the server enforces the same list.
-  const { jobCategories } = usePlatformSettings();
+  const {
+    ready: categoriesReady,
+    jobCategories,
+    refresh: refreshCategories,
+  } = usePlatformSettings();
   const isEdit = Boolean(jobId);
 
-  const [trade, setTrade] = useState("Construction Helper");
-  const [groupKey, setGroupKey] = useState("construction");
+  // An existing job keeps the trade it was posted with until its category is changed.
+  const [savedTrade, setSavedTrade] = useState<{ label: string; category: string } | null>(null);
+  // Trade named by a shortcut link or the assistant, waiting to be matched to a category.
+  const [tradeHint, setTradeHint] = useState("");
   const [jobSearch, setJobSearch] = useState("");
-  const [customJobs, setCustomJobs] = useState<string[]>([]);
-  const [addingJob, setAddingJob] = useState(false);
-  const [newJob, setNewJob] = useState("");
   const lastAutoTitle = useRef("");
   const [jobTitle, setJobTitle] = useState("");
   const [workers, setWorkers] = useState(1);
@@ -614,17 +383,37 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
   const [category, setCategory] = useState("");
 
-  // A new job starts on the first active category; editing keeps the job's own category.
-  useEffect(() => {
-    if (!isEdit && !category && jobCategories.length) setCategory(jobCategories[0].name);
-  }, [isEdit, category, jobCategories]);
+  const defaultedCategory = useRef(false);
+  const selected = findCategory(jobCategories, category);
+  const trade =
+    savedTrade && sameName(savedTrade.category, category)
+      ? savedTrade.label
+      : (selected?.name ?? category);
 
-  const suggestCategory = (...hints: (string | undefined)[]) => {
-    const text = hints.join(" ").toLowerCase();
-    return jobCategories.find(
-      (c) => c.slug !== "other" && text.includes(c.name.toLowerCase()),
-    )?.name;
-  };
+  // Pick up categories the Admin has changed since the app loaded.
+  useEffect(() => {
+    void refreshCategories();
+  }, [refreshCategories]);
+
+  useEffect(() => {
+    if (!categoriesReady) return;
+    const hinted = tradeHint ? matchCategory(jobCategories, tradeHint) : undefined;
+    if (tradeHint && jobCategories.length) setTradeHint("");
+    if (hinted) {
+      defaultedCategory.current = true;
+      setCategory(hinted.name);
+      return;
+    }
+    if (isEdit) return; // editing keeps the job's own category
+    if (category) {
+      // Switched off or removed by the Admin while this form was open: ask again.
+      if (!findCategory(jobCategories, category)) setCategory("");
+    } else if (!defaultedCategory.current && jobCategories.length) {
+      defaultedCategory.current = true;
+      setCategory(jobCategories[0].name);
+    }
+  }, [isEdit, categoriesReady, jobCategories, category, tradeHint]);
+
   const [extraSkills, setExtraSkills] = useState("");
   const [experience, setExperience] = useState("");
   const [summary, setSummary] = useState("");
@@ -667,7 +456,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
       if (!detail) return;
       if (detail.category || detail.trade) {
         const val = detail.category || detail.trade;
-        setTrade(val);
+        setTradeHint(String(val));
         setJobTitle((t) => t || `${val} required`);
       }
       if (detail.vacancies) setWorkers(Number(detail.vacancies));
@@ -685,91 +474,21 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     const skill = new URLSearchParams(window.location.search).get("skill");
     if (!skill) return;
     setJobTitle((t) => t || skill);
-    const s = skill.toLowerCase();
-    const hit =
-      ALL_JOBS.find((j) => j.label.toLowerCase() === s) ??
-      ALL_JOBS.find(
-        (j) =>
-          j.label.toLowerCase().includes(s) ||
-          s.includes(j.label.toLowerCase()),
-      );
-    if (hit) {
-      setTrade(hit.label);
-      setGroupKey(hit.group);
-    } else setTrade(skill);
+    setTradeHint(skill);
   }, []);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(CUSTOM_JOBS_KEY);
-      const list: unknown = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(list))
-        setCustomJobs(list.filter((x): x is string => typeof x === "string"));
-    } catch {}
-  }, []);
-
-  const saveCustomJobs = (list: string[]) => {
-    setCustomJobs(list);
-    try {
-      localStorage.setItem(CUSTOM_JOBS_KEY, JSON.stringify(list));
-    } catch {
-      /* ignore */
-    }
-  };
 
   const pickJob = (label: string) => {
-    setTrade(label);
-    const group = ALL_JOBS.find((j) => j.label === label)?.group;
-    // Suggest a matching category when the trade names one; otherwise keep the employer's choice.
-    const suggested = suggestCategory(
-      label,
-      JOB_GROUPS.find((g) => g.key === group)?.label,
-    );
-    if (suggested) setCategory(suggested);
+    setCategory(label);
     if (!jobTitle.trim() || jobTitle === lastAutoTitle.current) {
       setJobTitle(label);
       lastAutoTitle.current = label;
     }
   };
 
-  const addCustomJob = (raw: string) => {
-    const name = raw.trim().replace(/\s+/g, " ").slice(0, 60);
-    if (!name) return;
-    const lower = name.toLowerCase();
-    const known = ALL_JOBS.find((j) => j.label.toLowerCase() === lower);
-    const mine = customJobs.find((j) => j.toLowerCase() === lower);
-    if (known) {
-      setGroupKey(known.group);
-      pickJob(known.label);
-    } else if (mine) {
-      setGroupKey("custom");
-      pickJob(mine);
-    } else {
-      saveCustomJobs([...customJobs, name]);
-      setGroupKey("custom");
-      pickJob(name);
-    }
-    setNewJob("");
-    setAddingJob(false);
-    setJobSearch("");
-  };
-
-  const removeCustomJob = (name: string) =>
-    saveCustomJobs(customJobs.filter((j) => j !== name));
-
   const q = jobSearch.trim().toLowerCase();
-  const customTiles = customJobs.map((label) => ({
-    label,
-    icon: <FiPlus />,
-    custom: true,
-  }));
-  const visibleJobs: { label: string; icon: ReactNode; custom?: boolean }[] = q
-    ? [...ALL_JOBS, ...customTiles].filter((j) =>
-        j.label.toLowerCase().includes(q),
-      )
-    : groupKey === "custom"
-      ? customTiles
-      : ALL_JOBS.filter((j) => j.group === groupKey);
+  const visibleJobs = q
+    ? jobCategories.filter((c) => c.name.toLowerCase().includes(q))
+    : jobCategories;
 
   const wageNum = Number(wage) || 0;
   const total = workers * wageNum;
@@ -781,13 +500,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
       .map((x) => x.trim())
       .filter(Boolean);
     const main = parts[0] || "";
-    const hit = ALL_JOBS.find(
-      (x) => x.label.toLowerCase() === main.toLowerCase(),
-    );
-    if (main) setTrade(main);
-    setGroupKey(hit ? hit.group : "custom");
+    const savedCategory = (typeof j.category === "string" && j.category) || "";
+    setSavedTrade(main ? { label: main, category: savedCategory } : null);
     setExtraSkills(parts.slice(1).join(", "));
-    setCategory((typeof j.category === "string" && j.category) || "");
+    setCategory(savedCategory);
     setJobTitle(j.jobTitle?.en || "");
     setCompany(j.companyName || "");
     setWorkers(j.vacancies);
@@ -959,6 +675,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     if (!jobTitle.trim()) e.jobTitle = "Please enter a job title.";
     else if (jobTitle.trim().length > 150)
       e.jobTitle = "Job title must be 150 characters or fewer.";
+    if (!isEdit && !selected)
+      e.category = jobCategories.length
+        ? "Please select a job category."
+        : "No job categories are available right now. Please try again later.";
     if (!company.trim())
       e.companyName = "Please enter the hiring entity / contractor name.";
     if (workers < 1 || workers > 500)
@@ -1187,134 +907,50 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   <input
                     value={jobSearch}
                     onChange={(e) => setJobSearch(e.target.value)}
-                    placeholder="Search all jobs — mason, driver, cook, electrician…"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.preventDefault();
+                    }}
+                    placeholder="Search all jobs…"
                     className={`${INPUT} pl-10`}
                     aria-label="Search jobs"
                   />
                 </div>
 
-                {!q && (
-                  <div className="flex gap-1.5 overflow-x-auto pb-2 mb-3">
-                    {[
-                      ...JOB_GROUPS.map((g) => ({
-                        key: g.key,
-                        label: g.label,
-                      })),
-                      ...(customJobs.length
-                        ? [{ key: "custom", label: "My Added Jobs" }]
-                        : []),
-                    ].map((g) => (
-                      <button
-                        key={g.key}
-                        type="button"
-                        onClick={() => setGroupKey(g.key)}
-                        className={`whitespace-nowrap rounded-lg border px-3 py-1.5 text-[12.5px] font-medium cursor-pointer transition-colors ${
-                          groupKey === g.key
-                            ? "border-brand bg-brand-light text-brand font-semibold"
-                            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                        }`}
-                      >
-                        {g.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-3 max-h-[300px] overflow-y-auto pr-1">
-                  {visibleJobs.map((j) => (
-                    <Tile
-                      key={j.label}
-                      active={trade === j.label}
-                      onClick={() => pickJob(j.label)}
-                      className="relative min-h-[68px] flex flex-col items-center justify-center gap-1.5 px-2 py-2 text-center"
-                    >
-                      <span
-                        className={`text-[17px] ${trade === j.label ? "text-brand" : "text-slate-500"}`}
+                  {visibleJobs.map((c) => {
+                    const active = selected?.slug === c.slug;
+                    return (
+                      <Tile
+                        key={c.slug}
+                        active={active}
+                        onClick={() => pickJob(c.name)}
+                        className="relative min-h-[68px] flex flex-col items-center justify-center gap-1.5 px-2 py-2 text-center"
                       >
-                        {j.icon}
-                      </span>
-                      <span className="text-[12.5px] font-medium text-slate-800 leading-tight">
-                        {j.label}
-                      </span>
-                      {j.custom && (
                         <span
-                          role="button"
-                          aria-label={`Remove ${j.label}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeCustomJob(j.label);
-                          }}
-                          className="absolute top-1 right-1.5 text-[12px] text-slate-400 hover:text-red-500"
+                          className={`text-[17px] ${active ? "text-brand" : "text-slate-500"}`}
                         >
-                          ✕
+                          <FiBriefcase />
                         </span>
-                      )}
-                    </Tile>
-                  ))}
-
-                  {!addingJob && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAddingJob(true);
-                        setNewJob(q ? jobSearch.trim() : "");
-                      }}
-                      className="min-h-[68px] rounded-lg border border-dashed border-slate-300 text-slate-600 hover:border-brand hover:text-brand flex flex-col items-center justify-center gap-1.5 px-2 cursor-pointer transition-colors"
-                    >
-                      <FiPlus className="text-[17px]" />
-                      <span className="text-[12.5px] font-medium">
-                        Add other job
-                      </span>
-                    </button>
-                  )}
+                        <span className="text-[12.5px] font-medium text-slate-800 leading-tight">
+                          {c.name}
+                        </span>
+                      </Tile>
+                    );
+                  })}
                 </div>
 
-                {q && visibleJobs.length === 0 && (
+                {visibleJobs.length === 0 && (
                   <p className="text-[13px] text-slate-500 mb-3">
-                    No job matches &quot;{jobSearch}&quot;. Use{" "}
-                    <b>Add other job</b> to create it.
+                    {!categoriesReady
+                      ? "Loading job categories…"
+                      : jobCategories.length
+                        ? `No category matches "${jobSearch.trim()}".`
+                        : "No job categories are available right now."}
                   </p>
                 )}
 
-                {addingJob && (
-                  <div className="flex gap-2 mb-3">
-                    <input
-                      autoFocus
-                      value={newJob}
-                      onChange={(e) => setNewJob(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          addCustomJob(newJob);
-                        }
-                      }}
-                      placeholder="Type the job name, e.g. Tent Decorator"
-                      maxLength={60}
-                      className={INPUT}
-                      aria-label="New job name"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => addCustomJob(newJob)}
-                      className="h-10 shrink-0 rounded-lg bg-brand hover:bg-brand-dark text-white text-[13px] font-medium px-4 cursor-pointer transition-colors"
-                    >
-                      Add
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAddingJob(false);
-                        setNewJob("");
-                      }}
-                      className="h-10 shrink-0 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-[13px] font-medium px-3 cursor-pointer transition-colors"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
-
                 <p className="text-[12.5px] text-slate-500 mb-6">
-                  Selected job: <b className="text-slate-900">{trade}</b>
+                  Selected job: <b className="text-slate-900">{trade || "—"}</b>
                 </p>
               </fieldset>
 
@@ -1353,14 +989,14 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               <FieldError message={errors.companyName} />
 
               <div className="grid sm:grid-cols-2 gap-4 mt-4">
-                <div>
+                <div id="field-category">
                   <label className={LABEL} htmlFor="category">
                     Job category
                   </label>
                   <select
                     id="category"
                     disabled={locked}
-                    value={category}
+                    value={selected?.name ?? category}
                     onChange={(e) => setCategory(e.target.value)}
                     className={`${INPUT} cursor-pointer disabled:bg-slate-50 disabled:text-slate-500`}
                   >
@@ -1371,10 +1007,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       </option>
                     ))}
                     {/* A job keeps its category even if it was switched off after the job was posted. */}
-                    {category !== "" &&
-                      !jobCategories.some(
-                        (c) => c.name.toLowerCase() === category.toLowerCase(),
-                      ) && <option value={category}>{category} (current)</option>}
+                    {isEdit && category !== "" && !selected && <option value={category}>{category} (current)</option>}
                   </select>
                   <FieldError message={errors.category} />
                 </div>

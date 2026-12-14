@@ -22,20 +22,6 @@ const ALL_LANGUAGES: readonly Language[] = ["en", "hi", "mr"];
 const POLL_MS = 60_000;
 const POLL_MAINTENANCE_MS = 20_000;
 
-/** Used only until the server answers, or if it cannot be reached (then nothing is switched off). */
-const FALLBACK_CATEGORIES = [
-  "Cook",
-  "Driver",
-  "Plumber",
-  "Electrician",
-  "Security Guard",
-  "Housekeeping",
-  "Delivery",
-  "Construction",
-  "Helper",
-  "Other",
-].map((name) => ({ name, slug: name.toLowerCase().replace(/\s+/g, "-"), imageUrl: null }));
-
 interface PlatformSettingsValue {
   /** True once the first request has finished (successfully or not). */
   ready: boolean;
@@ -58,7 +44,7 @@ const DEFAULTS: PlatformSettingsValue = {
   platformName: "HireMate",
   supportEmail: "",
   maintenance: { enabled: false, message: "" },
-  jobCategories: FALLBACK_CATEGORIES,
+  jobCategories: [],
   languageCodes: [...ALL_LANGUAGES],
   jarvisEnabled: false,
   voiceEnabled: false,

@@ -1,3 +1,4 @@
+import * as wakeWords from "../controllers/wakeWordController.js";
 import { Router } from "express";
 import {
   authenticateAdmin,
@@ -90,6 +91,13 @@ router.post("/announcements/:id/publish", can(ADMIN_PERMISSIONS.ANNOUNCEMENTS_MA
 router.post("/announcements/:id/schedule", can(ADMIN_PERMISSIONS.ANNOUNCEMENTS_MANAGE), csrf, controller.announcementSchedule);
 router.post("/announcements/:id/archive", can(ADMIN_PERMISSIONS.ANNOUNCEMENTS_MANAGE), csrf, controller.announcementArchive);
 router.delete("/announcements/:id", can(ADMIN_PERMISSIONS.ANNOUNCEMENTS_MANAGE), csrf, controller.announcementDelete);
+
+// ── Wake words ───────────────────────────────────────────────────────────────
+router.get("/wake-ticket", wakeWords.ticket);
+router.get("/wake-words", can(ADMIN_PERMISSIONS.SETTINGS_MANAGE), wakeWords.list);
+router.post("/wake-words", can(ADMIN_PERMISSIONS.SETTINGS_MANAGE), csrf, wakeWords.create);
+router.patch("/wake-words/:id", can(ADMIN_PERMISSIONS.SETTINGS_MANAGE), csrf, wakeWords.update);
+router.delete("/wake-words/:id", can(ADMIN_PERMISSIONS.SETTINGS_MANAGE), csrf, wakeWords.remove);
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 router.get("/settings", can(ADMIN_PERMISSIONS.SETTINGS_MANAGE), controller.settings);

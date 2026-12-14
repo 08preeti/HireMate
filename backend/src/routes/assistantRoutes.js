@@ -17,6 +17,8 @@ import {
   streamAudio,
 } from "../controllers/assistantController.js";
 
+import { ticket as wakeTicket } from "../controllers/wakeWordController.js";
+
 const router = Router();
 
 // Admin Settings → JARVIS: off blocks every assistant endpoint, voice off blocks the speech ones.
@@ -28,6 +30,8 @@ router.use("/tts", requireVoiceEnabled);
 router.get("/tts/stream", streamAudio);
 
 router.use(authenticate);
+
+router.get("/wake-ticket", requireVoiceEnabled, wakeTicket);
 
 router.post("/message", sendMessage);
 router.get("/greeting", getGreeting);

@@ -1,0 +1,10 @@
+# Install openwakeword separately with --no-deps (see README): it pins tflite-runtime, unused here (ONNX only).
+fastapi==0.115.*
+uvicorn[standard]==0.34.*
+httpx==0.28.*
+onnxruntime>=1.17,<2
+numpy
+scipy
+scikit-learn
+tqdm
+requests
