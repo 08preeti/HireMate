@@ -17,6 +17,7 @@ import {
   formatDateTime,
   titleCase,
 } from "@/components/admin/portal/PortalUI";
+import WakeWordsSection from "@/features/admin/WakeWordsSection";
 import { useAsyncData } from "@/hooks/usePortalData";
 import { readCategoryImageFile, resolveMediaUrl } from "@/lib/jobPhotos";
 import { PLATFORM_REFRESH_EVENT } from "@/lib/platformEvents";
@@ -307,8 +308,15 @@ export default function AdminSettings() {
     }
     setSaving(true);
     try {
+      // The server asks for CONFIRM whenever these are sent, so send them only when they changed.
+      const original = JSON.parse(initial || "{}") as Partial<PortalSettings>;
+      const { security, platform, ...rest } = form;
+      const { maintenanceMode, ...platformFields } = platform;
       const response = await portalSettingsApi.update({
-        ...form,
+        ...rest,
+        platform:
+          maintenanceMode !== original.platform?.maintenanceMode ? platform : platformFields,
+        ...(JSON.stringify(security) !== JSON.stringify(original.security) ? { security } : {}),
         jobCategories: cleanCategoriesPayload(form.jobCategories),
         confirmation: confirmText || undefined,
       });
@@ -419,6 +427,8 @@ export default function AdminSettings() {
       />
 
       <div className="space-y-5">
+        <WakeWordsSection />
+
         <SectionCard title="Platform" description="Public identity and maintenance behaviour">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Platform name">
