@@ -14,6 +14,7 @@ import { useAuth } from "./AuthContext";
 import { useLanguage } from "./LanguageContext";
 import { usePlatformSettings } from "./PlatformSettingsContext";
 import { announceAssistantDataChanged } from "@/lib/assistantEvents";
+import { isAdminRoute } from "@/lib/adminRoute";
 import {
   fetchGreeting,
   fetchDailyBriefing,
@@ -103,6 +104,9 @@ const AssistantContext = createContext<AssistantContextValue | undefined>(
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  // The Admin Portal has its own assistant (components/admin/AdminAssistant). This Worker / Employer
+  // provider must stay completely idle there: no greeting, no speech, no location prompt.
+  const onAdminRoute = isAdminRoute(pathname);
   const { authenticated, role, user } = useAuth();
   const { language } = useLanguage();
   // Admin Settings → JARVIS: `jarvisEnabled` hides/blocks the assistant, `voiceEnabled` the voice features.
@@ -166,6 +170,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (onAdminRoute) return;
     if (typeof window !== "undefined" && navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -178,7 +183,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         { timeout: 8000 },
       );
     }
-  }, [authenticated]);
+  }, [authenticated, onAdminRoute]);
 
   const stopSpeaking = useCallback(() => {
     jarvisVoiceService.stop();
@@ -561,6 +566,25 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }, [voiceEnabled]);
 
   useEffect(() => {
+    // Entering /admin: drop any Worker / Employer assistant state and silence it, so a leftover
+    // Worker / Employer session in this browser can never greet (or speak) inside the Admin Portal.
+    if (onAdminRoute) {
+      jarvisVoiceService.stop();
+      try {
+        recogRef.current?.abort();
+      } catch {}
+      setIsOpen(false);
+      setIsListening(false);
+      setIsSpeaking(false);
+      setOrbState("idle");
+      setGreeting(null);
+      setBriefing(null);
+      setMessages([]);
+      setPendingConfirmation(null);
+      welcomedUserIdRef.current = null;
+      return;
+    }
+
     if (!authenticated || !user) {
       setGreeting(null);
       setBriefing(null);
@@ -610,7 +634,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     return () => {
       isSubscribed = false;
     };
-  }, [authenticated, user, role, isMuted, jarvisEnabled]);
+  }, [authenticated, user, role, isMuted, jarvisEnabled, onAdminRoute]);
 
   const startVoiceGreeting = useCallback(() => {
     setAutoplayBlocked(false);
