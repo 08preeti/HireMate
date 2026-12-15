@@ -37,6 +37,7 @@ import {
   jarvisVoiceService,
   type JarvisVoiceState,
 } from "@/services/jarvisVoiceService";
+import { needsExclusiveMic } from "@/hooks/useWakeWord";
 import {
   JARVIS_VOICE_CONFIG,
   AISHA_LANGUAGE_CAPABILITIES,
@@ -119,6 +120,10 @@ interface AssistantContextValue {
 const AssistantContext = createContext<AssistantContextValue | undefined>(
   undefined,
 );
+
+// Speech recognition hears the wake phrase too ("Hey Jarvis, show jobs"). It is not part of the command.
+const stripWakePhrase = (text: string) =>
+  text.replace(/^\s*(?:(?:hey|hi|hello|ok|okay)[\s,]+)?jarvis\b[\s,.!?:;-]*/i, "").trim();
 
 const BRAVE_VOICE_MESSAGE =
   "Brave blocks the speech service that voice input needs, so I can't hear commands in this browser. Please open HireMate in Chrome or Edge to talk to me, or type your message here.";
@@ -386,8 +391,15 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         silenceTimerRef.current = null;
       }
       const rawToSend = (textOverride || pendingTranscriptRef.current).trim();
+      const withoutWake = stripWakePhrase(rawToSend);
+      if (rawToSend && !withoutWake) {
+        // Only the wake phrase was heard. Not a command: discard it and keep listening for the real one.
+        pendingTranscriptRef.current = "";
+        setActiveTranscript("");
+        return;
+      }
 
-      const toSend = rawToSend.replace(/[.,!?;:]+$/g, "").trim() || rawToSend;
+      const toSend = withoutWake.replace(/[.,!?;:]+$/g, "").trim() || withoutWake;
       if (toSend && !transcriptDispatchedRef.current) {
         transcriptDispatchedRef.current = true;
         wantListeningRef.current = false;
@@ -495,8 +507,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
 
     stopSpeaking();
 
+    const wasActive = wantListeningRef.current;
     wantListeningRef.current = true;
-    const handingOver = !captureRef.current;
+    // Only phones hand the microphone over from the wake detector (it keeps running on desktop).
+    const handingOver = needsExclusiveMic() && !captureRef.current;
     try {
       recogRef.current?.abort();
     } catch {}
@@ -601,7 +615,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     setIsListening(true);
     setOrbState("listening");
     setCapture(true);
-    // First start: give the wake-word detector a moment to release the microphone. Restarts need no wait.
+    // Phones: give the wake detector a moment to release the microphone. Replacing a session that is still
+    // open (a wake-up while listening, or a keep-alive restart) waits briefly so the old one fully closes.
     setTimeout(
       () => {
         if (!isCurrent()) return;
@@ -611,7 +626,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           fail("I couldn't start the microphone. Please tap the mic to try again.", "mic-start");
         }
       },
-      handingOver ? 200 : 0,
+      handingOver ? 200 : wasActive ? 100 : 0,
     );
   }, [voiceEnabled, voiceLanguage, stopSpeaking, commitTranscript, endCapture, setCapture]);
 
