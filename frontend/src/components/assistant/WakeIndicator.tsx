@@ -13,8 +13,11 @@ export function WakeIndicator() {
   const thinking = orbState === "thinking" || orbState === "executing";
   const { words, word, enabled, micOn, error, save } = useWakeWord(
     voiceEnabled,
-    isListening || isSpeaking || thinking || orbState === "listening" || orbState === "speaking",
+    isListening || orbState === "listening",
     () => {
+      // Heard mid-conversation too. Already capturing a command: nothing to do. Otherwise open the panel and
+      // start voice input; starting it cuts off any speech in progress but keeps the whole conversation intact.
+      if (isListening) return;
       openAssistant();
       startListening();
     },
