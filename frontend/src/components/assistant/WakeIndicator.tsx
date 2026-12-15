@@ -15,9 +15,9 @@ export function WakeIndicator() {
     voiceEnabled,
     isListening || orbState === "listening",
     () => {
-      // Heard mid-conversation too. Already capturing a command: nothing to do. Otherwise open the panel and
-      // start voice input; starting it cuts off any speech in progress but keeps the whole conversation intact.
-      if (isListening) return;
+      // Heard at any point in a conversation, including while JARVIS is speaking or already listening.
+      // Starting voice input cuts off speech in progress and begins a fresh capture (dropping the wake phrase
+      // itself), and the conversation history is left untouched.
       openAssistant();
       startListening();
     },

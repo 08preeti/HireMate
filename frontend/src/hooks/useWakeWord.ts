@@ -16,6 +16,13 @@ const WAKE_COOLDOWN_MS = 1500; // ignore a repeat detection of the same utteranc
 const CAPTURE_EVENT = "hiremate:voice-capture";
 
 /**
+ * Phones let speech recognition take the microphone exclusively, so there the wake stream must step aside while
+ * a command is captured. Desktop browsers share the microphone, so detection keeps running the whole time.
+ */
+export const needsExclusiveMic = () =>
+  typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+/**
  * Turns whatever is in NEXT_PUBLIC_WAKEWORD_WS_URL into a socket URL the browser accepts:
  * http(s) -> ws(s), a bare host gets the service's "/ws" path, 0.0.0.0 becomes the page's own host,
  * and an https page never tries a plain ws:// (blocked as mixed content).
@@ -41,8 +48,8 @@ function socketUrl(raw: string): string {
 /**
  * openWakeWord detection. It keeps listening for the wake phrase for as long as wake-up is enabled, including
  * while JARVIS is thinking, speaking or capturing a command, so "Hey Jarvis" works mid-conversation.
- * The one exception is while a command is being captured: speech recognition then owns the microphone, so this
- * releases it (`commandActive`, or the assistant's capture event) and takes it back as soon as capture ends.
+ * It never pauses for TTS playback, thinking or command capture, so "Hey Jarvis" interrupts JARVIS at any point.
+ * The one exception is phones (see `needsExclusiveMic`), where speech recognition must own the microphone.
  *
  * Wake-up is ON by default. Until the user touches the toggle, every visit and refresh starts listening
  * (the browser asks for the microphone the first time). An explicit ON/OFF choice is remembered.
@@ -109,7 +116,13 @@ export function useWakeWord(available: boolean, commandActive: boolean, onWake: 
     return () => window.removeEventListener(CAPTURE_EVENT, onCapture);
   }, []);
 
-  const listen = available && prefLoaded && pref.enabled && Boolean(word) && !blocked && !commandActive && !capturing;
+  const listen =
+    available &&
+    prefLoaded &&
+    pref.enabled &&
+    Boolean(word) &&
+    !blocked &&
+    !(needsExclusiveMic() && (commandActive || capturing));
 
   // Once blocked, stop asking. Resume by itself if the person allows the microphone in the browser settings.
   useEffect(() => {
@@ -253,7 +266,7 @@ export function useWakeWord(available: boolean, commandActive: boolean, onWake: 
           const now = Date.now();
           if (now - lastWake.current < WAKE_COOLDOWN_MS) return;
           lastWake.current = now;
-          wakeRef.current(); // starting voice input releases the mic via the capture event, then it is taken back
+          wakeRef.current();
         }
       };
       node.port.onmessage = (e: MessageEvent<ArrayBuffer>) => {
