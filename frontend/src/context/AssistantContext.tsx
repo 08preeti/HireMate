@@ -37,7 +37,7 @@ import {
   jarvisVoiceService,
   type JarvisVoiceState,
 } from "@/services/jarvisVoiceService";
-import { needsExclusiveMic } from "@/hooks/useWakeWord";
+import { isWakeMicOpen, learnExclusiveMic, needsExclusiveMic, setVoiceCapture } from "@/hooks/useWakeWord";
 import {
   JARVIS_VOICE_CONFIG,
   AISHA_LANGUAGE_CAPABILITIES,
@@ -195,6 +195,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const wantListeningRef = useRef(false);
   const captureRef = useRef(false);
   const restartsRef = useRef<number[]>([]);
+  // Why the recognition session that just ended should be reopened on its own (see recog.onend).
+  const retryReasonRef = useRef<"network" | "mic" | null>(null);
+  const networkRetriesRef = useRef(0);
+  const unsupportedToldRef = useRef(false);
   // Brave ships the Web Speech API but blocks the speech service behind it, so it fails with "network" every time.
   const braveRef = useRef(false);
   const braveToldRef = useRef(false);
@@ -366,14 +370,12 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     [sendMessageInternal],
   );
 
-  // Tells the wake-word detector to release the microphone while speech recognition owns it, and to take it
-  // back afterwards, so the two never compete for the device.
+  // Tells the wake-word detector that speech recognition is using the microphone, so that on devices that cannot
+  // share it the detector releases it for the capture and takes it back afterwards. The store is idempotent, and
+  // calling again while active just refreshes the claim, so a long keep-alive capture is never mistaken for a leak.
   const setCapture = useCallback((active: boolean) => {
-    if (captureRef.current === active) return;
     captureRef.current = active;
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("hiremate:voice-capture", { detail: { active } }));
-    }
+    setVoiceCapture("assistant", active);
   }, []);
 
   const endCapture = useCallback(() => {
@@ -381,6 +383,26 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     setIsListening(false);
     setActiveTranscript("");
     setOrbState((state) => (state === "listening" ? "idle" : state));
+    setCapture(false);
+  }, [setCapture]);
+
+  // Everything that belongs to one speech-recognition session, torn down in one place. The instance is detached
+  // first, so its late "end" / "result" events can no longer restart or feed a session that is already over.
+  const resetVoiceSession = useCallback(() => {
+    wantListeningRef.current = false;
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+    pendingTranscriptRef.current = "";
+    retryReasonRef.current = null;
+    const recog = recogRef.current;
+    recogRef.current = null;
+    try {
+      recog?.abort();
+    } catch {}
+    setIsListening(false);
+    setActiveTranscript("");
     setCapture(false);
   }, [setCapture]);
 
@@ -405,8 +427,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         wantListeningRef.current = false;
         pendingTranscriptRef.current = "";
         setActiveTranscript("");
+        const finished = recogRef.current;
+        recogRef.current = null; // late events from this session are ignored from here on
         try {
-          recogRef.current?.abort();
+          finished?.abort();
         } catch {}
         setIsListening(false);
         setCapture(false);
@@ -493,7 +517,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     };
 
     if (!Ctor) {
-      tell("Voice input isn't supported in this browser. Please use Chrome or Edge, or type your message.", "unsupported");
+      // Said once: wake-up can still fire here, and every "Hey Jarvis" must not add the same message again.
+      if (!unsupportedToldRef.current) {
+        unsupportedToldRef.current = true;
+        tell("Voice input isn't supported in this browser. Please use Chrome or Edge, or type your message.", "unsupported");
+      }
       return;
     }
     if (braveRef.current) {
@@ -551,6 +579,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       if (heard) {
         pendingTranscriptRef.current = heard;
         setActiveTranscript(heard);
+        networkRetriesRef.current = 0; // the speech service is reachable again
       }
 
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
@@ -569,15 +598,21 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       if (code === "not-allowed" || code === "service-not-allowed") {
         fail("Microphone access is blocked. Allow it in your browser's site settings, then tap the mic again.", "mic-blocked");
       } else if (code === "audio-capture") {
-        fail("I can't reach a microphone. Check that one is connected and not in use by another app.", "mic-unavailable");
+        if (!needsExclusiveMic() && isWakeMicOpen()) {
+          // This device cannot share the microphone with the wake detector. Hand it over from now on and
+          // reopen the session by itself once the detector has let go (see onend).
+          learnExclusiveMic();
+          retryReasonRef.current = "mic";
+        } else {
+          fail("I can't reach a microphone. Check that one is connected and not in use by another app.", "mic-unavailable");
+        }
       } else if (code === "network") {
-        braveToldRef.current = braveRef.current;
-        fail(
-          braveRef.current
-            ? BRAVE_VOICE_MESSAGE
-            : "Voice recognition lost its connection. Check your internet and tap the mic to try again.",
-          braveRef.current ? "mic-brave" : "mic-network",
-        );
+        if (braveRef.current) {
+          braveToldRef.current = true;
+          fail(BRAVE_VOICE_MESSAGE, "mic-brave");
+        } else {
+          retryReasonRef.current = "network"; // a hiccup: onend retries a couple of times before giving up
+        }
       }
       // "no-speech" and "aborted" are normal endings: onend decides whether to keep listening.
     };
@@ -592,20 +627,35 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         endCapture();
         return;
       }
-      // Nothing was said before the browser closed the session (it does this after a few quiet seconds).
-      // Keep the mic open until the person stops it, unless it is closing again and again.
-      const now = Date.now();
-      restartsRef.current = restartsRef.current.filter((t) => now - t < 3000);
-      if (restartsRef.current.length >= 3) {
-        fail("The microphone keeps closing. Tap the mic to try again.", "mic-unstable");
-        return;
+      // Nothing was said before the browser closed the session (it does this after a few quiet seconds), or it
+      // hit a recoverable error. Keep the mic open until the person stops it, unless it keeps failing.
+      const reason = retryReasonRef.current;
+      retryReasonRef.current = null;
+      let delay = 150;
+      if (reason === "network") {
+        networkRetriesRef.current += 1;
+        if (networkRetriesRef.current > 2) {
+          networkRetriesRef.current = 0;
+          fail("Voice recognition lost its connection. Check your internet and tap the mic to try again.", "mic-network");
+          return;
+        }
+        delay = 800;
+      } else if (reason === "mic") {
+        delay = 500; // the wake detector is releasing the microphone
+      } else {
+        const now = Date.now();
+        restartsRef.current = restartsRef.current.filter((t) => now - t < 3000);
+        if (restartsRef.current.length >= 3) {
+          fail("The microphone keeps closing. Tap the mic to try again.", "mic-unstable");
+          return;
+        }
+        restartsRef.current.push(now);
       }
-      restartsRef.current.push(now);
       setTimeout(() => {
         if (isCurrent() && wantListeningRef.current && !transcriptDispatchedRef.current) {
           startListeningRef.current();
         }
-      }, 150);
+      }, delay);
     };
 
     recogRef.current = recog;
@@ -617,17 +667,23 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     setCapture(true);
     // Phones: give the wake detector a moment to release the microphone. Replacing a session that is still
     // open (a wake-up while listening, or a keep-alive restart) waits briefly so the old one fully closes.
-    setTimeout(
-      () => {
-        if (!isCurrent()) return;
-        try {
-          recog.start();
-        } catch {
-          fail("I couldn't start the microphone. Please tap the mic to try again.", "mic-start");
+    const begin = (tries: number) => {
+      if (!isCurrent()) return;
+      try {
+        recog.start();
+      } catch {
+        // Usually the previous session is still closing. Give it a moment and try again before giving up.
+        if (tries < 2) {
+          try {
+            recog.abort();
+          } catch {}
+          setTimeout(() => begin(tries + 1), 250);
+          return;
         }
-      },
-      handingOver ? 200 : wasActive ? 100 : 0,
-    );
+        fail("I couldn't start the microphone. Please tap the mic to try again.", "mic-start");
+      }
+    };
+    setTimeout(() => begin(0), handingOver ? 200 : wasActive ? 100 : 0);
   }, [voiceEnabled, voiceLanguage, stopSpeaking, commitTranscript, endCapture, setCapture]);
 
   useEffect(() => {
@@ -642,6 +698,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
       try {
         recogRef.current?.abort();
       } catch {}
+      setVoiceCapture("assistant", false);
     },
     [],
   );
@@ -761,25 +818,19 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (voiceEnabled) return;
     jarvisVoiceService.stop();
-    try {
-      recogRef.current?.abort();
-    } catch {}
-    setIsListening(false);
+    resetVoiceSession();
     setIsSpeaking(false);
     setAutoplayBlocked(false);
-  }, [voiceEnabled]);
+  }, [voiceEnabled, resetVoiceSession]);
 
   // A different identity (sign in / out, another account, entering or leaving the Admin Portal): wipe the
   // conversation, silence speech and drop cached platform data, so nothing from one role or session is
   // ever shown, spoken or answered to the next.
   useEffect(() => {
     jarvisVoiceService.stop();
-    try {
-      recogRef.current?.abort();
-    } catch {}
+    resetVoiceSession();
     resetAdminAssistantCache();
     setIsOpen(false);
-    setIsListening(false);
     setIsSpeaking(false);
     setOrbState("idle");
     setGreeting(null);
@@ -788,7 +839,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     setMessages([]);
     setPendingConfirmation(null);
     welcomedUserIdRef.current = null;
-  }, [identityKey]);
+  }, [identityKey, resetVoiceSession]);
 
   // Worker / Employer: spoken welcome + panel opens (unchanged behaviour).
   useEffect(() => {
