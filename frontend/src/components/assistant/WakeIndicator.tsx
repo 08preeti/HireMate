@@ -11,17 +11,15 @@ export function WakeIndicator() {
   const { voiceEnabled } = usePlatformSettings();
   const [menu, setMenu] = useState(false);
   const thinking = orbState === "thinking" || orbState === "executing";
-  const { words, word, enabled, micOn, error, save } = useWakeWord(
-    voiceEnabled,
-    isListening || orbState === "listening",
-    () => {
-      // Heard at any point in a conversation, including while JARVIS is speaking or already listening.
-      // Starting voice input cuts off speech in progress and begins a fresh capture (dropping the wake phrase
-      // itself), and the conversation history is left untouched.
-      openAssistant();
-      startListening();
-    },
-  );
+  // The wake detector knows by itself when a capture is running (the assistant announces it), so it needs no
+  // listening flag from here. It stays armed through every reply and every conversation turn.
+  const { words, word, enabled, micOn, error, save } = useWakeWord(voiceEnabled, () => {
+    // Heard at any point in a conversation, including while JARVIS is speaking or already listening.
+    // Starting voice input cuts off speech in progress and begins a fresh capture (dropping the wake phrase
+    // itself), and the conversation history is left untouched.
+    openAssistant();
+    startListening();
+  });
 
   if (!voiceEnabled || !words.length) return null;
 
