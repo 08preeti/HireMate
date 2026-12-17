@@ -14,6 +14,7 @@ const GROUPS: Readonly<Record<string, readonly string[]>> = {
   "Interior & Finishing": [
     "carpenter", "painter", "plasterer", "tile-marble-fitter", "false-ceiling-worker",
     "waterproofing-worker", "glass-aluminium-fitter", "door-window-fitter",
+    "wallpaper-installer", "wallpaper-insataller",
   ],
   "Electrical & Installation": [
     "electrician", "wireman", "lineman-cable-puller", "solar-panel-insataller",
@@ -41,9 +42,28 @@ export function workerGroupOf(slug: string): string {
   return Object.keys(GROUPS).find((group) => GROUPS[group].includes(slug)) ?? OTHER_GROUP;
 }
 
-/** Non-empty groups, in the order above, with "Other" last. */
+/** Built-in type names, offered as suggestions in Admin Settings. */
+export const DEFAULT_TYPES: readonly string[] = [...Object.keys(GROUPS), OTHER_GROUP];
+
+/** The type an Admin chose for this category, else the built-in group for its slug. */
+export function categoryTypeOf(c: Pick<PublicJobCategory, "slug" | "type">): string {
+  const chosen = c.type?.trim();
+  if (chosen) {
+    const canonical = DEFAULT_TYPES.find(
+      (t) => t.toLowerCase() === chosen.toLowerCase(),
+    );
+    return canonical ?? chosen;
+  }
+  return workerGroupOf(c.slug);
+}
+
+/** Non-empty groups: built-in order first, then Admin-created types, with "Other" last. */
 export function groupWorkers(list: PublicJobCategory[]) {
-  return [...Object.keys(GROUPS), OTHER_GROUP]
-    .map((name) => ({ name, items: list.filter((c) => workerGroupOf(c.slug) === name) }))
+  const extra = list
+    .map(categoryTypeOf)
+    .filter((t, i, all) => !DEFAULT_TYPES.includes(t) && all.indexOf(t) === i);
+  const order = [...Object.keys(GROUPS), ...extra, OTHER_GROUP];
+  return order
+    .map((name) => ({ name, items: list.filter((c) => categoryTypeOf(c) === name) }))
     .filter((group) => group.items.length > 0);
 }

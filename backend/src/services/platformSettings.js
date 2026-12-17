@@ -75,6 +75,7 @@ export function normalizeSettings(raw, categoryImages = raw?.categoryImages) {
         return Object.freeze({
           name: c.name,
           slug: c.slug,
+          type: typeof c.type === "string" ? c.type.trim() : "",
           active: c.active !== false,
           imageUrl,
           imageVersion: version,
@@ -191,9 +192,10 @@ export async function getPublicSettings() {
     maintenance,
     jobCategories: settings.jobCategories
       .filter((c) => c.active)
-      .map(({ name, slug, imageUrl, imageVersion }) => ({
+      .map(({ name, slug, type, imageUrl, imageVersion }) => ({
         name,
         slug,
+        type: type || "",
         imageUrl: imageUrl || null,
         ...(imageVersion ? { imageVersion } : {}),
       })),

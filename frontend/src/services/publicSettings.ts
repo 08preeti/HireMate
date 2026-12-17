@@ -3,6 +3,8 @@ import api from "./api";
 export interface PublicJobCategory {
   name: string;
   slug: string;
+  /** Admin-chosen type (group) the category is listed under; empty means use the built-in grouping. */
+  type?: string;
   imageUrl?: string | null;
   imageVersion?: number;
 }
