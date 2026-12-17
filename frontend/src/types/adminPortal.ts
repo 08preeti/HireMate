@@ -521,6 +521,7 @@ export interface PortalSettings {
   jobCategories: {
     name: string;
     slug: string;
+    type?: string;
     active: boolean;
     imageUrl?: string | null;
     imageVersion?: number | null;

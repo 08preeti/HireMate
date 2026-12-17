@@ -31,7 +31,9 @@ export default function () {
   check(jobs, {
     "Jobs API returns 200": (r) => r.status === 200,
     "Jobs API returns JSON": (r) =>
-      r.headers["Content-Type"]?.includes("application/json"),
+      (r.headers["Content-Type"] || r.headers["content-type"] || "").includes(
+        "application/json",
+      ),
   });
 
   sleep(1);

@@ -40,6 +40,7 @@ const settingsDto = (settings, imageMap = new Map()) => {
         return {
           name: cat.name,
           slug: cat.slug,
+          type: cat.type || "",
           active: cat.active !== false,
           imageUrl: meta?.imageUrl || null,
           imageVersion: meta?.version ?? null,
@@ -132,7 +133,11 @@ export async function updateSettings(req) {
         throw new HttpError(400, "Category slugs may contain lowercase letters, numbers and dashes only");
       if (seen.has(slug)) throw new HttpError(400, "Category slugs must be unique");
       seen.add(slug);
-      return { name, slug, active: item?.active !== false };
+      const type =
+        item?.type === undefined || item?.type === null || item?.type === ""
+          ? ""
+          : assertString(item.type, "Category type", { min: 2, max: 60 });
+      return { name, slug, type, active: item?.active !== false };
     });
   }
 

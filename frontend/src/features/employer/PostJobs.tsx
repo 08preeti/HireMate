@@ -45,6 +45,7 @@ import {
 import { ApiError } from "@/services/api";
 import { reversePlace, searchPlaces } from "@/services/location";
 import { fixLeafletIcons } from "@/lib/leaflet";
+import { groupWorkers } from "@/lib/workerGroups";
 import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
 import { useAuth } from "@/context/AuthContext";
 import { usePlatformSettings } from "@/context/PlatformSettingsContext";
@@ -342,6 +343,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   // Trade named by a shortcut link or the assistant, waiting to be matched to a category.
   const [tradeHint, setTradeHint] = useState("");
   const [jobSearch, setJobSearch] = useState("");
+  const [workerGroup, setWorkerGroup] = useState(""); // "" shows every group
   const lastAutoTitle = useRef("");
   const [jobTitle, setJobTitle] = useState("");
   const [workers, setWorkers] = useState(1);
@@ -486,9 +488,12 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   };
 
   const q = jobSearch.trim().toLowerCase();
-  const visibleJobs = q
-    ? jobCategories.filter((c) => c.name.toLowerCase().includes(q))
-    : jobCategories;
+  const workerGroups = groupWorkers(jobCategories);
+  // A search looks through every group, so a trade is never hidden by the chosen chip.
+  const activeGroup = !q && workerGroups.some((g) => g.name === workerGroup) ? workerGroup : "";
+  const visibleGroups = q
+    ? groupWorkers(jobCategories.filter((c) => c.name.toLowerCase().includes(q)))
+    : workerGroups.filter((g) => !activeGroup || g.name === activeGroup);
 
   const wageNum = Number(wage) || 0;
   const total = workers * wageNum;
@@ -916,30 +921,63 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-3 max-h-[300px] overflow-y-auto pr-1">
-                  {visibleJobs.map((c) => {
-                    const active = selected?.slug === c.slug;
-                    return (
-                      <Tile
-                        key={c.slug}
-                        active={active}
-                        onClick={() => pickJob(c.name)}
-                        className="relative min-h-[68px] flex flex-col items-center justify-center gap-1.5 px-2 py-2 text-center"
-                      >
-                        <span
-                          className={`text-[17px] ${active ? "text-brand" : "text-slate-500"}`}
+                {workerGroups.length > 1 && (
+                  <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Worker categories">
+                    {[{ name: "", items: jobCategories }, ...workerGroups].map((g) => {
+                      const on = activeGroup === g.name;
+                      return (
+                        <button
+                          key={g.name || "all"}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => {
+                            setWorkerGroup(g.name);
+                            setJobSearch("");
+                          }}
+                          className={`rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+                            on
+                              ? "border-brand bg-brand-light text-brand"
+                              : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                          }`}
                         >
-                          <FiBriefcase />
-                        </span>
-                        <span className="text-[12.5px] font-medium text-slate-800 leading-tight">
-                          {c.name}
-                        </span>
-                      </Tile>
-                    );
-                  })}
+                          {g.name || "All"} <span className="opacity-60">{g.items.length}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="mb-3 max-h-[300px] overflow-y-auto pr-1 space-y-4">
+                  {visibleGroups.map((group) => (
+                    <section key={group.name} aria-label={group.name}>
+                      <h4 className="mb-2 text-[12.5px] font-semibold text-slate-700">{group.name}</h4>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                      {group.items.map((c) => {
+                        const active = selected?.slug === c.slug;
+                        return (
+                          <Tile
+                            key={c.slug}
+                            active={active}
+                            onClick={() => pickJob(c.name)}
+                            className="relative min-h-[68px] flex flex-col items-center justify-center gap-1.5 px-2 py-2 text-center"
+                          >
+                            <span
+                              className={`text-[17px] ${active ? "text-brand" : "text-slate-500"}`}
+                            >
+                              <FiBriefcase />
+                            </span>
+                            <span className="text-[12.5px] font-medium text-slate-800 leading-tight">
+                              {c.name}
+                            </span>
+                          </Tile>
+                        );
+                      })}
+                      </div>
+                    </section>
+                  ))}
                 </div>
 
-                {visibleJobs.length === 0 && (
+                {visibleGroups.length === 0 && (
                   <p className="text-[13px] text-slate-500 mb-3">
                     {!categoriesReady
                       ? "Loading job categories…"
@@ -1001,10 +1039,14 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     className={`${INPUT} cursor-pointer disabled:bg-slate-50 disabled:text-slate-500`}
                   >
                     {category === "" && <option value="">—</option>}
-                    {jobCategories.map((c) => (
-                      <option key={c.slug} value={c.name}>
-                        {c.name}
-                      </option>
+                    {workerGroups.map((g) => (
+                      <optgroup key={g.name} label={g.name}>
+                        {g.items.map((c) => (
+                          <option key={c.slug} value={c.name}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                     {/* A job keeps its category even if it was switched off after the job was posted. */}
                     {isEdit && category !== "" && !selected && <option value={category}>{category} (current)</option>}

@@ -14,7 +14,26 @@ export const ASSISTANT_TOOLS = [
         },
         category: { type: "string", description: "Job trade/category" },
         minWage: { type: "number", description: "Minimum daily wage in INR" },
+        minWageStrict: {
+          type: "boolean",
+          description: "If true, match salary strictly greater than minWage",
+        },
+        maxWage: { type: "number", description: "Maximum daily wage in INR" },
         location: { type: "string", description: "City or locality name" },
+        jobType: {
+          type: "string",
+          description: "Optional job type filter such as 'daily', 'contract', 'part_time', 'full_time'",
+        },
+        sort: {
+          type: "string",
+          enum: ["newest", "salary_desc", "salary_asc"],
+          description: "Sort order for matching jobs",
+        },
+        excludeIds: {
+          type: "array",
+          items: { type: "string" },
+          description: "Job IDs to exclude when asking for more options",
+        },
         maxDistanceKm: {
           type: "number",
           description: "Maximum radius in km from current location",
@@ -84,14 +103,34 @@ export const ASSISTANT_TOOLS = [
     name: "get_my_applications",
     role: "worker",
     description:
-      "List the worker's submitted job applications, statuses (pending, accepted, offer, active, completed, etc.), and recent updates.",
+      "List the worker's submitted job applications, statuses (pending, accepted, confirmed, completed, etc.), and recent updates.",
     parameters: {
       type: "object",
       properties: {
         status: {
           type: "string",
           description:
-            "Optional filter: 'pending', 'accepted', 'offer', 'completed', 'active'",
+            "Optional filter: 'pending', 'accepted', 'confirmed', 'completed', 'active'",
+        },
+        jobHint: {
+          type: "string",
+          description: "Optional job title or trade keyword to check a specific application",
+        },
+      },
+    },
+    requiresConfirmation: false,
+  },
+  {
+    name: "get_my_ratings",
+    role: "any",
+    description:
+      "Retrieve the user's received ratings and reviews, overall or for a specific job.",
+    parameters: {
+      type: "object",
+      properties: {
+        jobHint: {
+          type: "string",
+          description: "Optional job title or trade keyword to filter ratings for a specific job",
         },
       },
     },
@@ -247,6 +286,14 @@ export const ASSISTANT_TOOLS = [
           type: "string",
           description: "Optional Job ID to filter applicants for",
         },
+        jobHint: {
+          type: "string",
+          description: "Optional job title keyword to filter applicants for",
+        },
+        status: {
+          type: "string",
+          description: "Optional application status filter such as 'pending', 'accepted', 'declined', 'confirmed'",
+        },
       },
     },
     requiresConfirmation: false,
@@ -290,6 +337,32 @@ export const ASSISTANT_TOOLS = [
       required: ["applicationId", "decision"],
     },
     requiresConfirmation: true,
+  },
+  {
+    name: "get_job_demand",
+    role: "any",
+    description:
+      "Aggregate real active job demand and salary statistics by area/locality or by trade/category from live Job records.",
+    parameters: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: ["area", "trade"],
+          description: "Whether to aggregate demand by area or by trade",
+        },
+        location: {
+          type: "string",
+          description: "Optional city or area filter (e.g. 'Nashik', 'Dwarka')",
+        },
+        trades: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional specific trade names to inspect or compare (e.g. ['Plumber', 'Painter'])",
+        },
+      },
+    },
+    requiresConfirmation: false,
   },
   {
     name: "get_weather_and_air_quality",

@@ -202,6 +202,14 @@ export type AdminIntent =
   | { type: "greeting" }
   | { type: "help" }
   | { type: "platform_stats" }
+  | { type: "workers_count" }
+  | { type: "employers_count" }
+  | { type: "users_count" }
+  | { type: "jobs_count"; filter: "active" | "inactive" | "all" }
+  | { type: "applications_count"; filter: "pending" | "all" }
+  | { type: "jobs_list"; filter: "active" | "inactive" | "all" }
+  | { type: "job_employers" }
+  | { type: "job_detail"; ordinal?: number }
   | { type: "pending" }
   | { type: "suspended" }
   | { type: "account_action"; request: AccountActionRequest }
@@ -209,7 +217,7 @@ export type AdminIntent =
   | { type: "growth" }
   | { type: "categories" }
   | { type: "locations" }
-  | { type: "recent"; entity: "workers" | "employers" | "jobs" | "applications" | "any" }
+  | { type: "recent"; entity: "workers" | "employers" | "jobs" | "applications" | "users" | "any" }
   | { type: "navigate"; page: AdminPage }
   | { type: "explain_page"; page: AdminPage }
   | { type: "permissions" }
@@ -247,6 +255,14 @@ const norm = (text: string): string =>
     .toLowerCase()
     .replace(/['\u2019]/g, "")
     .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+    .replace(/\b(ktne|ktni|ktna)\b/g, "kitne")
+    .replace(/\b(dikao|dikha|dikhaoo)\b/g, "dikhao")
+    .replace(/\b(btao|btaiye|bataiye)\b/g, "batao")
+    .replace(/\b(sare)\b/g, "saare")
+    .replace(/\b(employeer|emplyer|employers?)\b/g, (m) => (m.endsWith("s") ? "employers" : "employer"))
+    .replace(/\b(workrs|workers?)\b/g, (m) => (m.endsWith("s") ? "workers" : "worker"))
+    .replace(/\b(apllications|applicatons|aplications)\b/g, "applications")
+    .replace(/\b(detals|dtails)\b/g, "details")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -424,6 +440,66 @@ export function detectIntent(rawText: string): AdminIntent {
     return { type: "permissions" };
   }
 
+  // Specific Admin metric & job monitoring queries (English + Hindi/Hinglish)
+  if (
+    /(?:^|\b)(?:kitne|kitni|how many|total|count\s+of)\s+(?:registered\s+)?workers?\b|\bworkers?\s+(?:kitne|kitni|registered|count)\b/.test(text) &&
+    !hasAny(text, ["recent", "latest", "newest", "new worker"])
+  ) {
+    return { type: "workers_count" };
+  }
+  if (
+    /(?:^|\b)(?:kitne|kitni|how many|total|count\s+of)\s+(?:registered\s+)?employers?\b|\bemployers?\s+(?:kitne|kitni|registered|count)\b/.test(text) &&
+    !hasAny(text, ["recent", "latest", "newest", "new employer"])
+  ) {
+    return { type: "employers_count" };
+  }
+  if (
+    /(?:^|\b)(?:kitne|kitni|how many|total|count\s+of)\s+(?:registered\s+)?users?\b|\bregistered\s+users?\s+(?:kitne|kitni|count)\b/.test(text) &&
+    !hasAny(text, ["recent", "latest", "newest"])
+  ) {
+    return { type: "users_count" };
+  }
+  if (
+    /(?:(?:kitne|kitni|how many|total)\s+(?:active|inactive)?\s*jobs?|(?:active|inactive)\s+jobs?\s+(?:kitne|kitni|count)|total\s+jobs?\s+kitne)/.test(text) &&
+    !hasAny(text, ["recent", "latest", "newest", "overview", "snapshot"])
+  ) {
+    const filter = hasWord(text, "inactive") ? "inactive" : hasWord(text, "active") ? "active" : "all";
+    return { type: "jobs_count", filter };
+  }
+  if (
+    /(?:(?:kitni|kitne|how many|total)\s+(?:pending\s+)?applications?|pending\s+applications?\s+(?:kitni|kitne|count))/.test(text)
+  ) {
+    const filter = hasWord(text, "pending") ? "pending" : "all";
+    return { type: "applications_count", filter };
+  }
+  if (
+    /(?:(?:kis|which|kaun|kaunse)\s+employers?\b.*(?:post|posted)|employers?\s+posted\s+(?:these|the)\s+jobs?)/.test(text)
+  ) {
+    return { type: "job_employers" };
+  }
+  if (
+    /(?:(?:is|this|that|first|second|third|pehli|doosri)\s+job\s*(?:ki|ke)?\s*details?|job\s+(?:ki\s+)?details?\s*(?:dikhao|batao|show)?)/.test(text)
+  ) {
+    const ordinal = /\b(first|1st|pehli)\b/.test(text)
+      ? 0
+      : /\b(second|2nd|doosri|dusri)\b/.test(text)
+        ? 1
+        : /\b(third|3rd|teesri)\b/.test(text)
+          ? 2
+          : undefined;
+    return { type: "job_detail", ordinal };
+  }
+  if (
+    !hasAny(text, ["recent", "latest", "newest", "overview", "snapshot", "how to", "moderate"]) &&
+    (
+      /(?:saare|all|sirf|only|show|dikhao|batao|list|view)\s+(?:inactive\s+|active\s+)?jobs?\b/.test(text) ||
+      /(?:inactive|active)\s+jobs?\s*(?:dikhao|batao|show|list)/.test(text)
+    )
+  ) {
+    const filter = hasWord(text, "inactive") ? "inactive" : hasWord(text, "active") ? "active" : "all";
+    return { type: "jobs_list", filter };
+  }
+
   // Live data questions.
   if (hasAny(text, ["pending", "waiting", "needs review", "need review", "to review", "backlog", "queue", "todo", "to do", "attention", "urgent"])) {
     return { type: "pending" };
@@ -439,6 +515,7 @@ export function detectIntent(rawText: string): AdminIntent {
     return { type: "locations" };
   }
   if (hasAny(text, ["recent", "latest", "newest", "just joined"])) {
+    if (hasAny(text, ["user", "users"])) return { type: "recent", entity: "users" };
     if (hasAny(text, ["worker"])) return { type: "recent", entity: "workers" };
     if (hasAny(text, ["employer", "compan"])) return { type: "recent", entity: "employers" };
     if (hasAny(text, ["job"])) return { type: "recent", entity: "jobs" };
@@ -452,7 +529,7 @@ export function detectIntent(rawText: string): AdminIntent {
   }
   if (
     hasWord(text, "count") ||
-    hasAny(text, ["how many", "total", "statistics", "stats", "numbers", "snapshot", "platform health", "summary", "overview", "status of the platform", "platform status"])
+    hasAny(text, ["how many", "total", "statistics", "stats", "numbers", "snapshot", "platform health", "summary", "overview", "status of the platform", "platform status", "overall status", "platform overview"])
   ) {
     return { type: "platform_stats" };
   }
