@@ -72,9 +72,11 @@ export async function sendMessage(req, res, next) {
       conv.pendingContext = { awaitingConfirmation: response.action };
     } else if (
       response.action?.type === "search_jobs" &&
-      response.action?.data?.jobs
+      response.action?.data?.jobs?.length
     ) {
       conv.pendingContext = { lastJobs: response.action.data.jobs };
+    } else if (conv.pendingContext?.lastJobs?.length) {
+      conv.pendingContext = { lastJobs: conv.pendingContext.lastJobs };
     } else {
       conv.pendingContext = {};
     }

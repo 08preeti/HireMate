@@ -84,14 +84,34 @@ export const ASSISTANT_TOOLS = [
     name: "get_my_applications",
     role: "worker",
     description:
-      "List the worker's submitted job applications, statuses (pending, accepted, offer, active, completed, etc.), and recent updates.",
+      "List the worker's submitted job applications, statuses (pending, accepted, confirmed, completed, etc.), and recent updates.",
     parameters: {
       type: "object",
       properties: {
         status: {
           type: "string",
           description:
-            "Optional filter: 'pending', 'accepted', 'offer', 'completed', 'active'",
+            "Optional filter: 'pending', 'accepted', 'confirmed', 'completed', 'active'",
+        },
+        jobHint: {
+          type: "string",
+          description: "Optional job title or trade keyword to check a specific application",
+        },
+      },
+    },
+    requiresConfirmation: false,
+  },
+  {
+    name: "get_my_ratings",
+    role: "any",
+    description:
+      "Retrieve the user's received ratings and reviews, overall or for a specific job.",
+    parameters: {
+      type: "object",
+      properties: {
+        jobHint: {
+          type: "string",
+          description: "Optional job title or trade keyword to filter ratings for a specific job",
         },
       },
     },

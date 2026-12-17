@@ -24,6 +24,53 @@ import { withVacancyCountsFor } from "./vacancyService.js";
 import { searchPlaces } from "./mapProviderService.js";
 import { HttpError } from "../utils/httpError.js";
 import { resolveAssistantJobCategory } from "./platformSettings.js";
+import { ADMIN_ONLY_JOB_FIELDS, publicJobFilter } from "../utils/jobModeration.js";
+
+const escapeRegex = (s) =>
+  String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const GENERIC_JOB_WORDS = new Set([
+  "job",
+  "jobs",
+  "work",
+  "worker",
+  "workers",
+  "kaam",
+  "kam",
+  "naukri",
+  "helper",
+  "paas",
+  "pas",
+  "pass",
+  "near",
+  "nearby",
+  "closest",
+  "nazdeek",
+  "najdik",
+  "javal",
+  "jawad",
+]);
+
+function extractJobTitleText(jobTitle) {
+  if (!jobTitle) return "";
+  if (typeof jobTitle === "string") return jobTitle;
+  return jobTitle.en || jobTitle.hi || jobTitle.mr || "";
+}
+
+function matchesJobHint(jobTitle, hint) {
+  const cleanHint = String(hint || "").trim().toLowerCase();
+  if (!cleanHint) return false;
+  const hay = (
+    typeof jobTitle === "string"
+      ? jobTitle
+      : `${jobTitle?.en || ""} ${jobTitle?.hi || ""} ${jobTitle?.mr || ""}`
+  ).toLowerCase();
+  if (hay.includes(cleanHint)) return true;
+  const allTokens = cleanHint.split(/[\s,]+/).filter((w) => w.length > 1);
+  const specificTokens = allTokens.filter((w) => !GENERIC_JOB_WORDS.has(w));
+  const tokens = specificTokens.length ? specificTokens : allTokens;
+  return tokens.length > 0 && tokens.some((t) => hay.includes(t));
+}
 
 export async function executeTool(
   toolName,
@@ -37,21 +84,44 @@ export async function executeTool(
   switch (toolName) {
     case "search_jobs": {
       const { query, category, minWage, location, maxDistanceKm } = params;
-      const filter = { status: "active" };
+      const filter = { status: "active", ...publicJobFilter() };
 
+      let queryTokens = [];
       if (category) {
+        const catRegex = escapeRegex(category);
         filter["$or"] = [
-          { "jobTitle.en": { $regex: category, $options: "i" } },
-          { "skills.en": { $regex: category, $options: "i" } },
-          { "description.en": { $regex: category, $options: "i" } },
+          { "jobTitle.en": { $regex: catRegex, $options: "i" } },
+          { "jobTitle.hi": { $regex: catRegex, $options: "i" } },
+          { "jobTitle.mr": { $regex: catRegex, $options: "i" } },
+          { "skills.en": { $regex: catRegex, $options: "i" } },
+          { "skills.hi": { $regex: catRegex, $options: "i" } },
+          { "skills.mr": { $regex: catRegex, $options: "i" } },
+          { category: { $regex: catRegex, $options: "i" } },
+          { "description.en": { $regex: catRegex, $options: "i" } },
         ];
       } else if (query) {
-        filter["$or"] = [
-          { "jobTitle.en": { $regex: query, $options: "i" } },
-          { "skills.en": { $regex: query, $options: "i" } },
-          { "location.en": { $regex: query, $options: "i" } },
-          { "description.en": { $regex: query, $options: "i" } },
-        ];
+        const rawTokens = String(query)
+          .trim()
+          .split(/[\s,]+/)
+          .filter((w) => w.length > 1);
+        const specificTokens = rawTokens.filter(
+          (w) => !GENERIC_JOB_WORDS.has(w.toLowerCase()),
+        );
+        queryTokens = specificTokens;
+        if (specificTokens.length) {
+          const pattern = specificTokens.map(escapeRegex).join("|");
+          filter["$or"] = [
+            { "jobTitle.en": { $regex: pattern, $options: "i" } },
+            { "jobTitle.hi": { $regex: pattern, $options: "i" } },
+            { "jobTitle.mr": { $regex: pattern, $options: "i" } },
+            { "skills.en": { $regex: pattern, $options: "i" } },
+            { "skills.hi": { $regex: pattern, $options: "i" } },
+            { "skills.mr": { $regex: pattern, $options: "i" } },
+            { category: { $regex: pattern, $options: "i" } },
+            { "location.en": { $regex: pattern, $options: "i" } },
+            { "description.en": { $regex: pattern, $options: "i" } },
+          ];
+        }
       }
 
       if (minWage && Number(minWage) > 0) {
@@ -65,14 +135,39 @@ export async function executeTool(
       }
 
       if (location) {
-        filter["location.en"] = { $regex: location, $options: "i" };
+        const locRegex = escapeRegex(location);
+        filter.$and = filter.$and || [];
+        filter.$and.push({
+          $or: [
+            { "location.en": { $regex: locRegex, $options: "i" } },
+            { city: { $regex: locRegex, $options: "i" } },
+          ],
+        });
       }
 
-      const jobs = await Job.find(filter)
-        .select("-contactInfo")
+      let jobs = await Job.find(filter)
+        .select(`-contactInfo ${ADMIN_ONLY_JOB_FIELDS}`)
         .sort({ createdAt: -1 })
-        .limit(10)
+        .limit(queryTokens.length > 1 ? 25 : 10)
         .lean();
+
+      if (queryTokens.length > 1 && jobs.length > 1) {
+        const normalizedQuery = queryTokens.join(" ").toLowerCase();
+        const scoreJob = (j) => {
+          const title = `${j.jobTitle?.en || ""} ${j.jobTitle?.hi || ""} ${j.jobTitle?.mr || ""}`.toLowerCase();
+          const skills = `${j.skills?.en || ""} ${j.category || ""}`.toLowerCase();
+          const hay = `${title} ${skills} ${j.description?.en || ""}`.toLowerCase();
+          let score = title.includes(normalizedQuery) ? 100 : 0;
+          for (const tok of queryTokens) {
+            const t = tok.toLowerCase();
+            if (title.includes(t)) score += 3;
+            else if (skills.includes(t)) score += 2;
+            else if (hay.includes(t)) score += 1;
+          }
+          return score;
+        };
+        jobs = [...jobs].sort((a, b) => scoreJob(b) - scoreJob(a)).slice(0, 10);
+      }
 
       const enriched = await withVacancyCountsFor(jobs);
 
@@ -83,8 +178,8 @@ export async function executeTool(
           return {
             id: j._id.toString(),
             title: j.jobTitle?.en || j.jobTitle || "Job Opportunity",
-            category: j.skills?.en || j.skills || "General",
-            location: j.location?.en || j.location || "Location not specified",
+            category: j.skills?.en || j.skills || j.category || "General",
+            location: j.location?.en || j.location || j.city || "Location not specified",
             dailyWage: wage,
             salary: wage,
             vacancies: j.vacancies,
@@ -109,9 +204,17 @@ export async function executeTool(
             skills: worker.skills || [],
             location: worker.location || "Not set",
             gender: worker.gender,
-            rating: worker.rating || 5,
+            rating: worker.rating || 0,
             totalReviews: worker.totalReviews || 0,
             experience: worker.experience || "",
+            experienceYears: worker.experienceYears ?? 0,
+            completedJobs: worker.completedJobs ?? 0,
+            verified: !!worker.verified,
+            verificationStatus:
+              worker.verificationStatus ||
+              (worker.verified ? "approved" : "pending"),
+            about: worker.about || "",
+            availability: worker.availability || {},
           },
         };
       } else if (role === ROLES.EMPLOYER) {
@@ -128,6 +231,10 @@ export async function executeTool(
             phone: employer.phone,
             companyName: employer.companyName || "",
             location: employer.location || "",
+            verified: !!employer.verified,
+            verificationStatus:
+              employer.verificationStatus ||
+              (employer.verified ? "approved" : "pending"),
           },
         };
       }
@@ -225,26 +332,131 @@ export async function executeTool(
         throw new HttpError(403, "Only workers have applications");
       }
       const apps = await listMyApplications(userId, auth.phone);
-      let filtered = apps;
+      const sorted = [...apps].sort(
+        (a, b) =>
+          new Date(b.updatedAt || b.createdAt || 0) -
+          new Date(a.updatedAt || a.createdAt || 0),
+      );
+      let filtered = sorted;
       if (params.status) {
-        filtered = apps.filter((a) => a.status === params.status);
+        filtered = sorted.filter((a) => a.status === params.status);
+      }
+      const mapApp = (a) => {
+        const wage = a.job?.salary ?? a.job?.dailyWage;
+        const jobTitle = extractJobTitleText(a.job?.jobTitle) || "Job";
+        return {
+          id: a._id.toString(),
+          jobId: a.job?._id?.toString() || a.job?.toString(),
+          jobTitle,
+          category: a.job?.category || extractJobTitleText(a.job?.skills),
+          dailyWage: wage,
+          salary: wage,
+          location: extractJobTitleText(a.job?.location) || a.job?.city,
+          status: a.status,
+          isCompleted: !!a.isCompleted,
+          rating: a.rating || 0,
+          review: a.review || "",
+          ratedAt: a.ratedAt || null,
+          appliedAt: a.createdAt,
+          hasOffer: a.status === "accepted" || a.status === "confirmed",
+          awaitingWorkerConfirmation: a.status === "accepted",
+        };
+      };
+      const allMapped = filtered.map(mapApp);
+      const matchedApplications = params.jobHint
+        ? filtered
+            .filter((a) => matchesJobHint(a.job?.jobTitle, params.jobHint))
+            .map(mapApp)
+        : [];
+      return {
+        count: allMapped.length,
+        jobHint: params.jobHint || "",
+        matchedApplications,
+        applications: allMapped,
+      };
+    }
+
+    case "get_my_ratings": {
+      if (role === ROLES.WORKER) {
+        const [worker, apps] = await Promise.all([
+          getProfile(userId),
+          listMyApplications(userId, auth.phone),
+        ]);
+        const sorted = [...apps].sort(
+          (a, b) =>
+            new Date(b.ratedAt || b.updatedAt || b.createdAt || 0) -
+            new Date(a.ratedAt || a.updatedAt || a.createdAt || 0),
+        );
+        const shapeRated = (a) => ({
+          applicationId: a._id.toString(),
+          jobId: a.job?._id?.toString() || a.job?.toString(),
+          jobTitle: extractJobTitleText(a.job?.jobTitle) || "Job",
+          status: a.status,
+          isCompleted: !!a.isCompleted,
+          rating: a.rating || 0,
+          review: a.review || "",
+          ratedAt: a.ratedAt || null,
+        });
+        const ratedJobs = sorted.filter((a) => (a.rating || 0) > 0).map(shapeRated);
+        const matchedApplications = params.jobHint
+          ? sorted
+              .filter((a) => matchesJobHint(a.job?.jobTitle, params.jobHint))
+              .map(shapeRated)
+          : [];
+        return {
+          role: "worker",
+          overallRating: Number(worker?.rating || 0),
+          totalReviews: Number(worker?.totalReviews || ratedJobs.length || 0),
+          ratedCount: ratedJobs.length,
+          jobHint: params.jobHint || "",
+          matchedApplications,
+          ratedJobs,
+        };
+      }
+      if (role === ROLES.EMPLOYER) {
+        const apps = await Application.find({ employer: userId })
+          .populate("job", "jobTitle")
+          .populate("worker", "name")
+          .sort({ employerRatedAt: -1, updatedAt: -1 })
+          .lean();
+        const shapeEmployerRated = (a) => ({
+          applicationId: a._id.toString(),
+          jobId: a.job?._id?.toString() || a.job?.toString(),
+          jobTitle: extractJobTitleText(a.job?.jobTitle) || "Job",
+          workerName: a.worker?.name || a.applicantName || "Worker",
+          status: a.status,
+          isCompleted: !!a.isCompleted,
+          rating: a.employerRating || 0,
+          review: a.employerReview || "",
+          ratedAt: a.employerRatedAt || null,
+        });
+        const ratedApps = apps.filter((a) => (a.employerRating || 0) > 0);
+        const avg = ratedApps.length
+          ? ratedApps.reduce((s, a) => s + (a.employerRating || 0), 0) / ratedApps.length
+          : 0;
+        const matchedApplications = params.jobHint
+          ? apps
+              .filter((a) => matchesJobHint(a.job?.jobTitle, params.jobHint))
+              .map(shapeEmployerRated)
+          : [];
+        return {
+          role: "employer",
+          overallRating: Number(avg.toFixed(1)),
+          totalReviews: ratedApps.length,
+          ratedCount: ratedApps.length,
+          jobHint: params.jobHint || "",
+          matchedApplications,
+          ratedJobs: ratedApps.map(shapeEmployerRated),
+        };
       }
       return {
-        count: filtered.length,
-        applications: filtered.map((a) => {
-          const wage = a.job?.salary ?? a.job?.dailyWage;
-          return {
-            id: a._id.toString(),
-            jobId: a.job?._id?.toString() || a.job?.toString(),
-            jobTitle: a.job?.jobTitle?.en || a.job?.jobTitle || "Job",
-            dailyWage: wage,
-            salary: wage,
-            location: a.job?.location?.en || a.job?.location,
-            status: a.status,
-            appliedAt: a.createdAt,
-            hasOffer: a.status === "accepted" || a.status === "confirmed",
-          };
-        }),
+        role,
+        overallRating: 0,
+        totalReviews: 0,
+        ratedCount: 0,
+        jobHint: params.jobHint || "",
+        matchedApplications: [],
+        ratedJobs: [],
       };
     }
 
@@ -376,13 +588,9 @@ export async function executeTool(
           .populate("job", "jobTitle salary dailyWage location")
           .sort({ updatedAt: -1 })
           .lean();
-        const hint = String(jobHint || "").toLowerCase();
+        const hint = String(jobHint || "").trim();
         const matched = hint
-          ? offers.filter((o) =>
-              JSON.stringify(o.job?.jobTitle || "")
-                .toLowerCase()
-                .includes(hint),
-            )
+          ? offers.filter((o) => matchesJobHint(o.job?.jobTitle, hint))
           : offers;
         const pool = matched.length ? matched : offers;
         if (pool.length === 0) {
@@ -836,29 +1044,87 @@ export async function executeTool(
 
     case "get_platform_help": {
       const topic = (params.topic || "").toLowerCase();
-      const faqs = {
-        payment:
-          "Payments on HireMate are made directly between employer and worker upon completion of the shift, in cash or via UPI as agreed.",
-        safety:
-          "Workers can view verified employer details upon job confirmation. During navigation, live GPS sharing helps employers know you are safely en route.",
-        navigation:
-          "Once an employer accepts your application and you confirm the offer, click 'Start Navigation' to open turn-by-turn routing directly to the gate pin.",
-        profile:
-          "A complete profile with your trades, experience, and photo improves your job match score by up to 80%.",
-        verification:
-          "HireMate uses phone OTP authentication to ensure all workers and contractors have valid verified mobile numbers.",
-      };
+      const lang = ["hi", "mr"].includes(params.lang) ? params.lang : "en";
+      const faqEntries = [
+        {
+          key: "payment",
+          match: /(payment|pay|paisa|paise|money|wage|salary|dihadi|rojandari|upi|cash|भुगतान|पैसे|मजदूरी|रोजंदारी)/i,
+          en: "Payments on HireMate are made directly between employer and worker upon completion of the shift, in cash or via UPI as agreed.",
+          hi: "HireMate पर भुगतान काम पूरा होने के बाद नियोक्ता द्वारा सीधे नकद या UPI से किया जाता है।",
+          mr: "HireMate वर काम पूर्ण झाल्यावर नियोक्त्याकडून थेट रोख किंवा UPI द्वारे पैसे दिले जातात.",
+        },
+        {
+          key: "safety",
+          match: /(safety|safe|secure|suraksha|emergency|cheat|fraud|report|सुरक्षा|धोखा|तक्रार)/i,
+          en: "Workers can view verified employer details upon job confirmation. Live GPS sharing during navigation helps keep both sides safe, and you can report any issue from the Help page.",
+          hi: "काम कन्फर्म होने पर आप सत्यापित नियोक्ता का विवरण देख सकते हैं। नेविगेशन के दौरान लाइव GPS और हेल्प पेज से रिपोर्ट की सुविधा उपलब्ध है।",
+          mr: "काम कन्फर्म झाल्यावर तुम्हाला सत्यापित नियोक्त्याची माहिती दिसते. नेव्हिगेशन दरम्यान लाईव्ह GPS आणि तक्रार नोंदवण्याची सुविधा आहे.",
+        },
+        {
+          key: "navigation",
+          match: /(navigation|navigate|route|direction|map|gps|raasta|रस्ता|नेविगेशन)/i,
+          en: "Once an employer accepts your application and you confirm the offer, click 'Start Navigation' to open turn-by-turn routing directly to the site pin.",
+          hi: "नियोक्ता के आवेदन स्वीकार करने और आपके ऑफर कन्फर्म करने के बाद, साइट का रास्ता देखने के लिए 'Start Navigation' दबाएँ।",
+          mr: "नियोक्त्याने अर्ज स्वीकारल्यावर आणि तुम्ही ऑफर कन्फर्म केल्यावर, साइटचा रस्ता पाहण्यासाठी 'Start Navigation' वापरा.",
+        },
+        {
+          key: "verification",
+          match: /(verif|aadhaar|aadhar|pan|kyc|otp|id|document|सत्यापन|आधार|पडताळणी)/i,
+          en: "HireMate verifies accounts using phone OTP and government ID review (such as Aadhaar or PAN) so both workers and employers are trusted.",
+          hi: "HireMate पर सुरक्षा के लिए मोबाइल OTP और सरकारी पहचान पत्र (आधार/पैन) द्वारा अकाउंट वेरिफिकेशन किया जाता है।",
+          mr: "HireMate वर सुरक्षिततेसाठी मोबाईल OTP आणि सरकारी ओळखपत्र (आधार/पॅन) द्वारे खात्याची पडताळणी केली जाते.",
+        },
+        {
+          key: "rating",
+          match: /(rating|review|star|feedback|रेटिंग|रिव्यू)/i,
+          en: "Ratings and reviews are given after a job is marked completed. Higher ratings help you get shortlisted faster.",
+          hi: "काम पूरा होने के बाद नियोक्ता और कामगार एक-दूसरे को रेटिंग देते हैं। अच्छी रेटिंग से काम जल्दी मिलता है।",
+          mr: "काम पूर्ण झाल्यावर नियोक्ता आणि कामगार एकमेकांना रेटिंग देतात. चांगल्या रेटिंगमुळे काम लवकर मिळते.",
+        },
+        {
+          key: "reply_timeline",
+          match: /(reply_timeline|reply|replay|response|jawab|kab\s*tak|kitni\s*der|kitna\s*time)/i,
+          en: "Employers usually review applications and reply within a few hours to 1–2 days. As soon as the employer accepts your application, you will get a notification and can confirm the job offer from 'My Applications' or 'Job Offers'.",
+          hi: "नियोक्ता (owner) आम तौर पर कुछ घंटों से लेकर 1–2 दिन के भीतर आवेदन की समीक्षा करके जवाब देते हैं। जैसे ही वे आपका आवेदन स्वीकार करेंगे, आपको नोटिफ़िकेशन मिलेगा और आप 'My Applications' या 'Job Offers' में जाकर काम कन्फर्म कर सकेंगे।",
+          mr: "नियोक्ता (owner) साधारणपणे काही तासांत किंवा १–२ दिवसांत अर्जाची तपासणी करून उत्तर देतात. त्यांनी तुमचा अर्ज स्वीकारल्यावर तुम्हाला नोटिफिकेशन येईल आणि तुम्ही 'My Applications' किंवा 'Job Offers' मध्ये जाऊन काम कन्फर्म करू शकता.",
+        },
+        {
+          key: "next_process",
+          match: /(next_process|agge|aage|process|next\s*step)/i,
+          en: "After you apply: 1) Wait for the employer to accept your application (status changes from 'pending' to 'accepted'). 2) Confirm the offer in 'My Applications' / 'Job Offers'. 3) On work day, tap 'On the way' / 'Start Navigation' to reach the site, mark 'Arrived', and request completion once the work is done.",
+          hi: "आवेदन के बाद की प्रक्रिया: १) नियोक्ता आपके आवेदन को स्वीकार करेंगे (स्टेटस 'pending' से 'accepted' होगा)। २) आपको ऑफर मिलेगा — उसे 'My Applications' या 'Job Offers' में कन्फर्म करें। ३) काम वाले दिन 'On the way' और 'Start Navigation' से साइट पर जाएँ, 'Arrived' दबाएँ और काम पूरा होने पर 'Request Completion' करें।",
+          mr: "अर्ज केल्यानंतरची पुढील प्रक्रिया: १) नियोक्ता तुमचा अर्ज स्वीकारतील (स्थिती 'pending' वरून 'accepted' होईल). २) मिळालेली ऑफर 'My Applications' किंवा 'Job Offers' मध्ये कन्फर्म करा. ३) कामाच्या दिवशी 'On the way' आणि 'Start Navigation' वापरून साइटवर जा, 'Arrived' दाबा आणि काम झाल्यावर 'Request Completion' करा.",
+        },
+        {
+          key: "apply",
+          match: /(apply|application|offer|confirm|kaise milega|अर्ज|आवेदन|काम कैसे)/i,
+          en: "Browse jobs and tap Apply. Once the employer accepts your application, you will receive an offer to confirm before starting work.",
+          hi: "किसी भी काम पर 'Apply' करें। नियोक्ता के स्वीकार करने पर आपको ऑफर मिलेगा, जिसे कन्फर्म करके आप काम शुरू कर सकते हैं।",
+          mr: "कोणत्याही कामावर 'Apply' करा. नियोक्त्याने स्वीकारल्यावर तुम्हाला ऑफर येईल, ती कन्फर्म करून तुम्ही काम सुरू करू शकता.",
+        },
+        {
+          key: "profile",
+          match: /(profile|skill|experience|photo|प्रोफाइल|कौशल्य|हुनर)/i,
+          en: "A complete profile with your trades, experience, and verification improves your job match visibility significantly.",
+          hi: "अपने हुनर, अनुभव और वेरिफिकेशन के साथ पूरी प्रोफ़ाइल रखने से आपको काम मिलने की संभावना काफी बढ़ जाती है।",
+          mr: "तुमचे कौशल्य, अनुभव आणि पडताळणीसह पूर्ण प्रोफाइल ठेवल्यास काम मिळण्याची शक्यता मोठ्या प्रमाणात वाढते.",
+        },
+      ];
 
-      for (const [key, answer] of Object.entries(faqs)) {
-        if (topic.includes(key)) {
-          return { topic: key, guidance: answer };
+      for (const entry of faqEntries) {
+        if (entry.match.test(topic)) {
+          return { topic: entry.key, guidance: entry[lang] || entry.en };
         }
       }
 
+      const general = {
+        en: "HireMate connects daily-wage workers (painters, masons, carpenters, plumbers, scaffolders, and more) with local contractors with instant matching, transparent daily wages, and voice-assisted navigation.",
+        hi: "HireMate कामगारों और ठेकेदारों को सीधे जोड़ने का मंच है, जहाँ आप पास का काम खोज सकते हैं, आवेदन कर सकते हैं, रेटिंग देख सकते हैं और साइट का रास्ता पा सकते हैं।",
+        mr: "HireMate कामगार आणि ठेकेदार यांना थेट जोडणारे व्यासपीठ आहे, जिथे तुम्ही जवळचे काम शोधू शकता, अर्ज करू शकता, रेटिंग पाहू शकता आणि कामाच्या ठिकाणाचा रस्ता पाहू शकता.",
+      };
       return {
         topic: "general",
-        guidance:
-          "HireMate connects daily-wage workers (painters, masons, carpenters, plumbers) with local contractors and home owners with instant matching, transparent daily wages, and voice-assisted navigation.",
+        guidance: general[lang] || general.en,
       };
     }
 

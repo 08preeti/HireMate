@@ -16,8 +16,15 @@ import appealRoutes from "./appealRoutes.js";
 import adminRoutes from "./adminRoutes.js";
 import publicRoutes from "./publicRoutes.js";
 import reportRoutes from "./reportRoutes.js";
+import { maintenanceGuard } from "../middleware/maintenanceMode.js";
 
 const router = Router();
+
+router.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
+router.use(maintenanceGuard);
 
 router.use("/employer/dashboard", employerDashboardRoutes);
 router.use("/employer/workers", employerWorkersRoutes);

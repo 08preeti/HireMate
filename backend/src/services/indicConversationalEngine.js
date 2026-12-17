@@ -32,6 +32,25 @@ function normalizeQuery(str) {
     .trim();
 }
 
+const TOKEN_STOP_WORDS = new Set([
+  "kya", "kay", "kaay", "hai", "hain", "ahe", "aahe", "ho", "kar", "karo", "kardo",
+  "karna", "karne", "rahe", "raha", "rahi", "ka", "ki", "ke", "ko", "se", "me",
+  "mein", "par", "pe", "liye", "keliye", "du", "do", "doon", "hua", "hui", "hue",
+  "aap", "aapka", "aapki", "aapke", "tum", "tumhara", "tumcha", "tumchi", "mera",
+  "meri", "mere", "majha", "majhi", "majhe", "muze", "mujhe", "mala", "nahi",
+  "nahin", "na", "nako", "the", "is", "are", "was", "were", "what", "how", "when",
+  "where", "who", "which", "can", "will", "for", "and", "or", "to", "in", "on",
+  "of", "with", "this", "that", "my", "your", "you", "me", "it",
+  "क्या", "है", "हैं", "हो", "कर", "रहे", "रहा", "रही", "का", "की", "के", "को", "से", "में",
+  "आहे", "आहात", "काय", "कसे", "कशी", "तुमचे", "माझे", "माझा", "माझी",
+]);
+
+function extractContentTokens(norm) {
+  return norm
+    .split(" ")
+    .filter((w) => w.length > 2 && !TOKEN_STOP_WORDS.has(w));
+}
+
 const utteranceMap = new Map();
 const intentMap = new Map();
 const allIndexedUtterances = [];
@@ -45,7 +64,8 @@ function loadDataset() {
         const norm = normalizeQuery(item.user);
         if (norm) {
           const tokens = norm.split(" ").filter((w) => w.length > 1);
-          const tokenSet = new Set(tokens);
+          const contentTokens = extractContentTokens(norm);
+          const tokenSet = new Set(contentTokens);
           const entry = {
             id: item.id,
             intent: item.intent,
@@ -56,6 +76,7 @@ function loadDataset() {
             script: item.script,
             norm,
             tokens,
+            contentTokens,
             tokenSet,
             words: tokens.length,
           };
@@ -176,20 +197,24 @@ export function handleIndicConversationalQuery({
     }
 
     if (!matched) {
-      const queryTokens = norm.split(" ").filter((w) => w.length > 2);
-      if (queryTokens.length >= 2) {
+      const hasWorkflowWord =
+        /(confirm|apply|application|process|replay|reply|owner|employer|step|status|rating|weather)/i.test(
+          norm,
+        );
+      const queryTokens = extractContentTokens(norm);
+      if (!hasWorkflowWord && queryTokens.length >= 2) {
         let bestMatch = null;
         let highestScore = 0;
         for (const item of allIndexedUtterances) {
-          if (item.tokens.length < 2) continue;
+          if (item.contentTokens.length < 2) continue;
           let common = 0;
           for (const t of queryTokens) {
             if (item.tokenSet.has(t)) common++;
           }
           if (common >= 2) {
             const score =
-              (2 * common) / (queryTokens.length + item.tokens.length);
-            if (score > highestScore && score >= 0.5) {
+              (2 * common) / (queryTokens.length + item.contentTokens.length);
+            if (score > highestScore && score >= 0.55) {
               highestScore = score;
               bestMatch = item;
             }
