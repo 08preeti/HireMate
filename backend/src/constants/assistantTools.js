@@ -14,7 +14,26 @@ export const ASSISTANT_TOOLS = [
         },
         category: { type: "string", description: "Job trade/category" },
         minWage: { type: "number", description: "Minimum daily wage in INR" },
+        minWageStrict: {
+          type: "boolean",
+          description: "If true, match salary strictly greater than minWage",
+        },
+        maxWage: { type: "number", description: "Maximum daily wage in INR" },
         location: { type: "string", description: "City or locality name" },
+        jobType: {
+          type: "string",
+          description: "Optional job type filter such as 'daily', 'contract', 'part_time', 'full_time'",
+        },
+        sort: {
+          type: "string",
+          enum: ["newest", "salary_desc", "salary_asc"],
+          description: "Sort order for matching jobs",
+        },
+        excludeIds: {
+          type: "array",
+          items: { type: "string" },
+          description: "Job IDs to exclude when asking for more options",
+        },
         maxDistanceKm: {
           type: "number",
           description: "Maximum radius in km from current location",
@@ -267,6 +286,14 @@ export const ASSISTANT_TOOLS = [
           type: "string",
           description: "Optional Job ID to filter applicants for",
         },
+        jobHint: {
+          type: "string",
+          description: "Optional job title keyword to filter applicants for",
+        },
+        status: {
+          type: "string",
+          description: "Optional application status filter such as 'pending', 'accepted', 'declined', 'confirmed'",
+        },
       },
     },
     requiresConfirmation: false,
@@ -310,6 +337,32 @@ export const ASSISTANT_TOOLS = [
       required: ["applicationId", "decision"],
     },
     requiresConfirmation: true,
+  },
+  {
+    name: "get_job_demand",
+    role: "any",
+    description:
+      "Aggregate real active job demand and salary statistics by area/locality or by trade/category from live Job records.",
+    parameters: {
+      type: "object",
+      properties: {
+        mode: {
+          type: "string",
+          enum: ["area", "trade"],
+          description: "Whether to aggregate demand by area or by trade",
+        },
+        location: {
+          type: "string",
+          description: "Optional city or area filter (e.g. 'Nashik', 'Dwarka')",
+        },
+        trades: {
+          type: "array",
+          items: { type: "string" },
+          description: "Optional specific trade names to inspect or compare (e.g. ['Plumber', 'Painter'])",
+        },
+      },
+    },
+    requiresConfirmation: false,
   },
   {
     name: "get_weather_and_air_quality",

@@ -83,7 +83,17 @@ export async function executeTool(
 
   switch (toolName) {
     case "search_jobs": {
-      const { query, category, minWage, location, maxDistanceKm } = params;
+      const {
+        query,
+        category,
+        minWage,
+        minWageStrict,
+        maxWage,
+        location,
+        jobType,
+        sort,
+        excludeIds,
+      } = params;
       const filter = { status: "active", ...publicJobFilter() };
 
       let queryTokens = [];
@@ -124,12 +134,23 @@ export async function executeTool(
         }
       }
 
-      if (minWage && Number(minWage) > 0) {
+      if (minWage !== undefined && minWage !== null && Number(minWage) > 0) {
+        const minOp = minWageStrict ? "$gt" : "$gte";
         filter.$and = filter.$and || [];
         filter.$and.push({
           $or: [
-            { salary: { $gte: Number(minWage) } },
-            { dailyWage: { $gte: Number(minWage) } },
+            { salary: { [minOp]: Number(minWage) } },
+            { dailyWage: { [minOp]: Number(minWage) } },
+          ],
+        });
+      }
+
+      if (maxWage !== undefined && maxWage !== null && Number(maxWage) > 0) {
+        filter.$and = filter.$and || [];
+        filter.$and.push({
+          $or: [
+            { salary: { $lte: Number(maxWage) } },
+            { dailyWage: { $lte: Number(maxWage) } },
           ],
         });
       }
@@ -141,17 +162,34 @@ export async function executeTool(
           $or: [
             { "location.en": { $regex: locRegex, $options: "i" } },
             { city: { $regex: locRegex, $options: "i" } },
+            { addressLine: { $regex: locRegex, $options: "i" } },
           ],
         });
       }
 
+      if (jobType) {
+        filter.jobType = { $regex: escapeRegex(jobType), $options: "i" };
+      }
+
+      if (Array.isArray(excludeIds) && excludeIds.length > 0) {
+        filter._id = { $nin: excludeIds };
+      }
+
+      const dbSort =
+        sort === "salary_desc"
+          ? { salary: -1, createdAt: -1 }
+          : sort === "salary_asc"
+            ? { salary: 1, createdAt: -1 }
+            : { createdAt: -1 };
+
       let jobs = await Job.find(filter)
         .select(`-contactInfo ${ADMIN_ONLY_JOB_FIELDS}`)
-        .sort({ createdAt: -1 })
+        .populate("employer", "companyName name verified")
+        .sort(dbSort)
         .limit(queryTokens.length > 1 ? 25 : 10)
         .lean();
 
-      if (queryTokens.length > 1 && jobs.length > 1) {
+      if (queryTokens.length > 1 && jobs.length > 1 && !sort) {
         const normalizedQuery = queryTokens.join(" ").toLowerCase();
         const scoreJob = (j) => {
           const title = `${j.jobTitle?.en || ""} ${j.jobTitle?.hi || ""} ${j.jobTitle?.mr || ""}`.toLowerCase();
@@ -179,16 +217,185 @@ export async function executeTool(
             id: j._id.toString(),
             title: j.jobTitle?.en || j.jobTitle || "Job Opportunity",
             category: j.skills?.en || j.skills || j.category || "General",
-            location: j.location?.en || j.location || j.city || "Location not specified",
+            description: j.description?.en || j.description || "",
+            location:
+              j.location?.en || j.location || j.city || "Location not specified",
+            city: j.city || "",
             dailyWage: wage,
             salary: wage,
+            salaryUnit: j.salaryUnit || "daily",
+            jobType: j.jobType || "daily",
             vacancies: j.vacancies,
             remainingVacancies: j.remainingVacancies ?? j.vacancies,
             shift: j.shift || "Day Shift",
+            employerName:
+              j.employer?.companyName || j.employer?.name || "",
+            companyName: j.employer?.companyName || "",
             status: j.status,
             createdAt: j.createdAt,
           };
         }),
+      };
+    }
+
+    case "get_job_demand": {
+      const mode = params.mode === "trade" ? "trade" : "area";
+      const locationFilter = String(params.location || "").trim();
+      const filter = { status: "active", ...publicJobFilter() };
+      if (locationFilter) {
+        const locRegex = escapeRegex(locationFilter);
+        filter.$or = [
+          { "location.en": { $regex: locRegex, $options: "i" } },
+          { city: { $regex: locRegex, $options: "i" } },
+          { addressLine: { $regex: locRegex, $options: "i" } },
+        ];
+      }
+
+      const activeJobs = await Job.find(filter)
+        .select(`-contactInfo ${ADMIN_ONLY_JOB_FIELDS}`)
+        .sort({ createdAt: -1 })
+        .lean();
+
+      const extractAreaName = (job) => {
+        const rawLoc = extractJobTitleText(job.location) || job.addressLine || job.city || "";
+        const parts = rawLoc
+          .split(",")
+          .map((p) => p.trim())
+          .filter(
+            (p) =>
+              p &&
+              !/^(india|maharashtra|karnataka|gujarat|delhi|up|district)$/i.test(p),
+          );
+        if (!parts.length) return job.city || "Unspecified Area";
+        if (locationFilter) {
+          const cityIdx = parts.findIndex((p) =>
+            p.toLowerCase().includes(locationFilter.toLowerCase()),
+          );
+          if (cityIdx > 0) return parts[cityIdx - 1];
+        }
+        if (parts.length >= 2 && job.city) {
+          const cityIdx = parts.findIndex(
+            (p) => p.toLowerCase() === String(job.city).toLowerCase(),
+          );
+          if (cityIdx > 0) return parts[cityIdx - 1];
+        }
+        return parts[0];
+      };
+
+      const computeSalaryStats = (list) => {
+        const wages = list
+          .map((j) => Number(j.salary ?? j.dailyWage ?? 0))
+          .filter((n) => n > 0);
+        if (!wages.length) return { minSalary: null, maxSalary: null, avgSalary: null };
+        const sum = wages.reduce((acc, v) => acc + v, 0);
+        return {
+          minSalary: Math.min(...wages),
+          maxSalary: Math.max(...wages),
+          avgSalary: Math.round(sum / wages.length),
+        };
+      };
+
+      if (mode === "area") {
+        const buckets = new Map();
+        for (const j of activeJobs) {
+          const area = extractAreaName(j);
+          if (!buckets.has(area)) buckets.set(area, []);
+          buckets.get(area).push(j);
+        }
+        const areas = [...buckets.entries()]
+          .map(([area, list]) => ({
+            area,
+            count: list.length,
+            totalVacancies: list.reduce(
+              (acc, j) => acc + Number(j.vacancies || 1),
+              0,
+            ),
+            ...computeSalaryStats(list),
+            topJobs: list.slice(0, 3).map((j) => ({
+              id: j._id.toString(),
+              title: extractJobTitleText(j.jobTitle) || "Job",
+              salary: j.salary ?? j.dailyWage,
+              location: extractJobTitleText(j.location) || j.city,
+            })),
+          }))
+          .sort((a, b) => b.count - a.count || b.totalVacancies - a.totalVacancies);
+
+        return {
+          mode: "area",
+          locationFilter: locationFilter || null,
+          totalJobs: activeJobs.length,
+          areas,
+        };
+      }
+
+      // trade mode
+      const normalizeTrade = (j) => {
+        const hay = `${j.category || ""} ${extractJobTitleText(j.skills)} ${extractJobTitleText(j.jobTitle)}`.trim();
+        const lower = hay.toLowerCase();
+        const known = [
+          ["Plumber", /plumber|plumbing|pipe|nal/i],
+          ["Painter", /paint|painter|whitewash|putty|rangari/i],
+          ["Electrician", /electric|wireman|wiring|bijli/i],
+          ["Carpenter", /carpenter|sutar|wood|furniture/i],
+          ["Mason", /mason|brick|concrete|tile|mistri|gavandi/i],
+          ["Door & Window Fitter", /door|window|fitter/i],
+          ["Scaffolder", /scaffold/i],
+          ["Driver", /driver|car|truck|delivery/i],
+          ["Gardener", /garden|gardner|mali/i],
+          ["Welder", /weld|fabricat/i],
+          ["Mechanic", /mechanic/i],
+          ["Cleaner", /clean|housekeep|sweeper/i],
+          ["Helper", /helper|beldar|mazdoor/i],
+        ];
+        for (const [label, rx] of known) {
+          if (rx.test(lower)) return label;
+        }
+        return j.category || extractJobTitleText(j.jobTitle) || "General";
+      };
+
+      const tradeBuckets = new Map();
+      for (const j of activeJobs) {
+        const trade = normalizeTrade(j);
+        if (!tradeBuckets.has(trade)) tradeBuckets.set(trade, []);
+        tradeBuckets.get(trade).push(j);
+      }
+
+      const trades = [...tradeBuckets.entries()]
+        .map(([trade, list]) => ({
+          trade,
+          count: list.length,
+          totalVacancies: list.reduce((acc, j) => acc + Number(j.vacancies || 1), 0),
+          ...computeSalaryStats(list),
+        }))
+        .sort((a, b) => b.count - a.count || b.totalVacancies - a.totalVacancies);
+
+      const requestedNames = Array.isArray(params.trades) ? params.trades : [];
+      const requestedTrades = requestedNames.map((name) => {
+        const nLower = String(name).toLowerCase();
+        const found = trades.find(
+          (t) =>
+            t.trade.toLowerCase() === nLower ||
+            t.trade.toLowerCase().includes(nLower) ||
+            nLower.includes(t.trade.toLowerCase()),
+        );
+        return (
+          found || {
+            trade: name,
+            count: 0,
+            totalVacancies: 0,
+            minSalary: null,
+            maxSalary: null,
+            avgSalary: null,
+          }
+        );
+      });
+
+      return {
+        mode: "trade",
+        locationFilter: locationFilter || null,
+        totalJobs: activeJobs.length,
+        trades,
+        requestedTrades,
       };
     }
 
@@ -339,11 +546,44 @@ export async function executeTool(
       );
       let filtered = sorted;
       if (params.status) {
-        filtered = sorted.filter((a) => a.status === params.status);
+        const reqStatus = String(params.status).toLowerCase();
+        if (reqStatus === "rejected" || reqStatus === "declined") {
+          filtered = sorted.filter((a) =>
+            ["declined", "rejected"].includes(a.status),
+          );
+        } else if (reqStatus === "confirmed") {
+          filtered = sorted.filter((a) =>
+            ["confirmed", "on_the_way", "arrived"].includes(a.status),
+          );
+        } else if (reqStatus === "active") {
+          filtered = sorted.filter((a) =>
+            ["pending", "accepted", "confirmed", "on_the_way", "arrived"].includes(
+              a.status,
+            ),
+          );
+        } else {
+          filtered = sorted.filter((a) => a.status === reqStatus);
+        }
       }
       const mapApp = (a) => {
         const wage = a.job?.salary ?? a.job?.dailyWage;
         const jobTitle = extractJobTitleText(a.job?.jobTitle) || "Job";
+        const timeline = Array.isArray(a.timeline) ? a.timeline : [];
+        const employerEvents = timeline.filter(
+          (ev) =>
+            ev?.by === "employer" ||
+            ["accepted", "declined", "rejected", "confirmed", "employer_replied"].includes(
+              ev?.event,
+            ),
+        );
+        const latestEmployerEvent = employerEvents.length
+          ? employerEvents[employerEvents.length - 1]
+          : null;
+        const hasEmployerResponse =
+          employerEvents.length > 0 ||
+          ["accepted", "declined", "rejected", "confirmed", "on_the_way", "arrived", "completed"].includes(
+            a.status,
+          );
         return {
           id: a._id.toString(),
           jobId: a.job?._id?.toString() || a.job?.toString(),
@@ -352,12 +592,23 @@ export async function executeTool(
           dailyWage: wage,
           salary: wage,
           location: extractJobTitleText(a.job?.location) || a.job?.city,
+          employerName: a.employer?.companyName || a.employer?.name || "",
           status: a.status,
           isCompleted: !!a.isCompleted,
           rating: a.rating || 0,
           review: a.review || "",
           ratedAt: a.ratedAt || null,
           appliedAt: a.createdAt,
+          updatedAt: a.updatedAt || a.createdAt,
+          timeline,
+          hasEmployerResponse,
+          latestEmployerEvent,
+          employerResponseSummary:
+            latestEmployerEvent?.note ||
+            (hasEmployerResponse
+              ? `Employer updated status to ${a.status}`
+              : null),
+          estimatedResponseDate: null,
           hasOffer: a.status === "accepted" || a.status === "confirmed",
           awaitingWorkerConfirmation: a.status === "accepted",
         };
@@ -699,15 +950,21 @@ export async function executeTool(
       const jobs = Array.isArray(res) ? res : res?.jobs || [];
       let filtered = jobs;
       if (params.status && params.status !== "all") {
-        filtered = jobs.filter((j) => j.status === params.status);
+        if (params.status === "inactive") {
+          filtered = jobs.filter((j) => j.status !== "active");
+        } else {
+          filtered = jobs.filter((j) => j.status === params.status);
+        }
       }
       return {
         count: filtered.length,
         jobs: filtered.map((j) => ({
           id: j.id || j._id?.toString(),
-          title: j.jobTitle?.en || j.jobTitle,
-          location: j.location?.en || j.location,
+          title: extractJobTitleText(j.jobTitle) || j.title,
+          category: j.category || extractJobTitleText(j.skills) || "",
+          location: extractJobTitleText(j.location) || j.city || "",
           dailyWage: j.dailyWage || j.salary,
+          salary: j.salary || j.dailyWage,
           vacancies: j.vacancies,
           status: j.status,
           applicantsCount: j.applicantCount || j.applicantsCount || 0,
@@ -835,24 +1092,53 @@ export async function executeTool(
         throw new HttpError(403, "Only employers can view job applicants");
       }
       const apps = await listEmployerApplications(userId);
-      let filtered = apps;
+      let filtered = [...apps].sort(
+        (a, b) =>
+          new Date(b.createdAt || b.updatedAt || 0) -
+          new Date(a.createdAt || a.updatedAt || 0),
+      );
       if (params.jobId) {
-        filtered = apps.filter(
+        filtered = filtered.filter(
           (a) => (a.job?._id?.toString() || a.job?.toString()) === params.jobId,
         );
+      } else if (params.jobHint) {
+        filtered = filtered.filter((a) =>
+          matchesJobHint(a.job?.jobTitle, params.jobHint),
+        );
+      }
+      if (params.status && params.status !== "all") {
+        const reqStatus = String(params.status).toLowerCase();
+        if (reqStatus === "rejected" || reqStatus === "declined") {
+          filtered = filtered.filter((a) =>
+            ["declined", "rejected"].includes(a.status),
+          );
+        } else if (reqStatus === "accepted") {
+          filtered = filtered.filter((a) =>
+            ["accepted", "confirmed"].includes(a.status),
+          );
+        } else {
+          filtered = filtered.filter((a) => a.status === reqStatus);
+        }
       }
       return {
         count: filtered.length,
         applicants: filtered.map((a) => ({
           applicationId: a._id.toString(),
           jobId: a.job?._id?.toString() || a.job?.toString(),
-          jobTitle: a.job?.jobTitle?.en || a.job?.jobTitle,
+          jobTitle: extractJobTitleText(a.job?.jobTitle) || "Job",
+          workerId: a.worker?._id?.toString() || a.worker?.toString() || null,
           workerName: a.worker?.name || a.applicantName || "Worker",
           skills: a.worker?.skills || [],
-          rating: a.worker?.rating || 5,
+          location: a.worker?.location || "",
+          experience: a.worker?.experience || "",
+          experienceYears: a.worker?.experienceYears ?? 0,
+          rating: a.worker?.rating || 0,
+          totalReviews: a.worker?.totalReviews || 0,
+          message: a.message || "",
           status: a.status,
           appliedAt: a.createdAt,
-          contact: a.applicantContact || a.worker?.phone,
+          timeline: a.timeline || [],
+          contact: a.applicantContact || a.worker?.phone || "",
         })),
       };
     }
@@ -896,18 +1182,21 @@ export async function executeTool(
         .populate("worker", "name")
         .lean();
       if (!app) throw new HttpError(404, "Application not found");
+      if (app.employer && String(app.employer) !== String(userId)) {
+        throw new HttpError(403, "You are not authorized to manage this application");
+      }
 
       if (!isConfirmed) {
         return {
           requiresConfirmation: true,
           action: "decide_application",
           title: `Confirm Candidate ${decision === "accepted" ? "Hiring" : "Rejection"}`,
-          summary: `${decision === "accepted" ? "Accept & hire" : "Decline"} ${app.worker?.name || app.applicantName || "candidate"} for ${app.job?.jobTitle?.en || app.job?.jobTitle || "job"}?`,
+          summary: `${decision === "accepted" ? "Accept & hire" : "Decline"} ${app.worker?.name || app.applicantName || "candidate"} for ${extractJobTitleText(app.job?.jobTitle) || "job"}?`,
           details: {
             applicationId,
             decision,
             workerName: app.worker?.name || app.applicantName || "Worker",
-            jobTitle: app.job?.jobTitle?.en || app.job?.jobTitle,
+            jobTitle: extractJobTitleText(app.job?.jobTitle) || "Job",
           },
         };
       }
@@ -915,6 +1204,10 @@ export async function executeTool(
       const result = await decideApplication(userId, applicationId, decision);
       return {
         success: true,
+        applicationId,
+        status: decision,
+        workerName: app.worker?.name || app.applicantName || "Worker",
+        jobTitle: extractJobTitleText(app.job?.jobTitle) || "Job",
         message: `Candidate has been ${decision === "accepted" ? "hired (offer sent)" : "declined"}.`,
         result,
       };
@@ -1083,10 +1376,10 @@ export async function executeTool(
         },
         {
           key: "reply_timeline",
-          match: /(reply_timeline|reply|replay|response|jawab|kab\s*tak|kitni\s*der|kitna\s*time)/i,
-          en: "Employers usually review applications and reply within a few hours to 1–2 days. As soon as the employer accepts your application, you will get a notification and can confirm the job offer from 'My Applications' or 'Job Offers'.",
-          hi: "नियोक्ता (owner) आम तौर पर कुछ घंटों से लेकर 1–2 दिन के भीतर आवेदन की समीक्षा करके जवाब देते हैं। जैसे ही वे आपका आवेदन स्वीकार करेंगे, आपको नोटिफ़िकेशन मिलेगा और आप 'My Applications' या 'Job Offers' में जाकर काम कन्फर्म कर सकेंगे।",
-          mr: "नियोक्ता (owner) साधारणपणे काही तासांत किंवा १–२ दिवसांत अर्जाची तपासणी करून उत्तर देतात. त्यांनी तुमचा अर्ज स्वीकारल्यावर तुम्हाला नोटिफिकेशन येईल आणि तुम्ही 'My Applications' किंवा 'Job Offers' मध्ये जाऊन काम कन्फर्म करू शकता.",
+          match: /(reply_timeline|reply|replay|response|jawab|kab\s*tak|kitni\s*der|kitna\s*time|samay)/i,
+          en: "Exact employer response time is not fixed in advance unless the employer shares an estimated date. You will receive a notification as soon as the employer reviews and updates your application.",
+          hi: "नियोक्ता (owner) के जवाब का सटीक समय पहले से तय नहीं होता जब तक नियोक्ता खुद कोई समय न बताए। जैसे ही वे आपके आवेदन की समीक्षा करेंगे, आपको तुरंत नोटिफ़िकेशन मिल जाएगा।",
+          mr: "नियोक्त्याच्या (owner) उत्तराची निश्चित वेळ आधीपासून ठरलेली नसते जोपर्यंत नियोक्ता स्वतः वेळ देत नाही. ते तुमचा अर्ज तपासताच तुम्हाला लगेच नोटिफिकेशन मिळेल.",
         },
         {
           key: "next_process",

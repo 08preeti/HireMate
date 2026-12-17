@@ -1,6 +1,10 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import {
+  isWorkflowOrDomainQuery,
+  normalizeConversationalInput,
+} from "./nluNormalizer.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -180,12 +184,13 @@ export function handleIndicConversationalQuery({
   role,
 }) {
   const isWorker = role !== "employer";
-  const norm = normalizeQuery(lower || text);
+  const norm = normalizeQuery(normalizeConversationalInput(lower || text));
+  const hasWorkflowWord = isWorkflowOrDomainQuery(norm);
 
   if (norm) {
     let matched = utteranceMap.get(norm);
 
-    if (!matched) {
+    if (!matched && !hasWorkflowWord) {
       for (const item of allIndexedUtterances) {
         if (item.norm.length >= 6 && item.words >= 2) {
           if (norm.includes(item.norm) || item.norm.includes(norm)) {
@@ -197,10 +202,6 @@ export function handleIndicConversationalQuery({
     }
 
     if (!matched) {
-      const hasWorkflowWord =
-        /(confirm|apply|application|process|replay|reply|owner|employer|step|status|rating|weather)/i.test(
-          norm,
-        );
       const queryTokens = extractContentTokens(norm);
       if (!hasWorkflowWord && queryTokens.length >= 2) {
         let bestMatch = null;

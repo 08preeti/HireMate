@@ -4,6 +4,23 @@ import { ASSISTANT_TOOLS } from "../constants/assistantTools.js";
 import { ROLES } from "../constants/roles.js";
 import { jobPostStep } from "./jobPostDraft.js";
 import { handleIndicConversationalQuery, INDIC_SYSTEM_PROMPT } from "./indicConversationalEngine.js";
+import { normalizeConversationalInput } from "./nluNormalizer.js";
+import {
+  KNOWN_LOCATIONS,
+  extractLocationFilter,
+  resolveOrdinalIndex,
+  hasPronounReference,
+  parseSalaryQuery,
+  formatJobSearchReply,
+  formatHighestSalaryReply,
+  formatJobDetailsReply,
+  formatAreaDemandReply,
+  formatTradeDemandReply,
+  formatSalaryRangeForLocationReply,
+  formatBestOptionReply,
+  formatSingleApplicationReply,
+  formatApplicantDetailsReply,
+} from "./jarvisContextHelpers.js";
 
 
 const TRADE_PATTERNS = [
@@ -58,7 +75,27 @@ const HINT_STOP_WORDS = new Set([
   "aaya", "aaye", "owner", "employer", "thekedar", "malik", "process",
   "agge", "aage", "agla", "step", "steps", "next", "baad", "keliye",
   "du", "doon", "dunga", "time", "der", "kitni", "confirm",
+  "samay", "lagega", "diya", "aaya", "mila", "pehle", "pehli", "pahli",
+  "doosri", "dusri", "teesri", "wali", "wale", "uska", "uski", "uske", "usko",
+  "iska", "iski", "iske", "isko", "latest", "submitted", "submit", "contact",
+  "update", "hui", "area", "demand", "sirf", "only", "abhi", "ab", "dono",
+  "sabse", "zyada", "jyada", "salary", "wage", "rupaye", "compare", "location",
+  "best", "option", "achha", "accha", "wahan", "vahan", "isse", "agar", "toh",
+  "to", "kiski", "kiska", "kaun", "kaunse", "kaunsi", "kaunsa", "kahan", "bhi",
+  "applicant", "applicants", "candidate", "candidates", "posted", "inactive",
+  "total", "first", "second", "third", "one", "that", "this", "it", "high",
+  "more", "most", "higher", "highest", "low", "lowest", "less", "part", "full",
+  "today", "aaj", "kal", "there", "here", "other", "another", "aisa", "aisi",
+  "available", "complete", "mein", "please", "tell", "say", "check", "dega",
+  "responded", "replied", "how", "long", "take", "which", "where", "when",
+  "kaise", "karu", "karun", "maine", "kis", "rha", "raha", "mze", "complete",
+  "aur", "check", "h",
+  "ch", "che", "cha", "chi", "chya", "sanga", "kase", "kasa", "kashi",
+  "karayche", "karaycha", "karaychi", "saglyat", "jast", "konta", "konte",
+  "konti", "ahe", "aahe", "mala", "aayega", "ayega", "rahega", "hoga",
 ]);
+
+const KNOWN_LOC_LOWER = new Set(KNOWN_LOCATIONS.map((l) => l.toLowerCase()));
 
 function matchJobFromList(jobs, hint) {
   if (!Array.isArray(jobs) || !jobs.length || !hint) return null;
@@ -67,7 +104,7 @@ function matchJobFromList(jobs, hint) {
   let best = null;
   let bestScore = 0;
   for (const job of jobs) {
-    const hay = `${job.title || ""} ${job.category || ""} ${job.location || ""}`.toLowerCase();
+    const hay = `${job.title || job.jobTitle || ""} ${job.category || ""} ${job.location || ""}`.toLowerCase();
     let score = hay.includes(cleanHint) ? 100 : 0;
     for (const tok of tokens) {
       if (hay.includes(tok)) score += 1;
@@ -80,30 +117,54 @@ function matchJobFromList(jobs, hint) {
   return bestScore > 0 ? best : null;
 }
 
-function extractJobHint(text) {
+function extractTradesMentioned(text) {
   const lower = String(text || "").toLowerCase();
+  const found = [];
+  for (const t of TRADE_PATTERNS) {
+    if (t.category && t.match.test(lower)) {
+      if (!found.includes(t.category)) found.push(t.category);
+    }
+  }
+  if (/door\s*(?:&|and)?\s*window\s*fitter/i.test(lower) && !found.includes("Door & Window Fitter")) {
+    found.push("Door & Window Fitter");
+  }
+  return found;
+}
+
+function extractJobHint(text) {
+  const norm = normalizeConversationalInput(text || "");
+  const lower = norm.toLowerCase();
+  if (/door\s*(?:&|and)?\s*window\s*(?:fitter)?/i.test(lower)) {
+    return "door window fitter";
+  }
   const tokens = lower
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .split(/\s+/)
-    .filter((w) => w.length > 1 && !HINT_STOP_WORDS.has(w));
+    .filter(
+      (w) =>
+        w.length > 1 &&
+        !HINT_STOP_WORDS.has(w) &&
+        !KNOWN_LOC_LOWER.has(w) &&
+        !/^\d+$/.test(w),
+    );
   if (tokens.length) {
     return tokens.slice(0, 4).join(" ");
   }
   for (const t of TRADE_PATTERNS) {
-    if (t.match.test(lower)) return t.category.toLowerCase();
+    if (t.category && t.match.test(lower)) return t.category.toLowerCase();
   }
   return undefined;
 }
 
 function detectLanguage(text, preferredLang = "en") {
   if (
-    /आहे|नाही|नको|कसे|दाखवा|करा|काम|सकाळ|दुपार|माझे|माझा|माझी|हवे|पाहिजे|गवंडी|सुतार|रंगारी|नवीन|कशी|चालेल|हो|झाला|झाली|किती|मिळाले|मिळाली|सांगा|मदत|तुमचे|आमचे|\b(ahe|aahe|kasa|kase|kashi|bhetel|bhetla|bhetli|milel|dada|bhau|kahi|kuthe|kothe|rojandari|chalel|nakki|majha|majhi|majhe|maze|maza|mazi|mazya|majhya|mala|hava|hawa|havay|pahije|nako|karaycha|karayche|karaychi|dakhva|dakhav|dakhwa|navin|arja|arj|sang|sanga|shodha|zala|zhala|zali|zhali|zale|zhale|milale|milali|milala|kiti|kuthlya|tumhala|amhala|amhi|kaay|kay|koni|kothun|purna|madat|pudhe|pudhil|kadhi|kel)\b/i.test(text)
+    /आहे|नाही|नको|कसे|दाखवा|करा|काम|सकाळ|दुपार|माझे|माझा|माझी|हवे|पाहिजे|गवंडी|सुतार|रंगारी|नवीन|कशी|चालेल|हो|झाला|झाली|किती|मिळाले|मिळाली|सांगा|मदत|तुमचे|आमचे|\b(ahe|aahe|kasa|kase|kashi|bhetel|bhetla|bhetli|milel|dada|bhau|kahi|kuthe|kothe|rojandari|chalel|nakki|majha|majhi|majhe|maze|maza|mazi|mazya|majhya|mala|hava|hawa|havay|pahije|nako|karaycha|karayche|karaychi|dakhva|dakhav|dakhwa|navin|arja|arj|sang|sanga|shodha|zala|zhala|zali|zhali|zale|zhale|milale|milali|milala|kiti|kuthlya|tumhala|amhala|amhi|kaay|kay|koni|kothun|purna|madat|pudhe|pudhil|kadhi|kel|saglyat|jast|konta|kontya|konti|konte|yeil|milel|bhagat)\b/i.test(text)
   ) {
     return "mr";
   }
 
   if (
-    /है|हैं|नहीं|कैसे|कैसी|दिखाओ|करो|मुझे|मेरा|मेरी|मेरे|चाहिए|मौसम|नमस्ते|काम|बताओ|कितने|कितना|मिला|मिले|मिली|हुआ|हुई|कहाँ|कब|क्या|कौन|\b(hai|hain|nahi|nahin|kaise|kaisi|kesi|kasi|kese|kesa|dikhao|karo|kardo|chahiye|majoori|dihadi|thekedaar|thekedar|bhaiya|kushal|shukriya|muze|mujhe|hume|hamein|mera|meri|mere|kitna|kitne|kitni|mile|mila|mili|hua|hui|hue|batao|bataye|bataiye|btaiye|kaha|kahan|kab|kyun|kyu|kaun|kya|karna|kare|hoon|hu|hoga|hogi|milega|milegi|paas|naukri|kaam|paisa|paise|konsa|konsi|ke\s+liye|keliye|ki\s+nahi|ka\s+kya|aage|agge|agla|ayega|aayega|tak|jawab|thik|theek|haal|chaal|kar\s+du|kar\s+doon|baad)\b/i.test(text)
+    /है|हैं|नहीं|कैसे|कैसी|दिखाओ|करो|मुझे|मेरा|मेरी|मेरे|चाहिए|मौसम|नमस्ते|काम|बताओ|कितने|कितना|मिला|मिले|मिली|हुआ|हुई|कहाँ|कब|क्या|कौन|\b(hai|hain|nahi|nahin|kaise|kaisi|kesi|kasi|kese|kesa|dikhao|karo|kardo|chahiye|majoori|dihadi|thekedaar|thekedar|bhaiya|kushal|shukriya|muze|mujhe|hume|hamein|mera|meri|mere|kitna|kitne|kitni|mile|mila|mili|hua|hui|hue|batao|bataye|bataiye|btaiye|kaha|kahan|kab|kyun|kyu|kaun|kaunse|kaunsi|kaunsa|kya|karna|kare|hoon|hu|hoga|hogi|milega|milegi|paas|naukri|kaam|paisa|paise|konsa|konsi|ke\s+liye|keliye|ki\s+nahi|ka\s+kya|aage|agge|agla|ayega|aayega|tak|jawab|thik|theek|haal|chaal|kar\s+du|kar\s+doon|baad|zyada|jyada|samay|lagega|sirf|pehle|pehli|doosri|dusri|uska|uski|usko|iska|iski|isko|wahan|vahan|dono|kiski|sabse|rupaye|wali|wale|diya|liya|kiya|wala|puch|raha|rahi|rahe|mausam|barish|baarish)\b/i.test(text)
   ) {
     return "hi";
   }
@@ -398,29 +459,69 @@ export async function processWithIntelligentAgent({
   const rawText = message.trim();
 
   const cleanText = rawText.replace(/^[.,!?;:'"“”\s]+|[.,!?;:'"“”\s]+$/g, "").trim();
-  const lower = cleanText.toLowerCase();
+  const normalizedText = normalizeConversationalInput(cleanText || rawText);
+  const lower = normalizedText.toLowerCase();
   const text = cleanText || rawText;
-
 
   const pendingContext = context.pendingContext || {};
   const preferredLang = context.preferredLanguage || pendingContext.preferredLanguage;
-  let lang = detectLanguage(text, preferredLang);
+  let lang = detectLanguage(normalizedText, preferredLang);
+  const nextPrefLang = pendingContext.preferredLanguage;
 
-  if (/^(marathi|in marathi|speak in marathi|marathi me bolo|marathit bola|मराठी|मराठीत बोला)$/i.test(lower.trim())) {
+  const withContext = (patch = {}, { keepConfirmation = false } = {}) => {
+    const merged = {
+      ...pendingContext,
+      ...patch,
+      preferredLanguage: patch.preferredLanguage ?? nextPrefLang,
+    };
+    if (!keepConfirmation) delete merged.awaitingConfirmation;
+    delete merged.awaitingField;
+    delete merged.awaitingAction;
+    return merged;
+  };
+
+  if (/^(marathi|in marathi|speak in marathi|marathi me(?:in)?\s*(?:bolo|batao|samjhao|sanga)|marathit\s*(?:bola|sanga)|मराठी|मराठीत बोला|मराठीत सांगा)$/i.test(lower.trim())) {
+    if (/(batao|sanga|samjhao|explain|सांगा)/i.test(lower) && pendingContext.lastPlatformHelpTopic) {
+      const helpRes = await executeToolFn("get_platform_help", { topic: pendingContext.lastPlatformHelpTopic, lang: "mr" }, auth);
+      return {
+        reply: helpRes.guidance,
+        executedTool: "get_platform_help",
+        action: { type: "get_platform_help", data: helpRes },
+        nextPendingContext: { ...pendingContext, preferredLanguage: "mr", lastPlatformHelpTopic: pendingContext.lastPlatformHelpTopic },
+      };
+    }
     return {
       reply: "नक्की, आतापासून मी तुमच्याशी मराठीत बोलेन. मी आपल्याला कशी मदत करू?",
       nextPendingContext: { ...pendingContext, preferredLanguage: "mr" },
       suggestedQueries: ["माझ्या जवळचे काम दाखवा", "आजचे हवामान", "माझे अर्ज", "दैनिक सारांश"],
     };
   }
-  if (/^(hindi|in hindi|speak in hindi|hindi me bolo|mujhse hindi me baat karo|मुझसे हिंदी में बात करो|हिंदी)$/i.test(lower.trim())) {
+  if (/^(hindi|in hindi|speak in hindi|hindi me(?:in)?\s*(?:bolo|batao|samjhao)|mujhse hindi me baat karo|मुझसे हिंदी में बात करो|हिंदी)$/i.test(lower.trim())) {
+    if (/(batao|samjhao|explain)/i.test(lower) && pendingContext.lastPlatformHelpTopic) {
+      const helpRes = await executeToolFn("get_platform_help", { topic: pendingContext.lastPlatformHelpTopic, lang: "hi" }, auth);
+      return {
+        reply: helpRes.guidance,
+        executedTool: "get_platform_help",
+        action: { type: "get_platform_help", data: helpRes },
+        nextPendingContext: { ...pendingContext, preferredLanguage: "hi", lastPlatformHelpTopic: pendingContext.lastPlatformHelpTopic },
+      };
+    }
     return {
       reply: "ज़रूर, अब मैं आपसे हिंदी में बात करूँगा। बताइए, मैं आपकी क्या मदद कर सकता हूँ?",
       nextPendingContext: { ...pendingContext, preferredLanguage: "hi" },
       suggestedQueries: ["पास में काम दिखाओ", "आज का मौसम", "मेरे आवेदन", "डेली ब्रीफिंग"],
     };
   }
-  if (/^(english|in english|speak in english|talk in english)$/i.test(lower.trim())) {
+  if (/^(english|in english|speak in english|talk in english|english me(?:in)?\s*(?:bolo|batao|explain))$/i.test(lower.trim())) {
+    if (/(batao|explain)/i.test(lower) && pendingContext.lastPlatformHelpTopic) {
+      const helpRes = await executeToolFn("get_platform_help", { topic: pendingContext.lastPlatformHelpTopic, lang: "en" }, auth);
+      return {
+        reply: helpRes.guidance,
+        executedTool: "get_platform_help",
+        action: { type: "get_platform_help", data: helpRes },
+        nextPendingContext: { ...pendingContext, preferredLanguage: "en", lastPlatformHelpTopic: pendingContext.lastPlatformHelpTopic },
+      };
+    }
     return {
       reply: "Sure! I will speak with you in English from now on. How can I help you?",
       nextPendingContext: { ...pendingContext, preferredLanguage: "en" },
@@ -444,7 +545,7 @@ export async function processWithIntelligentAgent({
   let jobPost = null;
   if (role === ROLES.EMPLOYER && !pendingContext.awaitingConfirmation) {
     const isPostRequest =
-      !/(my jobs|my postings|active jobs|posted jobs|postings)/i.test(lower) &&
+      !/(my\s+jobs|my\s+postings|active\s+jobs|inactive\s+jobs|posted\s+jobs|postings|total\s+jobs|applicants?|candidates?|applications?|pending|accepted|declined|rejected|details?|profile|accept|reject|status)/i.test(lower) &&
       (/(post|create|hire|need|require|worker chahiye|कामगार हवेत).*(job|worker|painter|mason|carpenter|plumber|electrician|driver|helper)/i.test(lower) ||
         /(painter|mason|carpenter|plumber|electrician|driver|cleaner|worker|मजूर|कामगार).*(chahiye|need|require|pahije|हवेत|पाहिजे|ki jarurat|post|hire)/i.test(lower) ||
         /(post\s*job|job\s*post|नया काम|नवीन काम)/i.test(lower));
@@ -538,7 +639,8 @@ export async function processWithIntelligentAgent({
   else if (
     pendingContext.awaitingConfirmation &&
     (
-      /(^|\s)(cancel|stop|reject|decline|don't|dont|rehne do|chhod do|nahi|nahin|na|nako|no|nope|nah|रद्द|नाही|नको|नहीं|मत करो|छोड़ दो|back|exit|skip)($|\s)/i.test(lower)
+      /(^|\s)(cancel|stop|don't|dont|rehne do|chhod do|nahi|nahin|na|nako|no|nope|nah|रद्द|नाही|नको|नहीं|मत करो|छोड़ दो|back|exit|skip)($|\s)/i.test(lower) ||
+      (/^(?:reject|decline)$/i.test(lower.trim()) && pendingContext.awaitingConfirmation.details?.decision !== "declined")
     )
   ) {
     const pendingAction = pendingContext.awaitingConfirmation;
@@ -588,7 +690,7 @@ export async function processWithIntelligentAgent({
   else if (
     /^(yes|yeah|yep|haan|ha|sure|ok|okay|kar do|kardo|dikhao|dekho|check karo|bilkul|yes please|ha dikhao|haan dikhao|confirm|proceed|ho|ho chalel|chalel|thik ahe|thik aahe|theek hai|sahi hai|barobar|nakki)$/i.test(lower) ||
     (pendingContext.awaitingConfirmation &&
-      /^(?:haan|ha|yes|ok|okay|please|pls|ho)?\s*(?:confirm|proceed|submit|apply|bhej)\s*(?:kar\s*do|kardo|karo|kara|kar|do|it|please)?$/i.test(lower))
+      /^(?:haan|ha|yes|ok|okay|please|pls|ho)?[,\s]*(?:confirm|proceed|submit|apply|bhej|accept|hire|reject|decline)\s*(?:kar\s*do|kardo|karo|kara|kar|do|it|him|her|please)?$/i.test(lower))
   ) {
     if (pendingContext.awaitingConfirmation) {
       const pending = pendingContext.awaitingConfirmation;
@@ -644,30 +746,180 @@ export async function processWithIntelligentAgent({
   else if (
     role === ROLES.WORKER &&
     (
-      /(?:agge|aage|agla|next|further)\s*(?:ka\s*|cha\s*)?(?:process|step|steps|kya\s*(?:hoga|karna|hai|ahe|aahe))/i.test(lower) ||
-      /(?:process|steps?)\s*(?:kya\s*(?:hai|hoga|hota)|batao|bataiye|samjhao|explain|kay\s*ahe)/i.test(lower) ||
-      /(?:reply|replay|response|jawab|revert)\s*(?:kab|kab\s*tak|kitna|kitni|how\s*long|when|aayega|ayega|milega|aata)/i.test(lower) ||
-      /(?:kab\s*tak|kitni\s*der|kitna\s*time|when\s*will|how\s*long).*(?:reply|replay|response|jawab|accept|confirm|owner|employer|thekedar|application|arj)/i.test(lower) ||
-      /(?:owner|employer|thekedar|malik)\s*(?:se|ka|ki|ke)?.*(?:reply|replay|response|jawab)\s*(?:kab|kab\s*tak|ayega|aayega)/i.test(lower)
+      /(?:agge|aage|agla|next|further|pudhil|pudhe|application|apply|arj|aavedan)\s*(?:ka|ki|ke|cha|chi|che|ch|chya)?\s*(?:process|step|steps|procedure|payrya)/i.test(lower) ||
+      /(?:process|steps?|procedure)\s*(?:kya\s*(?:hai|hoga|hota)|batao|bataiye|sanga|samjhao|explain|kay\s*ahe|ahe|aahe|hai)/i.test(lower)
     )
   ) {
-    const isTimeline = /(reply|replay|response|jawab|revert|kab\s*tak|kitni\s*der|kitna\s*time|when|how\s*long)/i.test(lower);
     toolName = "get_platform_help";
-    toolParams = { topic: isTimeline ? "reply_timeline" : "next_process", lang };
+    toolParams = { topic: "next_process", lang };
   }
 
   else if (
     role === ROLES.WORKER &&
-    !isQuestionOrStatusCheck(lower) &&
-    !/(cancel|withdraw|reject|decline|already|रद्द|वापस|मागे)/i.test(lower) &&
+    /(?:agar\s+(?:response|reply|jawab)\s+nahi|if\s+(?:no|there\s+is\s+no)\s+(?:response|reply)|response\s+nahi\s+aaya)/i.test(lower)
+  ) {
+    const targetApp = pendingContext.selectedApplication || pendingContext.lastApplications?.[0] || null;
+    if (targetApp) {
+      return {
+        reply: formatSingleApplicationReply({ app: targetApp, intent: "no_response_next_step", lang }),
+        nextPendingContext: withContext({ selectedApplication: targetApp, topic: "applications" }),
+      };
+    }
+    toolName = "get_platform_help";
+    toolParams = { topic: "reply_timeline", lang };
+  }
+
+  else if (
+    role === ROLES.WORKER &&
     (
-      /(apply|आवेदन|अर्ज\s*कर|form\s*bhar)/i.test(lower) ||
-      (pendingContext.lastJobs?.length && /(पहला|दूसरा|तीसरा|first|second|third|1st|2nd|3rd)/i.test(lower))
+      /(?:(?:reply|response|jawab|revert)\s*(?:kab|kab\s*tak|kitna|kitni|how\s*long|when|aayega|milega|aata|dega)|(?:kab\s*tak|kitna\s+(?:samay|time)|kitni\s+der|how\s*long|when\s*will).*(?:reply|response|jawab|owner|employer|application|lagega|take)|^(?:kitna\s+(?:samay|time)\s+lagega|how\s+long\s+will\s+it\s+take|kab\s+tak\s+(?:response|reply)\s+(?:aayega|milega))|owner\s+(?:se|ka|ki|ke)?.*(?:response|reply)\s*(?:kab|kab\s*tak))/i.test(lower) ||
+      ((pendingContext.topic === "applications" || !!pendingContext.selectedApplication) &&
+        /^(?:kab\s*tak|kitna\s+(?:samay|time)|kitni\s+der|kadhi)\s*(?:aayega|milega|lagega|yeil|milel|hoga)?$/i.test(lower.trim()))
     )
   ) {
+    const hint = extractJobHint(text);
+    const hasAppCtx =
+      !!hint ||
+      !!pendingContext.selectedApplication ||
+      pendingContext.topic === "applications";
+    if (!hasAppCtx) {
+      toolName = "get_platform_help";
+      toolParams = { topic: "reply_timeline", lang };
+    } else {
+      const appRes = await executeToolFn("get_my_applications", { jobHint: hint }, auth);
+      const apps = appRes?.applications || [];
+      const matched = appRes?.matchedApplications || [];
+      let targetApp = matched[0] || null;
+      if (!targetApp && pendingContext.selectedApplication) {
+        targetApp = apps.find((a) => a.id === pendingContext.selectedApplication.id) || pendingContext.selectedApplication;
+      }
+      if (!targetApp && apps.length === 1) targetApp = apps[0];
+      if (!targetApp) {
+        const pendingApps = apps.filter((a) => a.status === "pending");
+        if (pendingApps.length === 1) targetApp = pendingApps[0];
+      }
+      if (targetApp) {
+        return {
+          reply: formatSingleApplicationReply({ app: targetApp, intent: "response_time", lang }),
+          action: { type: "get_my_applications", route: "/my-applications", data: appRes },
+          executedTool: "get_my_applications",
+          nextPendingContext: withContext({
+            selectedApplication: targetApp,
+            lastApplications: apps,
+            topic: "applications",
+          }),
+        };
+      }
+      toolName = "get_platform_help";
+      toolParams = { topic: "reply_timeline", lang };
+    }
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    (/(?:(?:owner|employer|malik|thekedar).*(?:reply|replied|response|responded|jawab|contact|update|diya|mila|aaya)|(?:has\s+the\s+employer|did\s+the\s+employer).*(?:reply|replied|respond|responded|contact)|kya\s+application\s+update\s+hui|employer\s+ne\s+mujhe\s+contact|(?:application|applications)\s+(?:ka|ke|ki)\s+(?:response|reply))/i.test(lower)) &&
+    !/(kab\s*tak|when\s+will|how\s+long)/i.test(lower)
+  ) {
+    const hint = extractJobHint(text);
+    const appRes = await executeToolFn("get_my_applications", { jobHint: hint }, auth);
+    const apps = appRes?.applications || [];
+    const matched = appRes?.matchedApplications || [];
+    let targetApp = matched[0] || null;
+    if (!targetApp && pendingContext.selectedApplication) {
+      targetApp = apps.find((a) => a.id === pendingContext.selectedApplication.id) || pendingContext.selectedApplication;
+    }
+    if (!targetApp && apps.length === 1) targetApp = apps[0];
+    if (!targetApp) {
+      const pendingApps = apps.filter((a) => a.status === "pending");
+      if (pendingApps.length === 1) targetApp = pendingApps[0];
+    }
+    if (!apps.length) {
+      return {
+        reply: lang === "hi"
+          ? "आपने अभी तक किसी काम के लिए आवेदन नहीं किया है, इसलिए कोई नियोक्ता प्रतिक्रिया उपलब्ध नहीं है।"
+          : "You haven't submitted any applications yet, so there is no employer response to check.",
+        executedTool: "get_my_applications",
+        nextPendingContext: withContext({ lastApplications: [], topic: "applications" }),
+      };
+    }
+    if (!targetApp && apps.length > 1) {
+      const titles = apps.slice(0, 3).map((a) => a.jobTitle).join(", ");
+      return {
+        reply: lang === "hi"
+          ? `आप किस आवेदन पर नियोक्ता का जवाब देखना चाहते हैं? आपके आवेदन हैं: ${titles}।`
+          : `Which application would you like to check the employer response for? Your applications: ${titles}.`,
+        executedTool: "get_my_applications",
+        nextPendingContext: withContext({ lastApplications: apps, topic: "applications" }),
+        suggestedQueries: apps.slice(0, 3).map((a) => a.jobTitle),
+      };
+    }
+    return {
+      reply: formatSingleApplicationReply({ app: targetApp, intent: "employer_response", lang }),
+      action: { type: "get_my_applications", route: "/my-applications", data: appRes },
+      executedTool: "get_my_applications",
+      nextPendingContext: withContext({
+        selectedApplication: targetApp,
+        lastApplications: apps,
+        topic: "applications",
+      }),
+    };
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    /(?:kab\s+(?:submit|apply)\s+ki|when\s+did\s+i\s+apply|applied\s+date|submission\s+date)/i.test(lower)
+  ) {
+    const hint = extractJobHint(text);
+    const appRes = await executeToolFn("get_my_applications", { jobHint: hint }, auth);
+    const apps = appRes?.applications || [];
+    const targetApp =
+      appRes?.matchedApplications?.[0] ||
+      (pendingContext.selectedApplication && apps.find((a) => a.id === pendingContext.selectedApplication.id)) ||
+      (apps.length === 1 ? apps[0] : null);
+    if (targetApp) {
+      return {
+        reply: formatSingleApplicationReply({ app: targetApp, intent: "submitted_date", lang }),
+        action: { type: "get_my_applications", route: "/my-applications", data: appRes },
+        executedTool: "get_my_applications",
+        nextPendingContext: withContext({ selectedApplication: targetApp, lastApplications: apps, topic: "applications" }),
+      };
+    }
+    if (apps.length > 1) {
+      const titles = apps.slice(0, 3).map((a) => `${a.jobTitle} (${a.appliedAt ? new Date(a.appliedAt).toISOString().split("T")[0] : a.status})`).join("; ");
+      return {
+        reply: lang === "hi"
+          ? `आपके आवेदन सबमिट तिथियाँ: ${titles}।`
+          : `Here are your submitted applications: ${titles}.`,
+        executedTool: "get_my_applications",
+        nextPendingContext: withContext({ lastApplications: apps, topic: "applications" }),
+      };
+    }
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    /(?:kis\s+kis\s+(?:job|kaam).*apply|maine.*apply\s+kiya|what\s+jobs?\s+have\s+i\s+applied)/i.test(lower)
+  ) {
+    toolName = "get_my_applications";
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    (
+      /(?:how\s+(?:can|to|do)\s+i\s+apply|(?:apply|application|arj)\s+(?:kaise|kase|kasa|kashi)\s+(?:kar|karaych|kare))/i.test(lower) ||
+      (/(apply|आवेदन|अर्ज\s*कर|form\s*bhar)/i.test(lower) &&
+        !isQuestionOrStatusCheck(lower) &&
+        !/(cancel|withdraw|reject|decline|already|रद्द|वापस|मागे)/i.test(lower)) ||
+      (pendingContext.topic !== "applications" &&
+        pendingContext.lastJobs?.length &&
+        /(पहला|दूसरा|तीसरा|first|second|third|1st|2nd|3rd)/i.test(lower))
+    )
+  ) {
+    const isHowToApply = /(?:how\s+(?:can|to|do)\s+i\s+apply|(?:apply|application|arj)\s+(?:kaise|kase|kasa|kashi)\s+(?:kar|karaych|kare))/i.test(lower);
     const jobs = pendingContext.lastJobs || [];
     const hasOrdinal = /(पहला|दूसरा|तीसरा|first|second|third|1st|2nd|3rd)/i.test(lower);
     const hint = extractJobHint(text);
+    const hasPronoun = hasPronounReference(lower);
 
     if (hasOrdinal && jobs.length) {
       let chosenJob = jobs[0];
@@ -678,6 +930,10 @@ export async function processWithIntelligentAgent({
       }
       toolName = "apply_for_job";
       toolParams = { jobId: chosenJob.id || chosenJob._id };
+    } else if (hasPronoun && !hint && pendingContext.selectedJob) {
+      toolName = "apply_for_job";
+      toolParams = { jobId: pendingContext.selectedJob.id || pendingContext.selectedJob._id };
+      intentHint = isHowToApply ? "how_to_apply" : null;
     } else if (hint) {
       let matchedJob = matchJobFromList(jobs, hint);
       if (!matchedJob) {
@@ -691,6 +947,7 @@ export async function processWithIntelligentAgent({
       if (matchedJob) {
         toolName = "apply_for_job";
         toolParams = { jobId: matchedJob.id || matchedJob._id };
+        intentHint = isHowToApply ? "how_to_apply" : null;
       } else {
         return {
           reply:
@@ -699,10 +956,7 @@ export async function processWithIntelligentAgent({
               : lang === "mr"
                 ? `मला '${hint}' साठी सध्या कोणतेही सक्रिय काम सापडले नाही. मी तुमच्यासाठी सर्व सक्रिय कामे दाखवू का?`
                 : `I couldn't find an active '${hint}' job right now. Would you like me to show all available jobs?`,
-          nextPendingContext: {
-            ...pendingContext,
-            preferredLanguage: pendingContext.preferredLanguage,
-          },
+          nextPendingContext: withContext({}),
           suggestedQueries:
             lang === "hi"
               ? ["काम दिखाओ", "पास में काम दिखाओ"]
@@ -711,9 +965,20 @@ export async function processWithIntelligentAgent({
                 : ["Show jobs near me", "Show all jobs"],
         };
       }
+    } else if (isHowToApply && !hasPronoun && pendingContext.topic !== "jobs") {
+      toolName = "get_platform_help";
+      toolParams = { topic: "apply", lang };
+    } else if (pendingContext.selectedJob) {
+      toolName = "apply_for_job";
+      toolParams = { jobId: pendingContext.selectedJob.id || pendingContext.selectedJob._id };
+      intentHint = isHowToApply ? "how_to_apply" : null;
     } else if (jobs.length === 1) {
       toolName = "apply_for_job";
       toolParams = { jobId: jobs[0].id || jobs[0]._id };
+      intentHint = isHowToApply ? "how_to_apply" : null;
+    } else if (isHowToApply) {
+      toolName = "get_platform_help";
+      toolParams = { topic: "apply", lang };
     } else {
       let activeJobs = jobs;
       if (!activeJobs.length) {
@@ -774,13 +1039,174 @@ export async function processWithIntelligentAgent({
   else if (
     role === ROLES.WORKER &&
     (
-      /(my\s+applications?|applied\s+jobs?|application\s+status|applications?|आवेदन|माझे\s+अर्ज|अर्ज|accept\s+hui|accept\s+hua|confirm\s+hua|confirm\s+hui|confirm\s+zala|confirm\s+zhala|approve\s+hua|select\s+hua|maze\s+applications|majhe\s+applications|maze\s+arj|majhe\s+arj|majha\s+arj|arj|arja|mere\s+applications|meri\s+application|mera\s+application|aavedan)/i.test(lower) ||
-      (/(confirm|accept|approve|select|reject|decline|status|pending).*(hua|hui|hue|zala|zhala|zali|zhali|kya|ki\s+nahi|or\s+not|ka\s+kya)/i.test(lower) &&
-        /(job|offer|work|application|kaam|naukri|scaffolder|painter|mason|plumber|electrician|waterproof|carpenter|helper|welder|driver)/i.test(lower))
+      /(?:(?:dono|both|compare|comparison)\b.*(?:salary|wage|paise|paisa|pay|कम|ज्यादा)|(?:salary|paise|wage).*(?:dono|kiski\s+zyada|zyada\s+kiski|compare))/i.test(lower) &&
+      (pendingContext.topic === "demand" || pendingContext.comparedTrades?.length >= 2 || extractTradesMentioned(text).length >= 2)
     )
   ) {
+    const mentioned = extractTradesMentioned(text);
+    const trades = mentioned.length >= 2 ? mentioned : (pendingContext.comparedTrades || []).slice(-2);
+    toolName = "get_job_demand";
+    toolParams = { mode: "trade", trades };
+    intentHint = "trade_compare";
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    (
+      /(?:demand|मांग|\b(?:kaam|trade)\s+ki\s+demand\b|which\s+trade.*demand|trade.*higher\s+demand|kis\s+kaam\s+ki\s+zyada\s+demand)/i.test(lower) ||
+      /(?:saglyat\s+jast\s+(?:kaam|job|jobs)|konta\s+kaam\s+jast|kontya\s+kamala\s+demand|sabse\s+zyada\s+(?:kaam|job)\s+kaunsa)/i.test(lower) ||
+      (pendingContext.topic === "demand" &&
+        /(?:ka\s+bhi|also|what\s+about|aur\s+)/i.test(lower) &&
+        extractTradesMentioned(text).length > 0)
+    )
+  ) {
+    const mentioned = extractTradesMentioned(text);
+    const loc = extractLocationFilter(text);
+    const prevTrades = Array.isArray(pendingContext.comparedTrades) ? pendingContext.comparedTrades : [];
+    const mergedTrades = [...prevTrades];
+    for (const tr of mentioned) {
+      if (!mergedTrades.includes(tr)) mergedTrades.push(tr);
+    }
+    toolName = "get_job_demand";
+    toolParams = {
+      mode: "trade",
+      location: loc,
+      trades: mentioned.length ? mentioned : undefined,
+      _trackedTrades: mergedTrades,
+    };
+    intentHint = "trade_demand";
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    /(?:(?:kis|kaunse|kaunsi|kaunsa|which|kuthlya)\s*(?:area|ilake|ilaka|location|jagah|bhagat|thikan).*(?:zyada|jast|more|higher|most|jobs?|kaam|salary|mil)|kahan\s+zyada\s+(?:kaam|jobs?)|kuthe\s+jast\s+(?:kaam|jobs?)|area.*(?:kaam|jobs?)\s+zyada|which\s+area\s+has\s+more\s+jobs|area\s*wise.*demand)/i.test(lower)
+  ) {
+    const loc = extractLocationFilter(text);
+    toolName = "get_job_demand";
+    toolParams = { mode: "area", location: loc };
+    intentHint = "area_demand";
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    !/(apply|job|jobs)/i.test(lower) &&
+    (
+      /(?:my\s+applications?|applied\s+jobs?|application\s+status|applications?|आवेदन|माझे\s+अर्ज|अर्ज|accept\s+hui|accept\s+hua|confirm\s+hua|confirm\s+hui|confirm\s+zala|confirm\s+zhala|approve\s+hua|select\s+hua|maze\s+applications|majhe\s+applications|maze\s+arj|majhe\s+arj|majha\s+arj|arj|arja|mere\s+applications|meri\s+application|mera\s+application|aavedan|kis\s+kis\s+job.*apply|applied\s+to)/i.test(lower) ||
+      (/(confirm|accept|approve|select|reject|decline|status|pending).*(hua|hui|hue|zala|zhala|zali|zhali|kya|ki\s+nahi|or\s+not|ka\s+kya)/i.test(lower) &&
+        /(job|offer|work|application|kaam|naukri|scaffolder|painter|mason|plumber|electrician|waterproof|carpenter|helper|welder|driver|fitter|gardener)/i.test(lower)) ||
+      (resolveOrdinalIndex(lower) !== null &&
+        (/\b(?:status|pending|accepted|confirmed|application|applications|arj)\b/i.test(lower) ||
+          (pendingContext.topic === "applications" && /(?:wali|wale|wala)/i.test(lower)))) ||
+      (hasPronounReference(lower) && /\bstatus\b/i.test(lower))
+    )
+  ) {
+    const ordinal = resolveOrdinalIndex(lower);
+    const hasPronoun = hasPronounReference(lower);
+    const hint = extractJobHint(text);
+    const explicitPluralFilter =
+      /\b(pending)\s+applications?\b|\bapplications?\s+pending\b/i.test(lower)
+        ? "pending"
+        : /\b(accepted|approved)\s+applications?\b/i.test(lower)
+          ? "accepted"
+          : /\b(rejected|declined)\s+applications?\b/i.test(lower)
+            ? "rejected"
+            : undefined;
+
+    if (!hint && (ordinal !== null || (hasPronoun && /\bstatus\b/i.test(lower))) && !explicitPluralFilter) {
+      const appRes = await executeToolFn("get_my_applications", {}, auth);
+      const apps = appRes?.applications || [];
+      if (!apps.length) {
+        return {
+          reply: lang === "hi"
+            ? "आपने अभी तक किसी काम के लिए आवेदन नहीं किया है।"
+            : "You haven't submitted any job applications yet.",
+          executedTool: "get_my_applications",
+          nextPendingContext: withContext({ lastApplications: [], topic: "applications" }),
+        };
+      }
+      if (ordinal !== null) {
+        const idx = ordinal === "latest" ? 0 : ordinal;
+        const target = apps[idx];
+        if (!target) {
+          return {
+            reply: lang === "hi"
+              ? `आपके पास केवल ${apps.length} आवेदन हैं।`
+              : `You only have ${apps.length} application(s).`,
+            executedTool: "get_my_applications",
+            nextPendingContext: withContext({ lastApplications: apps, topic: "applications" }),
+          };
+        }
+        return {
+          reply: formatSingleApplicationReply({ app: target, intent: "status", lang }),
+          action: { type: "get_my_applications", route: "/my-applications", data: appRes },
+          executedTool: "get_my_applications",
+          nextPendingContext: withContext({
+            selectedApplication: target,
+            lastApplications: apps,
+            topic: "applications",
+          }),
+        };
+      }
+      if (pendingContext.selectedApplication) {
+        const target = apps.find((a) => a.id === pendingContext.selectedApplication.id) || pendingContext.selectedApplication;
+        return {
+          reply: formatSingleApplicationReply({ app: target, intent: "status", lang }),
+          action: { type: "get_my_applications", route: "/my-applications", data: appRes },
+          executedTool: "get_my_applications",
+          nextPendingContext: withContext({
+            selectedApplication: target,
+            lastApplications: apps,
+            topic: "applications",
+          }),
+        };
+      }
+      if (apps.length === 1) {
+        return {
+          reply: formatSingleApplicationReply({ app: apps[0], intent: "status", lang }),
+          action: { type: "get_my_applications", route: "/my-applications", data: appRes },
+          executedTool: "get_my_applications",
+          nextPendingContext: withContext({
+            selectedApplication: apps[0],
+            lastApplications: apps,
+            topic: "applications",
+          }),
+        };
+      }
+      const listTitles = apps.slice(0, 4).map((a) => a.jobTitle).join(", ");
+      return {
+        reply: lang === "hi"
+          ? `कौनसी एप्लिकेशन का स्टेटस चेक करना है? आपके आवेदन हैं: ${listTitles}।`
+          : lang === "mr"
+            ? `कोणत्या अर्जाची स्थिती तपासायची आहे? तुमचे अर्ज आहेत: ${listTitles}.`
+            : `Which application's status would you like to check? Your applications: ${listTitles}.`,
+        executedTool: "get_my_applications",
+        nextPendingContext: withContext({ lastApplications: apps, topic: "applications" }),
+        suggestedQueries: apps.slice(0, 3).map((a) => `${a.jobTitle} status`),
+      };
+    }
+
     toolName = "get_my_applications";
-    toolParams = { jobHint: extractJobHint(text) };
+    toolParams = {
+      jobHint: hint,
+      status: explicitPluralFilter,
+    };
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    (
+      /(?:my\s+applications?|applied\s+jobs?|application\s+status|applications?|आवेदन|माझे\s+अर्ज|अर्ज|accept\s+hui|accept\s+hua|confirm\s+hua|confirm\s+hui|confirm\s+zala|confirm\s+zhala|approve\s+hua|select\s+hua|maze\s+applications|majhe\s+applications|maze\s+arj|majhe\s+arj|majha\s+arj|arj|arja|mere\s+applications|meri\s+application|mera\s+application|aavedan)/i.test(lower)
+    )
+  ) {
+    const explicitStatus = /\bpending\b/i.test(lower) && /\bapplications?\b/i.test(lower)
+      ? "pending"
+      : /\baccepted\b/i.test(lower) && /\bapplications?\b/i.test(lower)
+        ? "accepted"
+        : /\b(rejected|declined)\b/i.test(lower) && /\bapplications?\b/i.test(lower)
+          ? "rejected"
+          : undefined;
+    toolName = "get_my_applications";
+    toolParams = { jobHint: extractJobHint(text), status: explicitStatus };
   }
 
 
@@ -807,14 +1233,14 @@ export async function processWithIntelligentAgent({
   else if (
     role === ROLES.WORKER &&
     /(active\s+(work|jobs?)|aaj\s+ka\s+kaam|chalu\s+kaam|ongoing\s+(work|jobs?)|आजचा\s+काम)/i.test(lower) &&
-    !/(open|take me|go to|kholo)/i.test(lower)
+    !/(open|take me|go to|kholo|sirf\s+active\s+jobs|dikhao|show\s+active\s+jobs)/i.test(lower)
   ) {
     toolName = "get_my_applications";
     intentHint = "active_work";
   }
 
 
-  else if (/weather|forecast|rain|air quality|aqi|temperature|मौसम|बारिश|हवामान|पाऊस/i.test(lower)) {
+  else if (/weather|forecast|rain|air quality|aqi|temperature|mausam|barish|baarish|barsat|मौसम|बारिश|हवामान|पाऊस/i.test(lower)) {
     toolName = "get_weather_and_air_quality";
     toolParams = {
       latitude: context.latitude,
@@ -833,8 +1259,14 @@ export async function processWithIntelligentAgent({
   }
 
 
-  else if (/(take me to|navigate to|open|go to|chalo|kholo|dikhao|show)\s+(my\s+)?(application|applications|jobs?|dashboard|profile|post\s*job|offers?|notifications?|history)/i.test(lower) ||
-           /(applications|dashboard|profile|post\s*job|job\s*offers|work\s*history)\s+(kholo|dikhao|page|chalo)/i.test(lower)) {
+  else if (
+    (
+      /(take me to|navigate to|open|go to|chalo|kholo)\s+(my\s+)?(application|applications|jobs?|dashboard|profile|post\s*job|offers?|notifications?|history)/i.test(lower) ||
+      /(dashboard|profile|post\s*job|job\s*offers|work\s*history)\s+(kholo|dikhao|page|chalo)/i.test(lower) ||
+      /^(show|dikhao)\s+my\s+(applications|jobs|profile|offers)$/i.test(lower.trim())
+    ) &&
+    !/(pending|accepted|rejected|declined|active|inactive|part[\s-]*time)/i.test(lower)
+  ) {
     if (/(application|applications|अर्ज|आवेदन)/i.test(lower)) {
       if (role === ROLES.WORKER) {
         toolName = "get_my_applications";
@@ -893,35 +1325,246 @@ export async function processWithIntelligentAgent({
 
   else if (
     role === ROLES.WORKER &&
+    !/(area|demand|dono)/i.test(lower) &&
+    (
+      /(?:sabse\s*(?:zyada|jyada|bada|badhiya)|highest|maximum|max)\s*(?:salary|wage|paise|pay|income)/i.test(lower) ||
+      /(?:salary|wage|paise|kis\s*mein).*(?:sabse\s*(?:zyada|jyada)|highest|maximum|kiski)/i.test(lower) ||
+      /high\s+salary\s+jobs?/i.test(lower)
+    )
+  ) {
+    const isExplicitSearch = /high\s+salary\s+jobs?/i.test(lower) && !pendingContext.lastJobs?.length;
+    if (!isExplicitSearch && pendingContext.lastJobs?.length) {
+      const ranked = [...pendingContext.lastJobs].sort(
+        (a, b) => Number(b.dailyWage ?? b.salary ?? 0) - Number(a.dailyWage ?? a.salary ?? 0),
+      );
+      const top = ranked[0];
+      return {
+        reply: formatHighestSalaryReply({ jobs: pendingContext.lastJobs, lang }),
+        action: { type: "search_jobs", data: { count: pendingContext.lastJobs.length, jobs: pendingContext.lastJobs } },
+        executedTool: "search_jobs",
+        nextPendingContext: withContext({
+          lastJobs: pendingContext.lastJobs,
+          selectedJob: top,
+          topic: "jobs",
+        }),
+      };
+    }
+    const res = await executeToolFn("search_jobs", { ...(pendingContext.searchFilters || {}), sort: "salary_desc" }, auth);
+    const jobs = res?.jobs || [];
+    const top = [...jobs].sort(
+      (a, b) => Number(b.dailyWage ?? b.salary ?? 0) - Number(a.dailyWage ?? a.salary ?? 0),
+    )[0] || null;
+    return {
+      reply: formatHighestSalaryReply({ jobs, lang }),
+      action: { type: "search_jobs", data: res },
+      executedTool: "search_jobs",
+      nextPendingContext: withContext({
+        lastJobs: jobs,
+        selectedJob: top,
+        topic: "jobs",
+      }),
+    };
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    pendingContext.lastJobs?.length &&
+    /(?:(?:sabse|sarvat|kaunsa|kaunse|kaun|konta|which)\b.*\b(?:achha|accha|badhiya|best|changla|uttam)\b|\b(?:achha|accha|badhiya|best|changla)\b.*\b(?:rahega|hoga|hai|ahe|kaunsa|konta|option|job|kaam)\b)/i.test(lower)
+  ) {
+    const ranked = [...pendingContext.lastJobs].sort(
+      (a, b) => Number(b.dailyWage ?? b.salary ?? 0) - Number(a.dailyWage ?? a.salary ?? 0),
+    );
+    return {
+      reply: formatBestOptionReply({ jobs: pendingContext.lastJobs, lang }),
+      nextPendingContext: withContext({
+        lastJobs: pendingContext.lastJobs,
+        selectedJob: ranked[0] || pendingContext.selectedJob,
+        topic: "jobs",
+      }),
+    };
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    (/(?:wahan|vahan|there).*(?:salary|wage|paise|kitni|milti|milta)|salary\s+kitni\s+milti/i.test(lower)) &&
+    (pendingContext.lastLocation || pendingContext.lastJobs?.length)
+  ) {
+    let jobs = pendingContext.lastJobs || [];
+    const loc = pendingContext.lastLocation;
+    if (!jobs.length && loc) {
+      const res = await executeToolFn("search_jobs", { location: loc }, auth);
+      jobs = res?.jobs || [];
+    }
+    return {
+      reply: formatSalaryRangeForLocationReply({ jobs, location: loc, lang }),
+      nextPendingContext: withContext({ lastJobs: jobs, lastLocation: loc, topic: "jobs" }),
+    };
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    /\b(?:location|jagah|kahan|where|pata|address)\b/i.test(lower) &&
+    (hasPronounReference(lower) || /\b(?:uski|iski|this\s+job|that\s+job)\b/i.test(lower)) &&
+    !/update|change|set/i.test(lower)
+  ) {
+    const target = pendingContext.selectedJob || (pendingContext.lastJobs?.length === 1 ? pendingContext.lastJobs[0] : null);
+    if (target) {
+      const loc = target.location || target.city || "Location not specified";
+      return {
+        reply: lang === "hi"
+          ? `'${target.title}' की लोकेशन ${loc} है।`
+          : lang === "mr"
+            ? `'${target.title}' चे ठिकाण ${loc} आहे.`
+            : `The location for '${target.title}' is ${loc}.`,
+        nextPendingContext: withContext({
+          selectedJob: target,
+          lastJobs: pendingContext.lastJobs,
+          topic: "jobs",
+        }),
+      };
+    }
+    if (pendingContext.lastJobs?.length > 1) {
+      const titles = pendingContext.lastJobs.slice(0, 3).map((j) => j.title).join(", ");
+      return {
+        reply: lang === "hi"
+          ? `आप किस काम की लोकेशन जानना चाहते हैं? उपलब्ध काम: ${titles}।`
+          : `Which job's location would you like to know? Options: ${titles}.`,
+        nextPendingContext: withContext({ lastJobs: pendingContext.lastJobs, topic: "jobs" }),
+      };
+    }
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    /(?:complete\s+details?|full\s+details?|job\s+(?:ki\s+)?details?|details?\s+batao|view\s+job\s+details)/i.test(lower) &&
+    !/profile|applicant/i.test(lower)
+  ) {
+    const hint = extractJobHint(text);
+    const ordinal = resolveOrdinalIndex(lower);
+    const hasPronoun = hasPronounReference(lower);
+    const jobs = pendingContext.lastJobs || [];
+    let target = hint ? matchJobFromList(jobs, hint) : null;
+    if (!target && !hint && ordinal !== null && jobs.length) {
+      const idx = ordinal === "latest" ? 0 : ordinal;
+      target = jobs[idx] || null;
+    }
+    if (!target && !hint) {
+      target = pendingContext.selectedJob || (jobs.length === 1 ? jobs[0] : null);
+    }
+    if (!target && hint) {
+      const res = await executeToolFn("search_jobs", { query: hint }, auth);
+      target = res?.jobs?.[0] || null;
+    }
+    if (target) {
+      return {
+        reply: formatJobDetailsReply({ job: target, lang }),
+        nextPendingContext: withContext({
+          selectedJob: target,
+          lastJobs: jobs.length ? jobs : [target],
+          topic: "jobs",
+        }),
+      };
+    }
+    if (jobs.length > 1) {
+      const titles = jobs.slice(0, 3).map((j) => j.title).join(", ");
+      return {
+        reply: lang === "hi"
+          ? `आप किस काम की पूरी जानकारी चाहते हैं? (${titles})`
+          : `Which job would you like full details for? (${titles})`,
+        nextPendingContext: withContext({ lastJobs: jobs, topic: "jobs" }),
+      };
+    }
+  }
+
+  else if (
+    role === ROLES.WORKER &&
+    /(?:aur\s+koi\s+(?:aisa|aisi|job|kaam)|other\s+jobs|any\s+other\s+(?:job|jobs)|another\s+job|more\s+jobs)/i.test(lower)
+  ) {
+    const prevFilters = pendingContext.searchFilters || {};
+    const prevIds = (pendingContext.lastJobs || []).map((j) => j.id).filter(Boolean);
+    const loc = extractLocationFilter(text) || (/\bnearby\b/i.test(lower) ? (context.city || userDoc?.location || prevFilters.location) : prevFilters.location);
+    toolName = "search_jobs";
+    toolParams = {
+      ...prevFilters,
+      location: loc,
+      excludeIds: prevIds.length ? prevIds : undefined,
+    };
+  }
+
+  else if (
+    role === ROLES.WORKER &&
     !/(cancel|withdraw|reject|decline|रद्द|वापस|मागे)/i.test(lower) &&
     (
       /^(jobs?|new jobs?|latest jobs?|recent jobs?|available jobs?|all jobs?|navin jobs?|nave kaam)$/i.test(lower.trim()) ||
       /(dakhva|dakhav|dakhwa|hava|hawa|havay|pahije|bhetel|shodha|ahe ka|aahe ka|lagel).*(job|jobs|kaam|kam|work|naukri|opening)/i.test(lower) ||
       /(job|jobs|kaam|kam|work|naukri|opening).*(dakhva|dakhav|dakhwa|hava|hawa|havay|pahije|bhetel|shodha|ahe ka|aahe ka|lagel)/i.test(lower) ||
       /(find|search|show|get|look for|chahiye|dikhao|dekho|batao|openings|vacancies|new|latest|recent|available|naya|nayi|naye|navin|hai kya|hoga kya).*(job|jobs|kaam|kam|work|naukri|opening|vacancy)/i.test(lower) ||
-      /(job|jobs|kaam|kam|work|naukri|opening|vacancy).*(chahiye|dikh|batao|milega|aata hai|find|search|near|nearby|list|new|latest|open|hai kya|hoga|salary|wage|kaha|details)/i.test(lower) ||
-      /(electrician|wireman|painter|mason|carpenter|plumber|cleaner|driver|cook|gardener|helper|welder|mechanic|scaffolder|waterproof).*(kaam|job|chahiye|work|opening|hai kya|pahije|hava|dakhva)/i.test(lower) ||
+      /(job|jobs|kaam|kam|work|naukri|opening|vacancy).*(chahiye|dikh|batao|milega|aata hai|find|search|near|nearby|list|new|latest|open|hai kya|hoga|salary|wage|kaha|details|hain)/i.test(lower) ||
+      /(electrician|wireman|painter|mason|carpenter|plumber|cleaner|driver|cook|gardener|helper|welder|mechanic|scaffolder|waterproof|fitter).*(kaam|job|jobs|chahiye|work|opening|hai kya|hain|pahije|hava|dakhva)/i.test(lower) ||
       /^(electrician|wireman|painter|mason|carpenter|plumber|cleaner|driver|cook|gardener|helper|welder|mechanic|scaffolder|waterproofing)\s*(jobs?|work)?$/i.test(lower.trim()) ||
+      /(?:part[\s-]*time|parttime)\s+jobs?/i.test(lower) ||
+      /(?:\d{3,5}\s*(?:₹|rs\.?|rupaye|paise|रुपये)\s*(?:wale|tak)|(?:isse|zyada|more)\s+salary\s+wale)/i.test(lower) ||
+      ((pendingContext.topic === "jobs" || !!pendingContext.searchFilters?.minWage) &&
+        !!extractLocationFilter(text) &&
+        /(?:sirf|only|ab\s+|now\s+)/i.test(lower)) ||
       /काम|नौकरी|रोजगार|काम दाखवा|नवीन काम|नवीन जॉब|कामाची गरज|काम हवे|काम पाहिजे/i.test(lower)
     )
   ) {
     toolName = "search_jobs";
+    const isFilterFollowUp =
+      (/(?:sirf|only|ab\s+|now\s+|isse\s+zyada|is\s+se\s+zyada)/i.test(lower)) &&
+      pendingContext.searchFilters;
+    const baseFilters = isFilterFollowUp ? { ...pendingContext.searchFilters } : {};
 
-    for (const t of TRADE_PATTERNS) {
-      if (t.match.test(lower)) {
-        if (t.category) toolParams.category = t.category;
-        break;
+    const trades = extractTradesMentioned(text);
+    const doorWindow = /door\s*(?:&|and)?\s*window\s*fitter/i.test(lower);
+    const bareFitter = /\bfitter\b/i.test(lower) && !/pipe\s*fitter|door\s*(?:&|and)?\s*window\s*fitter/i.test(lower);
+    if (doorWindow) {
+      baseFilters.query = "door window fitter";
+      delete baseFilters.category;
+    } else if (bareFitter) {
+      baseFilters.query = "fitter";
+      delete baseFilters.category;
+    } else if (trades.length === 1) {
+      baseFilters.category = trades[0];
+      delete baseFilters.query;
+    } else if (trades.length > 1) {
+      // Multiple trades mentioned (e.g. "plumber aur painter"): search across all using query tokens
+      baseFilters.query = trades.join(" ");
+      delete baseFilters.category;
+    } else if (!isFilterFollowUp) {
+      const hint = extractJobHint(text);
+      if (hint && !/\bmere\s+area\b|\bmy\s+area\b/i.test(lower)) {
+        baseFilters.query = hint;
       }
     }
-    if (!toolParams.category) {
-      const hint = extractJobHint(text);
-      if (hint) toolParams.query = hint;
+
+    const explicitLoc = extractLocationFilter(text);
+    if (explicitLoc) {
+      baseFilters.location = explicitLoc;
+    } else if (/\b(mere\s+area|my\s+area|near\s+me|nearby|paas\s+mein|paas\s+me|paas\s+ke)\b/i.test(lower)) {
+      const areaFallback = context.city || (userDoc?.location && userDoc.location !== "Not set" ? userDoc.location : undefined);
+      if (areaFallback) baseFilters.location = areaFallback;
     }
 
-    const wageMatch = lower.match(/(?:above|min|₹|rs\.?|रुपये)\s*(\d{3,5})/i) || lower.match(/(\d{3,5})\s*(?:₹|rs\.?|रुपये)/i);
-    if (wageMatch) {
-      toolParams.minWage = Number(wageMatch[1]);
+    const salaryParsed = parseSalaryQuery(lower, pendingContext.searchFilters || {}, pendingContext.selectedJob);
+    if (salaryParsed) {
+      if (salaryParsed.minWage !== undefined) baseFilters.minWage = salaryParsed.minWage;
+      else delete baseFilters.minWage;
+      if (salaryParsed.maxWage !== undefined) baseFilters.maxWage = salaryParsed.maxWage;
+      else delete baseFilters.maxWage;
+      if (salaryParsed.minWageStrict) baseFilters.minWageStrict = true;
+      else delete baseFilters.minWageStrict;
     }
+
+    if (/(?:part[\s-]*time|parttime)/i.test(lower)) {
+      baseFilters.jobType = "part_time";
+    }
+    if (/(?:today|aaj|latest|newest)/i.test(lower)) {
+      baseFilters.sort = "newest";
+    }
+
+    toolParams = baseFilters;
   }
 
 
@@ -1059,30 +1702,192 @@ export async function processWithIntelligentAgent({
   }
 
 
-  else if (role === ROLES.EMPLOYER && /(accept|hire|select|reject|decline|चयन|स्वीकार|नाकार)/i.test(lower) && /(worker|candidate|ko|application|kardo|kar do)/i.test(lower) && !isQuestionOrStatusCheck(lower)) {
-    toolName = "decide_application";
+  else if (
+    role === ROLES.EMPLOYER &&
+    /\bstatus\b/i.test(lower) &&
+    (hasPronounReference(lower) || /\b(?:ab|now|current|updated)\b/i.test(lower)) &&
+    pendingContext.selectedApplicant?.applicationId
+  ) {
+    const appRes = await executeToolFn("get_job_applicants", { jobId: pendingContext.selectedApplicant.jobId }, auth);
+    const list = appRes?.applicants || [];
+    const refreshed = list.find((a) => a.applicationId === pendingContext.selectedApplicant.applicationId);
+    if (refreshed) {
+      return {
+        reply: lang === "hi"
+          ? `${refreshed.workerName} (${refreshed.jobTitle}) के आवेदन की वर्तमान स्थिति '${refreshed.status}' है।`
+          : lang === "mr"
+            ? `${refreshed.workerName} (${refreshed.jobTitle}) यांच्या अर्जाची सध्याची स्थिती '${refreshed.status}' आहे.`
+            : `The current status of ${refreshed.workerName}'s application for ${refreshed.jobTitle} is '${refreshed.status}'.`,
+        action: { type: "get_job_applicants", route: "/applications", data: appRes },
+        executedTool: "get_job_applicants",
+        nextPendingContext: withContext({
+          lastApplicants: list,
+          selectedApplicant: refreshed,
+          topic: "employer_applicants",
+        }),
+      };
+    }
+  }
+
+  else if (
+    role === ROLES.EMPLOYER &&
+    /(?:applicant|candidate).*(?:details?|profile)|(?:is|this|that)\s+applicant.*(?:details?|profile|batao|show)/i.test(lower)
+  ) {
+    const ordinal = resolveOrdinalIndex(lower);
+    let applicants = pendingContext.lastApplicants || [];
+    if (!applicants.length) {
+      const appRes = await executeToolFn("get_job_applicants", { jobId: pendingContext.selectedEmployerJob?.id }, auth);
+      applicants = appRes?.applicants || [];
+    }
+    let target = null;
+    if (ordinal !== null && applicants.length) {
+      const idx = ordinal === "latest" ? 0 : ordinal;
+      target = applicants[idx] || null;
+    } else if (pendingContext.selectedApplicant) {
+      target = applicants.find((a) => a.applicationId === pendingContext.selectedApplicant.applicationId) || pendingContext.selectedApplicant;
+    } else if (applicants.length === 1) {
+      target = applicants[0];
+    }
+    if (target) {
+      return {
+        reply: formatApplicantDetailsReply({ applicant: target, lang }),
+        nextPendingContext: withContext({
+          lastApplicants: applicants,
+          selectedApplicant: target,
+          topic: "employer_applicants",
+        }),
+      };
+    }
+    if (applicants.length > 1) {
+      const names = applicants.slice(0, 4).map((a, i) => `${i + 1}) ${a.workerName}`).join(", ");
+      return {
+        reply: lang === "hi"
+          ? `आप किस आवेदक का विवरण देखना चाहते हैं? (${names})`
+          : `Which applicant's details would you like to view? (${names})`,
+        nextPendingContext: withContext({ lastApplicants: applicants, topic: "employer_applicants" }),
+      };
+    }
+  }
+
+  else if (
+    role === ROLES.EMPLOYER &&
+    /(accept|hire|select|reject|decline|चयन|स्वीकार|नाकार)/i.test(lower) &&
+    (/(worker|candidate|applicant|ko|application|kardo|kar\s+do|karna|it|one|isko|usko|first|second|pehla|doosra)/i.test(lower) ||
+      pendingContext.topic === "employer_applicants") &&
+    !isQuestionOrStatusCheck(lower) &&
+    !/\b(accepted|rejected|declined)\s+applicants?\b/i.test(lower)
+  ) {
     const isAccept = /(accept|hire|select|स्वीकार|चयन)/i.test(lower);
     const decision = isAccept ? "accepted" : "declined";
+    const ordinal = resolveOrdinalIndex(lower);
+    const applicants = pendingContext.lastApplicants || [];
 
+    const nameMatch =
+      text.match(/\b([A-Z][a-z]+)\s+(?:ko|for|as|to)\b/) ||
+      text.match(/\b(?:accept|hire|reject|decline)\s+([A-Z][a-z]+)\b/);
+    const workerName =
+      nameMatch &&
+      !/^(the|first|second|third|this|that|one|is|us|in|un|isko|usko|inko|unko|ye|wo|karna|karo|kardo|kar|hai|hain|it|him|her|them|applicant|candidate|worker|application|please)$/i.test(
+        nameMatch[1],
+      )
+        ? nameMatch[1]
+        : undefined;
 
-    const nameMatch = text.match(/([A-Z][a-z]+)\s*(?:ko|for|as|\s*to)/) || text.match(/(?:accept|hire|reject)\s+([A-Z][a-z]+)/i);
-    const workerName = nameMatch ? nameMatch[1] : undefined;
+    let applicationId = context.activeApplicationId || undefined;
+    let targetApplicant = null;
 
+    if (ordinal !== null && applicants.length) {
+      const idx = ordinal === "latest" ? 0 : ordinal;
+      targetApplicant = applicants[idx] || null;
+      applicationId = targetApplicant?.applicationId;
+    } else if (!workerName) {
+      if (pendingContext.selectedApplicant) {
+        targetApplicant = pendingContext.selectedApplicant;
+        applicationId = targetApplicant.applicationId;
+      } else if (applicants.length === 1) {
+        targetApplicant = applicants[0];
+        applicationId = targetApplicant.applicationId;
+      } else if (applicants.length > 1) {
+        const names = applicants.slice(0, 4).map((a, i) => `${i + 1}) ${a.workerName} (${a.jobTitle})`).join(", ");
+        return {
+          reply: lang === "hi"
+            ? `आप किस आवेदक को ${isAccept ? "स्वीकार (accept)" : "अस्वीकार (decline)"} करना चाहते हैं? सूची: ${names}। कृपया नाम या 'पहला' / 'दूसरा' बताएं।`
+            : `Which applicant would you like to ${isAccept ? "accept" : "decline"}? Options: ${names}. Please say the name or 'first' / 'second'.`,
+          nextPendingContext: withContext({ lastApplicants: applicants, topic: "employer_applicants" }),
+        };
+      }
+    }
+
+    if (!applicationId && !workerName) {
+      return {
+        reply: lang === "hi"
+          ? "कृपया पहले आवेदकों की सूची देखें या आवेदक का नाम बताएं जिसे आप अपडेट करना चाहते हैं।"
+          : "Please list the applicants first or specify the applicant's name.",
+      };
+    }
+
+    toolName = "decide_application";
     toolParams = {
       decision,
       workerName,
-      applicationId: context.activeApplicationId,
+      applicationId,
     };
+    if (targetApplicant) {
+      toolParams._selectedApplicant = targetApplicant;
+    }
   }
 
 
-  else if (/(my jobs|my postings|active jobs|posted jobs|mere jobs|majhe jobs|kitni jobs|माझ्या नोकऱ्या|पोस्ट केलेल्या नोकऱ्या)/i.test(lower) && role === ROLES.EMPLOYER) {
+  else if (
+    role === ROLES.EMPLOYER &&
+    /(?:my\s+jobs|my\s+postings|active\s+jobs|inactive\s+jobs|posted\s+jobs|total\s+jobs|mere\s+jobs|majhe\s+jobs|kitni\s+jobs|total\s+jobs\s+kitne|माझ्या\s+नोकऱ्या|पोस्ट\s+केलेल्या\s+नोकऱ्या)/i.test(lower)
+  ) {
     toolName = "get_my_jobs";
+    const status = /\binactive\b/i.test(lower)
+      ? "inactive"
+      : /\bactive\b/i.test(lower)
+        ? "active"
+        : "all";
+    toolParams = { status };
   }
 
 
-  else if (/(candidates|applicants|who applied|applications|kitne log|kitne workers|उमेदवार|अर्जदार)/i.test(lower) && role === ROLES.EMPLOYER) {
+  else if (
+    role === ROLES.EMPLOYER &&
+    /(?:candidates?|applicants?|who\s+applied|applications?|kitne\s+log|kitne\s+workers|उमेदवार|अर्जदार)/i.test(lower)
+  ) {
+    const employerJobs = pendingContext.lastEmployerJobs || [];
+    const hint = extractJobHint(text);
+    const hasPronoun = hasPronounReference(lower) || /\b(is\s+job|this\s+job|that\s+job|unki|inme)\b/i.test(lower);
+    let targetJob = hint ? matchJobFromList(employerJobs, hint) : null;
+    if (!targetJob && (hasPronoun || (pendingContext.topic === "employer_applicants" && !/\b(?:all|sabhi|saare)\b/i.test(lower)))) {
+      targetJob = pendingContext.selectedEmployerJob || (employerJobs.length === 1 ? employerJobs[0] : null);
+    }
+    if (hasPronoun && !targetJob && !hint && employerJobs.length > 1) {
+      const titles = employerJobs.slice(0, 4).map((j) => j.title).join(", ");
+      return {
+        reply: lang === "hi"
+          ? `आप किस जॉब के आवेदक देखना चाहते हैं? आपकी जॉब्स: ${titles}।`
+          : `Which job's applicants would you like to check? Your jobs: ${titles}.`,
+        nextPendingContext: withContext({ lastEmployerJobs: employerJobs, topic: "employer_jobs" }),
+      };
+    }
+
+    const reqStatus = /\bpending\b/i.test(lower)
+      ? "pending"
+      : /\baccepted\b/i.test(lower)
+        ? "accepted"
+        : /\b(?:rejected|declined)\b/i.test(lower)
+          ? "declined"
+          : undefined;
+
     toolName = "get_job_applicants";
+    toolParams = {
+      jobId: targetJob?.id,
+      jobHint: !targetJob && hint ? hint : undefined,
+      status: reqStatus,
+      _resolvedJob: targetJob,
+    };
   }
 
 
@@ -1119,41 +1924,77 @@ export async function processWithIntelligentAgent({
           reply = lang === "mr"
             ? `${actionData.summary} ही जॉब पोस्ट प्रकाशित करू का? कृपया खाली पुष्टी करा.`
             : `${actionData.summary} क्या यह जॉब पोस्ट प्रकाशित करूँ? कृपया नीचे पुष्टि करें।`;
-        } else if (toolName === "apply_for_job" && lang !== "en") {
-          const { jobTitle, dailyWage, location } = toolResult.details || {};
-          const wagePart = dailyWage !== undefined && dailyWage !== null ? ` (₹${dailyWage}/दिन)` : "";
-          const mrWagePart = dailyWage !== undefined && dailyWage !== null ? ` (₹${dailyWage}/दिवस)` : "";
-          reply = lang === "mr"
-            ? `मी हा अर्ज तयार केला आहे: ${jobTitle || "काम"}${mrWagePart}${location ? ` — ${location}` : ""}. पुढे जाण्यासाठी कृपया खाली 'Confirm' दाबा.`
-            : `मैंने यह आवेदन तैयार कर दिया है: ${jobTitle || "काम"}${wagePart}${location ? ` — ${location}` : ""}। आगे बढ़ने के लिए कृपया नीचे 'Confirm' पर क्लिक करें।`;
+        } else if (toolName === "apply_for_job") {
+          const howPrefix =
+            intentHint === "how_to_apply"
+              ? lang === "hi"
+                ? "आवेदन करने के लिए नीचे 'Confirm' पर क्लिक करें (इसके बाद नियोक्ता समीक्षा करेंगे और स्वीकार होने पर आपको ऑफर कन्फर्म करना होगा)। "
+                : "To apply, review the details below and click 'Confirm' to submit (then wait for employer review). "
+              : "";
+          if (lang !== "en") {
+            const { jobTitle, dailyWage, location } = toolResult.details || {};
+            const wagePart = dailyWage !== undefined && dailyWage !== null ? ` (₹${dailyWage}/दिन)` : "";
+            const mrWagePart = dailyWage !== undefined && dailyWage !== null ? ` (₹${dailyWage}/दिवस)` : "";
+            reply = lang === "mr"
+              ? `${howPrefix}मी हा अर्ज तयार केला आहे: ${jobTitle || "काम"}${mrWagePart}${location ? ` — ${location}` : ""}. पुढे जाण्यासाठी कृपया खाली 'Confirm' दाबा.`
+              : `${howPrefix}मैंने यह आवेदन तैयार कर दिया है: ${jobTitle || "काम"}${wagePart}${location ? ` — ${location}` : ""}। आगे बढ़ने के लिए कृपया नीचे 'Confirm' पर क्लिक करें।`;
+          } else if (howPrefix) {
+            reply = `${howPrefix}${reply}`;
+          }
         }
+        const confirmNextCtx = withContext(
+          {
+            awaitingConfirmation: actionData,
+            ...(toolParams._selectedApplicant ? { selectedApplicant: toolParams._selectedApplicant } : {}),
+          },
+          { keepConfirmation: true },
+        );
         return {
           reply,
           action: actionData,
           executedTool: toolName,
+          nextPendingContext: confirmNextCtx,
         };
       }
 
 
       let reply = "";
+      let nextCtxPatch = {};
+      let payloadData = toolResult;
       if (toolName === "search_jobs") {
-        if (toolResult.count > 0) {
-          const preview = (toolResult.jobs || [])
-            .slice(0, 3)
-            .map((j) => `${j.title}${j.dailyWage ? ` (₹${j.dailyWage})` : ""}${j.location ? ` - ${j.location}` : ""}`)
-            .join("; ");
-          reply = lang === "hi"
-            ? `मुझे आपके लिए ${toolResult.count} सक्रिय काम मिले हैं: ${preview}। आप नीचे विवरण देख सकते हैं।`
-            : lang === "mr"
-              ? `मला आपल्यासाठी ${toolResult.count} सक्रिय कामे सापडली आहेत: ${preview}. आपण खालील तपशील पाहू शकता.`
-              : `I found ${toolResult.count} active job opportunity(s): ${preview}.`;
-        } else {
-          reply = lang === "hi"
-            ? "फिलहाल इस श्रेणी में कोई सक्रिय काम उपलब्ध नहीं है। क्या आप किसी अन्य ट्रेड में देखना चाहेंगे?"
-            : lang === "mr"
-              ? "सध्या या प्रकारात कोणतेही सक्रिय काम उपलब्ध नाही. तुम्हाला इतर प्रकारची कामे पाहायची आहेत का?"
-              : "No active jobs found matching that exact filter right now. Would you like to check nearby categories?";
+        let finalResult = toolResult;
+        if (toolParams.excludeIds?.length && (!toolResult?.jobs || toolResult.jobs.length === 0)) {
+          const retryParams = { ...toolParams };
+          delete retryParams.excludeIds;
+          finalResult = await executeToolFn("search_jobs", retryParams, auth);
         }
+        payloadData = finalResult;
+        reply = formatJobSearchReply({ toolResult: finalResult, lang, filters: toolParams });
+        const resultJobs = finalResult?.jobs || [];
+        const cleanFilters = { ...toolParams };
+        delete cleanFilters.excludeIds;
+        nextCtxPatch = {
+          lastJobs: resultJobs.length ? resultJobs : pendingContext.lastJobs || [],
+          selectedJob: resultJobs.length === 1 ? resultJobs[0] : null,
+          searchFilters: cleanFilters,
+          lastLocation: toolParams.location || pendingContext.lastLocation,
+          topic: "jobs",
+        };
+      } else if (toolName === "get_job_demand") {
+        reply =
+          toolResult.mode === "area"
+            ? formatAreaDemandReply({ toolResult, lang })
+            : formatTradeDemandReply({
+                toolResult,
+                isComparison: intentHint === "trade_compare",
+                lang,
+              });
+        nextCtxPatch = {
+          topic: "demand",
+          lastDemand: toolResult,
+          lastLocation: toolParams.location || pendingContext.lastLocation,
+          comparedTrades: toolParams._trackedTrades || pendingContext.comparedTrades || toolParams.trades,
+        };
       } else if (toolName === "get_weather_and_air_quality") {
         reply = lang === "hi"
           ? `वर्तमान में तापमान ${toolResult.temperature}°C है और मौसम ${toolResult.weatherDesc} है। ${toolResult.safetyAdvice}`
@@ -1164,6 +2005,14 @@ export async function processWithIntelligentAgent({
         reply = toolResult.voiceBriefing;
       } else if (toolName === "get_my_applications") {
         reply = formatApplicationsReply({ toolResult, toolParams, lang, intentHint });
+        const apps = toolResult.applications || [];
+        const matched = toolResult.matchedApplications || [];
+        nextCtxPatch = {
+          lastApplications: apps,
+          selectedApplication:
+            matched[0] || (apps.length === 1 ? apps[0] : pendingContext.selectedApplication || null),
+          topic: "applications",
+        };
       } else if (toolName === "get_my_ratings") {
         reply = formatRatingsReply({ toolResult, toolParams, lang });
       } else if (toolName === "respond_to_offer") {
@@ -1175,13 +2024,46 @@ export async function processWithIntelligentAgent({
           : lang === "mr"
             ? `आपल्या ${toolResult.count} जॉब पोस्ट आहेत${list ? `: ${list}` : ""}.`
             : `You currently have ${toolResult.count} job post(s) listed${list ? `: ${list}` : ""}.`;
+        const eJobs = toolResult.jobs || [];
+        nextCtxPatch = {
+          lastEmployerJobs: eJobs,
+          selectedEmployerJob: eJobs.length === 1 ? eJobs[0] : pendingContext.selectedEmployerJob || null,
+          topic: "employer_jobs",
+        };
       } else if (toolName === "get_job_applicants") {
-        const list = (toolResult.applicants || []).slice(0, 3).map((a) => `${a.workerName} (${a.jobTitle}, ${a.status})`).join("; ");
+        const apps = toolResult.applicants || [];
+        const list = apps.slice(0, 4).map((a) => `${a.workerName} (${a.jobTitle}, ${a.status})`).join("; ");
+        const jobLabel = toolParams._resolvedJob?.title || toolParams.jobHint || "";
+        const scopeHi = jobLabel ? `'${jobLabel}' के लिए ` : "";
+        const scopeEn = jobLabel ? `for '${jobLabel}'` : "across your postings";
         reply = lang === "hi"
-          ? `आपकी जॉब पोस्ट पर कुल ${toolResult.count} आवेदन हैं${list ? `: ${list}` : ""}।`
+          ? `${scopeHi}कुल ${toolResult.count} आवेदन हैं${list ? `: ${list}` : ""}।`
           : lang === "mr"
             ? `आपल्या जॉब पोस्टवर एकूण ${toolResult.count} अर्ज आहेत${list ? `: ${list}` : ""}.`
-            : `You have ${toolResult.count} candidate application(s) across your postings${list ? `: ${list}` : ""}.`;
+            : `You have ${toolResult.count} candidate application(s) ${scopeEn}${list ? `: ${list}` : ""}.`;
+        nextCtxPatch = {
+          lastApplicants: apps,
+          selectedApplicant: apps.length === 1 ? apps[0] : pendingContext.selectedApplicant || null,
+          selectedEmployerJob: toolParams._resolvedJob || pendingContext.selectedEmployerJob || null,
+          topic: "employer_applicants",
+        };
+      } else if (toolName === "decide_application") {
+        const statusWord = toolResult.status || toolParams.decision || "updated";
+        reply =
+          lang === "hi"
+            ? `${toolResult.workerName || "आवेदक"} (${toolResult.jobTitle || "जॉब"}) का आवेदन सफलतापूर्वक '${statusWord}' कर दिया गया है।`
+            : toolResult.message || `Application updated to '${statusWord}'.`;
+        const updatedApplicants = (pendingContext.lastApplicants || []).map((a) =>
+          a.applicationId === toolParams.applicationId ? { ...a, status: statusWord } : a,
+        );
+        const updatedSelected = pendingContext.selectedApplicant?.applicationId === toolParams.applicationId
+          ? { ...pendingContext.selectedApplicant, status: statusWord }
+          : pendingContext.selectedApplicant || { applicationId: toolParams.applicationId, status: statusWord };
+        nextCtxPatch = {
+          lastApplicants: updatedApplicants,
+          selectedApplicant: updatedSelected,
+          topic: "employer_applicants",
+        };
       } else if (toolName === "get_my_profile") {
         reply = formatProfileReply({ toolResult, lower, lang, role });
       } else if (toolName === "navigate_to_job") {
@@ -1192,6 +2074,10 @@ export async function processWithIntelligentAgent({
         reply = toolResult.message;
       } else if (toolName === "get_platform_help") {
         reply = toolResult.guidance;
+        nextCtxPatch = {
+          topic: "help",
+          lastPlatformHelpTopic: toolParams.topic || "general",
+        };
       } else if (toolName === "apply_for_job") {
         reply =
           lang === "hi"
@@ -1205,7 +2091,7 @@ export async function processWithIntelligentAgent({
 
       const actionPayload = {
         type: toolName,
-        data: toolResult,
+        data: payloadData,
       };
       if (toolName === "get_my_applications") {
         actionPayload.route = "/my-applications";
@@ -1223,6 +2109,7 @@ export async function processWithIntelligentAgent({
         reply,
         action: actionPayload,
         executedTool: toolName,
+        nextPendingContext: withContext(nextCtxPatch),
       };
     } catch (err) {
       return {
