@@ -25,7 +25,7 @@ export default function EmployerDetailsDialog({
   const phone = app.job?.contactInfo;
   return (
     <div
-      className="fixed inset-0 z-[9997] flex items-end justify-center bg-[rgba(11,27,61,0.5)] sm:items-center sm:p-5"
+      className="fixed inset-0 z-[9997] flex items-end justify-center bg-[rgba(27,26,63,0.5)] sm:items-center sm:p-5"
       onClick={onClose}
     >
       <div
@@ -33,19 +33,19 @@ export default function EmployerDetailsDialog({
         aria-modal="true"
         aria-labelledby="employer-dialog-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[420px] rounded-t-2xl bg-white p-6 shadow-[0_8px_30px_rgba(11,27,61,0.12)] sm:rounded-2xl"
+        className="w-full max-w-[420px] rounded-t-2xl bg-white p-6 shadow-[0_8px_30px_rgba(27,26,63,0.12)] sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#eaf1ff] text-[18px] font-bold text-[#1a4fc4]"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#eceefe] text-[18px] font-bold text-[#4338ca]"
               aria-hidden="true"
             >
               {(app.job?.companyName || "E").trim().charAt(0).toUpperCase()}
             </span>
             <h2
               id="employer-dialog-title"
-              className="m-0 break-words text-[19px] font-bold text-[#0b1b3d]"
+              className="m-0 break-words text-[19px] font-bold text-[#1b1a3f]"
             >
               {app.job?.companyName || L("Employer", "नियोक्ता", "मालक")}
             </h2>
@@ -54,21 +54,21 @@ export default function EmployerDetailsDialog({
             type="button"
             onClick={onClose}
             aria-label={L("Close", "बंद करें", "बंद करा")}
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#f3f6fb] text-[#0b1b3d] hover:bg-[#e6ecf5]"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#f2f2fd] text-[#1b1a3f] hover:bg-[#e9eaf8]"
           >
             <FiX size={18} aria-hidden="true" />
           </button>
         </div>
         <dl className="mb-0 mt-5 text-[14px]">
-          <div className="flex items-center justify-between gap-3 border-b border-[#edf1f7] py-2.5">
-            <dt className="text-[#5b6a88]">
+          <div className="flex items-center justify-between gap-3 border-b border-[#eeeffa] py-2.5">
+            <dt className="text-[#666b8f]">
               {L(
                 "Rating from workers",
                 "कामगारों की रेटिंग",
                 "कामगारांचे रेटिंग",
               )}
             </dt>
-            <dd className="m-0 font-medium text-[#0b1b3d]">
+            <dd className="m-0 font-medium text-[#1b1a3f]">
               {profile && profile.totalReviews > 0 ? (
                 <span className="inline-flex items-center gap-2">
                   <Stars value={profile.rating} /> {profile.rating.toFixed(1)} (
@@ -83,26 +83,26 @@ export default function EmployerDetailsDialog({
               )}
             </dd>
           </div>
-          <div className="flex items-center justify-between gap-3 border-b border-[#edf1f7] py-2.5">
-            <dt className="text-[#5b6a88]">
+          <div className="flex items-center justify-between gap-3 border-b border-[#eeeffa] py-2.5">
+            <dt className="text-[#666b8f]">
               {L("Jobs completed", "पूरे किए काम", "पूर्ण झालेली कामे")}
             </dt>
-            <dd className="m-0 font-medium text-[#0b1b3d]">
+            <dd className="m-0 font-medium text-[#1b1a3f]">
               {profile?.completedJobs ?? 0}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-3 py-2.5">
-            <dt className="text-[#5b6a88]">{L("Phone", "फ़ोन", "फोन")}</dt>
+            <dt className="text-[#666b8f]">{L("Phone", "फ़ोन", "फोन")}</dt>
             <dd className="m-0 font-medium">
               {phone ? (
                 <a
                   href={`tel:${phone}`}
-                  className="inline-flex items-center gap-1.5 text-[#1a4fc4] no-underline"
+                  className="inline-flex items-center gap-1.5 text-[#4338ca] no-underline"
                 >
                   <FiPhone size={14} aria-hidden="true" /> {phone}
                 </a>
               ) : (
-                <span className="text-[#8a96ae]">
+                <span className="text-[#8f93b5]">
                   {L(
                     "Not shared yet",
                     "अभी साझा नहीं",

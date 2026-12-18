@@ -28,7 +28,7 @@ export default function GenderPicker({
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.v)}
-            className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 py-2.5 text-[14px] font-semibold transition-all duration-150 ${on ? "border-[#1a6cf0] bg-[#eaf2ff] text-[#1a6cf0]" : "border-[#dbe3f0] bg-white text-[#5b6a85] hover:border-[#1a6cf0]/50"}`}
+            className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 py-2.5 text-[14px] font-semibold transition-all duration-150 ${on ? "border-[#1a6cf0] bg-[#eceefe] text-[#1a6cf0]" : "border-[#dbe3f0] bg-white text-[#5b6a85] hover:border-[#1a6cf0]/50"}`}
           >
             <span className="text-[20px]" aria-hidden="true">
               {o.emoji}

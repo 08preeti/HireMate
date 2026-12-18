@@ -208,7 +208,7 @@ export default function JobRouteMap({
           <span className="flex items-center gap-2">
             <Link
               href={loginHref}
-              className="rounded-md bg-brand px-3 py-1 font-semibold text-white no-underline"
+              className="rounded-md bg-[#6366f1] px-3 py-1 font-semibold text-white no-underline"
             >
               {L("Sign in", "लॉगिन", "लॉगिन")}
             </Link>
@@ -243,7 +243,7 @@ export default function JobRouteMap({
       )}
 
       <div
-        className={`relative overflow-hidden rounded-xl border border-[#e6ecf5] transition-[height] duration-300 ${live ? "h-[420px]" : "h-[280px]"}`}
+        className={`relative overflow-hidden rounded-xl border border-[#e9eaf8] transition-[height] duration-300 ${live ? "h-[420px]" : "h-[280px]"}`}
       >
         <MapViewLazy
           center={[dest.lat, dest.lng]}

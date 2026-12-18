@@ -52,9 +52,18 @@ import {
   profileCompletion,
   type CompletionKey,
 } from "@/lib/profileCompletion";
-import { dateOf, isCompleted, jobTitleOf, splitSkills } from "@/lib/workerApplications";
+import {
+  dateOf,
+  isCompleted,
+  jobTitleOf,
+  splitSkills,
+} from "@/lib/workerApplications";
 import { ApiError } from "@/services/api";
-import { getMyJobs, getWorkerProfile, updateWorkerProfile } from "@/services/workers";
+import {
+  getMyJobs,
+  getWorkerProfile,
+  updateWorkerProfile,
+} from "@/services/workers";
 import type { Application, ProfileVerificationSummary, Worker } from "@/types";
 
 const SKILL_OPTIONS = [
@@ -150,13 +159,13 @@ const draftFrom = (w: Worker): Draft => ({
 });
 
 const inputCls =
-  "min-h-[44px] w-full rounded-xl border border-[#cfd9ea] bg-white px-3.5 py-2.5 text-[16px] leading-snug text-[#0b1b3d] transition-colors placeholder:text-[#8a96ae] focus:border-[#1f6bff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff]";
+  "min-h-[44px] w-full rounded-xl border border-[#cfd9ea] bg-white px-3.5 py-2.5 text-[16px] leading-snug text-[#1b1a3f] transition-colors placeholder:text-[#8f93b5] focus:border-[#6366f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1]";
 
 const chipCls = (on: boolean) =>
-  `inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff] ${
+  `inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1] ${
     on
-      ? "border-[#1f6bff] bg-[#eaf2ff] text-[#1a4fc4]"
-      : "border-[#d8e1f0] bg-white text-[#33415f] hover:border-[#b7c8e6] hover:bg-[#f6f8fc]"
+      ? "border-[#6366f1] bg-[#eceefe] text-[#4338ca]"
+      : "border-[#d8e1f0] bg-white text-[#3b3e66] hover:border-[#c3c5ee] hover:bg-[#f7f7fe]"
   }`;
 
 function Field({
@@ -168,7 +177,11 @@ function Field({
   label: string;
   hint?: string;
   error?: string;
-  children: (props: { id: string; describedBy?: string; invalid?: boolean }) => ReactNode;
+  children: (props: {
+    id: string;
+    describedBy?: string;
+    invalid?: boolean;
+  }) => ReactNode;
 }) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
@@ -177,17 +190,21 @@ function Field({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-semibold text-[#33415f]">
+      <label htmlFor={id} className="text-[13px] font-semibold text-[#3b3e66]">
         {label}
       </label>
       {hint && (
-        <span id={hintId} className="text-[12px] text-[#6d7c99]">
+        <span id={hintId} className="text-[12px] text-[#7d82a5]">
           {hint}
         </span>
       )}
       {children({ id, describedBy, invalid: Boolean(error) || undefined })}
       {error && (
-        <span id={errId} role="alert" className="text-[12.5px] font-medium text-[#d6203a]">
+        <span
+          id={errId}
+          role="alert"
+          className="text-[12.5px] font-medium text-[#d6203a]"
+        >
           {error}
         </span>
       )}
@@ -206,14 +223,19 @@ function InfoTile({
   children: ReactNode;
   className?: string;
 }) {
-  const hasValue = children !== null && children !== undefined && children !== "";
+  const hasValue =
+    children !== null && children !== undefined && children !== "";
   return (
-    <div className={`rounded-xl border border-[#edf1f7] bg-[#f8fafd] px-4 py-3 ${className}`}>
-      <dt className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[#74829c]">
+    <div
+      className={`hm-worker-glass-subtle rounded-xl px-4 py-3 ${className}`}
+    >
+      <dt className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[#8a8eb0]">
         {icon}
         <span>{label}</span>
       </dt>
-      <dd className={`m-0 mt-1 text-[15px] font-medium ${hasValue ? "text-[#0b1b3d]" : "text-[#9aa5ba]"}`}>
+      <dd
+        className={`m-0 mt-1 text-[15px] font-medium ${hasValue ? "text-[#1b1a3f]" : "text-[#a0a4c2]"}`}
+      >
         {hasValue ? children : "—"}
       </dd>
     </div>
@@ -232,13 +254,13 @@ function EmptyPrompt({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-[#d6e0f0] bg-[#fafcff] px-4 py-3.5">
-      <p className="m-0 text-[13.5px] text-[#5b6a88]">{text}</p>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-[#e1e2f5] bg-[#f8f8ff] px-4 py-3.5">
+      <p className="m-0 text-[13.5px] text-[#666b8f]">{text}</p>
       <button
         type="button"
         onClick={onAction}
         disabled={disabled}
-        className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#eef4ff] px-3 py-1.5 text-[13px] font-semibold text-[#1a4fc4] transition-colors hover:bg-[#dfeaff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff] disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#f0f1ff] px-3 py-1.5 text-[13px] font-semibold text-[#4338ca] transition-colors hover:bg-[#dfeaff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1] disabled:cursor-not-allowed disabled:opacity-40"
       >
         <FiPlus size={14} aria-hidden="true" />
         {actionLabel}
@@ -316,7 +338,8 @@ export default function WorkerProfile() {
         .filter((a) => isCompleted(a) && (a.rating ?? 0) > 0)
         .sort(
           (a, b) =>
-            new Date(b.updatedAt ?? 0).getTime() - new Date(a.updatedAt ?? 0).getTime(),
+            new Date(b.updatedAt ?? 0).getTime() -
+            new Date(a.updatedAt ?? 0).getTime(),
         ),
     [apps],
   );
@@ -365,7 +388,8 @@ export default function WorkerProfile() {
     setErrors({});
   };
 
-  const patch = (p: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...p } : d));
+  const patch = (p: Partial<Draft>) =>
+    setDraft((d) => (d ? { ...d, ...p } : d));
 
   const validate = (key: SectionKey, d: Draft): Record<string, string> => {
     const e: Record<string, string> = {};
@@ -386,7 +410,11 @@ export default function WorkerProfile() {
     }
     if (key === "contact") {
       if (d.location.length > 100)
-        e.location = L("At most 100 characters.", "अधिकतम 100 अक्षर।", "जास्तीत जास्त 100 अक्षरे.");
+        e.location = L(
+          "At most 100 characters.",
+          "अधिकतम 100 अक्षर।",
+          "जास्तीत जास्त 100 अक्षरे.",
+        );
       if (d.address.trim() && d.address.trim().length < 5)
         e.address = L(
           "Enter full street/house address (min 5 chars).",
@@ -470,7 +498,11 @@ export default function WorkerProfile() {
         "समाप्ती वेळ सुरुवातीनंतर असावी.",
       );
     if (key === "about" && d.about.length > 500)
-      e.about = L("At most 500 characters.", "अधिकतम 500 अक्षर।", "जास्तीत जास्त 500 अक्षरे.");
+      e.about = L(
+        "At most 500 characters.",
+        "अधिकतम 500 अक्षर।",
+        "जास्तीत जास्त 500 अक्षरे.",
+      );
     return e;
   };
 
@@ -500,7 +532,8 @@ export default function WorkerProfile() {
         return { skills: d.skills.join(", ") };
       case "experience":
         return {
-          experienceYears: d.experienceYears.trim() === "" ? null : Number(d.experienceYears),
+          experienceYears:
+            d.experienceYears.trim() === "" ? null : Number(d.experienceYears),
           experienceDetails: d.experienceDetails,
         };
       case "preferred":
@@ -541,7 +574,10 @@ export default function WorkerProfile() {
       setWorker(merged);
       cacheWorker(merged);
       cancelEdit();
-      toast(L("Profile saved.", "प्रोफ़ाइल सेव हो गई।", "प्रोफाइल सेव्ह झाली."), "success");
+      toast(
+        L("Profile saved.", "प्रोफ़ाइल सेव हो गई।", "प्रोफाइल सेव्ह झाली."),
+        "success",
+      );
     } catch (caught) {
       toast(
         caught instanceof ApiError && caught.message
@@ -563,7 +599,11 @@ export default function WorkerProfile() {
     if (!file) return;
     if (!file.type.startsWith("image/"))
       return void toast(
-        L("Please choose an image.", "कृपया एक फोटो चुनें।", "कृपया फोटो निवडा."),
+        L(
+          "Please choose an image.",
+          "कृपया एक फोटो चुनें।",
+          "कृपया फोटो निवडा.",
+        ),
         "error",
       );
     if (file.size > 2 * 1024 * 1024)
@@ -615,13 +655,20 @@ export default function WorkerProfile() {
   const initial = (worker.name || "W").trim().charAt(0).toUpperCase();
   const dayLabel = (k: string) => {
     const item = DAYS.find((x) => x.key === k);
-    return item ? (language === "hi" ? item.hi : language === "mr" ? item.mr : item.en) : k;
+    return item
+      ? language === "hi"
+        ? item.hi
+        : language === "mr"
+          ? item.mr
+          : item.en
+      : k;
   };
   const availabilityText = av?.days?.length
     ? `${av.days.map(dayLabel).join(", ")}${av.from && av.to ? ` • ${av.from}–${av.to}` : ""}`
     : "";
 
-  const isVerified = worker.verified === true || worker.verificationStatus === "approved";
+  const isVerified =
+    worker.verified === true || worker.verificationStatus === "approved";
   const missingItems = completion.items.filter((i) => !i.done);
   const doneCount = completion.items.length - missingItems.length;
 
@@ -637,22 +684,29 @@ export default function WorkerProfile() {
     return (
       <section
         id={`card-${key}`}
-        className={`${CARD} p-5 shadow-[0_1px_2px_rgba(11,27,61,0.03)] transition-shadow hover:shadow-[0_4px_14px_rgba(11,27,61,0.05)] sm:p-6`}
+        className={`${CARD} p-5 transition-all hover:bg-white/90 sm:p-6`}
         aria-labelledby={`sec-${key}`}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eef4ff] text-[#1f6bff]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f0f1ff] text-[#6366f1]"
             >
               {icon}
             </span>
             <div className="min-w-0">
-              <h2 id={`sec-${key}`} className="m-0 text-[16.5px] font-bold text-[#0b1b3d]">
+              <h2
+                id={`sec-${key}`}
+                className="m-0 text-[16.5px] font-bold text-[#1b1a3f]"
+              >
                 {title}
               </h2>
-              {subtitle && <p className="m-0 mt-0.5 text-[12.5px] text-[#6d7c99]">{subtitle}</p>}
+              {subtitle && (
+                <p className="m-0 mt-0.5 text-[12.5px] text-[#7d82a5]">
+                  {subtitle}
+                </p>
+              )}
             </div>
           </div>
           {!isEditing && (
@@ -661,7 +715,7 @@ export default function WorkerProfile() {
               onClick={() => startEdit(key)}
               disabled={editing !== null}
               aria-label={`${L("Edit", "बदलें", "बदला")} ${title}`}
-              className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#dde4f0] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#1a4fc4] transition-colors hover:border-[#b9c9e8] hover:bg-[#f2f7ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[#dfe0f4] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#4338ca] transition-colors hover:border-[#b9c9e8] hover:bg-[#f3f3ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <FiEdit2 size={13} aria-hidden="true" />
               <span>{L("Edit", "बदलें", "बदला")}</span>
@@ -676,7 +730,7 @@ export default function WorkerProfile() {
               e.preventDefault();
               void save();
             }}
-            className="space-y-4 border-t border-[#eef2f8] pt-4"
+            className="space-y-4 border-t border-[#f0f0fa] pt-4"
             noValidate
           >
             {form}
@@ -685,16 +739,18 @@ export default function WorkerProfile() {
                 type="button"
                 onClick={cancelEdit}
                 disabled={saving}
-                className="min-h-[42px] cursor-pointer rounded-xl border border-[#dde4f0] bg-white px-4 py-2 text-[14px] font-medium text-[#0b1b3d] transition-colors hover:bg-[#f6f8fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff] disabled:opacity-50"
+                className="min-h-[42px] cursor-pointer rounded-xl border border-[#dfe0f4] bg-white px-4 py-2 text-[14px] font-medium text-[#1b1a3f] transition-colors hover:bg-[#f7f7fe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1] disabled:opacity-50"
               >
                 {L("Cancel", "रद्द करें", "रद्द करा")}
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="min-h-[42px] cursor-pointer rounded-xl bg-[#1f6bff] px-5 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[#1859d6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff] disabled:opacity-60"
+                className="min-h-[42px] cursor-pointer rounded-xl bg-[#6366f1] px-5 py-2 text-[14px] font-semibold text-white transition-colors hover:bg-[#4f46e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1] disabled:opacity-60"
               >
-                {saving ? "…" : L("Save changes", "बदलाव सेव करें", "बदल सेव्ह करा")}
+                {saving
+                  ? "…"
+                  : L("Save changes", "बदलाव सेव करें", "बदल सेव्ह करा")}
               </button>
             </div>
           </form>
@@ -730,10 +786,14 @@ export default function WorkerProfile() {
           <button
             type="button"
             onClick={() => setPreview(true)}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#d6e0f0] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#0b1b3d] shadow-[0_1px_2px_rgba(11,27,61,0.04)] transition-colors hover:border-[#b7c8e6] hover:bg-[#f6f9ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff]"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#e1e2f5] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#1b1a3f] shadow-[0_1px_2px_rgba(27,26,63,0.04)] transition-colors hover:border-[#c3c5ee] hover:bg-[#f4f4ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1]"
           >
-            <FiEye size={16} className="text-[#1f6bff]" aria-hidden="true" />
-            {L("Preview as employer", "नियोक्ता के रूप में देखें", "मालकाच्या दृष्टीने पहा")}
+            <FiEye size={16} className="text-[#6366f1]" aria-hidden="true" />
+            {L(
+              "Preview as employer",
+              "नियोक्ता के रूप में देखें",
+              "मालकाच्या दृष्टीने पहा",
+            )}
           </button>
         }
       />
@@ -752,22 +812,26 @@ export default function WorkerProfile() {
       {/* Hero Identity & Photo Card */}
       <section
         aria-labelledby="profile-hero-name"
-        className="overflow-hidden rounded-2xl border border-[#dbe5f5] bg-gradient-to-br from-[#f1f6ff] via-white to-[#f8fbff] p-5 shadow-[0_2px_10px_rgba(18,52,120,0.05)] sm:p-6"
+        className="hm-worker-glass-hero relative overflow-hidden rounded-2xl p-5 sm:p-6"
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
             {/* Avatar + quick photo picker */}
             <div className="relative self-start sm:self-auto">
-              <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-white bg-[#eaf2ff] shadow-[0_4px_12px_rgba(31,107,255,0.14)]">
+              <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-white bg-[#eceefe] shadow-[0_4px_12px_rgba(99,102,241,0.14)]">
                 {photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={photo}
-                    alt={L("Your profile photo", "आपकी प्रोफ़ाइल फोटो", "तुमचा प्रोफाइल फोटो")}
+                    alt={L(
+                      "Your profile photo",
+                      "आपकी प्रोफ़ाइल फोटो",
+                      "तुमचा प्रोफाइल फोटो",
+                    )}
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center text-[32px] font-bold text-[#1a4fc4]">
+                  <span className="flex h-full w-full items-center justify-center text-[32px] font-bold text-[#4338ca]">
                     {initial}
                   </span>
                 )}
@@ -778,7 +842,11 @@ export default function WorkerProfile() {
                 accept="image/*"
                 className="sr-only"
                 onChange={onPhoto}
-                aria-label={L("Upload profile photo", "प्रोफ़ाइल फोटो अपलोड करें", "प्रोफाइल फोटो अपलोड करा")}
+                aria-label={L(
+                  "Upload profile photo",
+                  "प्रोफ़ाइल फोटो अपलोड करें",
+                  "प्रोफाइल फोटो अपलोड करा",
+                )}
               />
               <button
                 type="button"
@@ -788,7 +856,7 @@ export default function WorkerProfile() {
                     ? L("Change photo", "फोटो बदलें", "फोटो बदला")
                     : L("Add photo", "फोटो जोड़ें", "फोटो जोडा")
                 }
-                className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#1f6bff] text-white shadow-sm transition-colors hover:bg-[#1859d6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff]"
+                className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#6366f1] text-white shadow-sm transition-colors hover:bg-[#4f46e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1]"
               >
                 <FiCamera size={15} aria-hidden="true" />
               </button>
@@ -799,7 +867,7 @@ export default function WorkerProfile() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2
                   id="profile-hero-name"
-                  className="m-0 truncate text-[22px] font-bold tracking-tight text-[#0b1b3d] sm:text-[24px]"
+                  className="m-0 truncate text-[22px] font-bold tracking-tight text-[#1b1a3f] sm:text-[24px]"
                 >
                   {worker.name}
                 </h2>
@@ -811,53 +879,79 @@ export default function WorkerProfile() {
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[12px] font-semibold text-amber-800">
                     <FiClock size={12} aria-hidden="true" />
-                    {L("Verification Pending", "सत्यापन लंबित", "पडताळणी प्रलंबित")}
+                    {L(
+                      "Verification Pending",
+                      "सत्यापन लंबित",
+                      "पडताळणी प्रलंबित",
+                    )}
                   </span>
                 )}
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
                     isAvailable
                       ? "bg-[#e7f7ef] text-[#047857]"
-                      : "bg-[#f1f4f9] text-[#5b6a88]"
+                      : "bg-[#f2f2fb] text-[#666b8f]"
                   }`}
                 >
                   <span
                     aria-hidden="true"
                     className={`h-1.5 w-1.5 rounded-full ${
-                      isAvailable ? "bg-[#059669]" : "bg-[#8a96ae]"
+                      isAvailable ? "bg-[#059669]" : "bg-[#8f93b5]"
                     }`}
                   />
                   {isAvailable
-                    ? L("Available for work", "काम के लिए उपलब्ध", "कामासाठी उपलब्ध")
+                    ? L(
+                        "Available for work",
+                        "काम के लिए उपलब्ध",
+                        "कामासाठी उपलब्ध",
+                      )
                     : L("Not available", "उपलब्ध नहीं", "उपलब्ध नाही")}
                 </span>
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px] text-[#4b5b79]">
                 {skills.length > 0 && (
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#1a4fc4]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#4338ca]">
                     <FiTool size={13} aria-hidden="true" />
-                    {skills.slice(0, 3).map((s) => localizedTradeLabel(s, language)).join(" · ")}
+                    {skills
+                      .slice(0, 3)
+                      .map((s) => localizedTradeLabel(s, language))
+                      .join(" · ")}
                     {skills.length > 3 ? ` +${skills.length - 3}` : ""}
                   </span>
                 )}
                 {worker.location && (
                   <span className="inline-flex items-center gap-1">
-                    <FiMapPin size={13} className="text-[#74829c]" aria-hidden="true" />
+                    <FiMapPin
+                      size={13}
+                      className="text-[#8a8eb0]"
+                      aria-hidden="true"
+                    />
                     {localizedLocation(worker.location, language)}
                   </span>
                 )}
                 {worker.experienceYears != null && (
                   <span className="inline-flex items-center gap-1">
-                    <FiBriefcase size={13} className="text-[#74829c]" aria-hidden="true" />
-                    {worker.experienceYears} {L("yrs exp", "वर्ष अनुभव", "वर्षे अनुभव")}
+                    <FiBriefcase
+                      size={13}
+                      className="text-[#8a8eb0]"
+                      aria-hidden="true"
+                    />
+                    {worker.experienceYears}{" "}
+                    {L("yrs exp", "वर्ष अनुभव", "वर्षे अनुभव")}
                   </span>
                 )}
                 {totalReviews > 0 && (
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#0b1b3d]">
-                    <FiStar size={13} className="fill-[#f5b301] text-[#f5b301]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#1b1a3f]">
+                    <FiStar
+                      size={13}
+                      className="fill-[#f5b301] text-[#f5b301]"
+                      aria-hidden="true"
+                    />
                     {rating.toFixed(1)}
-                    <span className="font-normal text-[#6d7c99]">({totalReviews})</span>
+                    <span className="font-normal text-[#7d82a5]">
+                      ({totalReviews})
+                    </span>
                   </span>
                 )}
               </div>
@@ -866,7 +960,7 @@ export default function WorkerProfile() {
                 <button
                   type="button"
                   onClick={() => photoRef.current?.click()}
-                  className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#d6e0f0] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#0b1b3d] transition-colors hover:bg-[#f6f8fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff]"
+                  className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#e1e2f5] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#1b1a3f] transition-colors hover:bg-[#f7f7fe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1]"
                 >
                   <FiCamera size={13} aria-hidden="true" />
                   {photo
@@ -883,7 +977,7 @@ export default function WorkerProfile() {
                     {L("Remove", "हटाएँ", "काढा")}
                   </button>
                 )}
-                <span className="text-[12px] text-[#74829c]">
+                <span className="text-[12px] text-[#8a8eb0]">
                   {L(
                     "Photo saved on this device only • Under 2 MB",
                     "फ़ोटो केवल इस डिवाइस पर सेव • 2 MB से कम",
@@ -899,27 +993,37 @@ export default function WorkerProfile() {
         <div className="mt-5 border-t border-[#e4ecf8] pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="text-[13px] font-semibold text-[#0b1b3d]">
-                {L("Profile completeness", "प्रोफ़ाइल पूर्णता", "प्रोफाइल पूर्णता")}
+              <span className="text-[13px] font-semibold text-[#1b1a3f]">
+                {L(
+                  "Profile completeness",
+                  "प्रोफ़ाइल पूर्णता",
+                  "प्रोफाइल पूर्णता",
+                )}
               </span>
-              <span className="rounded-full bg-[#eaf2ff] px-2 py-0.5 text-[12px] font-bold text-[#1a4fc4]">
+              <span className="rounded-full bg-[#eceefe] px-2 py-0.5 text-[12px] font-bold text-[#4338ca]">
                 {doneCount}/{completion.items.length}
               </span>
             </div>
-            <span className="text-[15px] font-bold text-[#0b1b3d]">{completion.percent}%</span>
+            <span className="text-[15px] font-bold text-[#1b1a3f]">
+              {completion.percent}%
+            </span>
           </div>
 
           <div
-            className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#e3ebf7]"
+            className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#e4e5f6]"
             role="progressbar"
             aria-valuenow={completion.percent}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={L("Profile completion", "प्रोफ़ाइल पूर्णता", "प्रोफाइल पूर्णता")}
+            aria-label={L(
+              "Profile completion",
+              "प्रोफ़ाइल पूर्णता",
+              "प्रोफाइल पूर्णता",
+            )}
           >
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                completion.percent === 100 ? "bg-[#059669]" : "bg-[#1f6bff]"
+                completion.percent === 100 ? "bg-[#059669]" : "bg-[#6366f1]"
               }`}
               style={{ width: `${completion.percent}%` }}
             />
@@ -936,7 +1040,7 @@ export default function WorkerProfile() {
             </p>
           ) : (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-[12.5px] font-medium text-[#5b6a88]">
+              <span className="text-[12.5px] font-medium text-[#666b8f]">
                 {L("Complete next:", "आगे जोड़ें:", "पुढे पूर्ण करा:")}
               </span>
               {missingItems.map((item) => {
@@ -946,8 +1050,10 @@ export default function WorkerProfile() {
                   <button
                     key={item.key}
                     type="button"
-                    onClick={() => jumpToSection(COMPLETION_TO_SECTION[item.key])}
-                    className="inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border border-[#d0def5] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#1a4fc4] transition-colors hover:border-[#1f6bff] hover:bg-[#eef4ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff]"
+                    onClick={() =>
+                      jumpToSection(COMPLETION_TO_SECTION[item.key])
+                    }
+                    className="inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border border-[#d0def5] bg-white px-2.5 py-1 text-[12px] font-semibold text-[#4338ca] transition-colors hover:border-[#6366f1] hover:bg-[#f0f1ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1]"
                   >
                     <FiPlus size={12} aria-hidden="true" />
                     {label}
@@ -968,12 +1074,19 @@ export default function WorkerProfile() {
             L("Personal Information", "व्यक्तिगत जानकारी", "वैयक्तिक माहिती"),
             <FiUser size={17} />,
             <dl className="m-0 grid gap-3 sm:grid-cols-2">
-              <InfoTile label={L("Full Name", "पूरा नाम", "पूर्ण नाव")}>{worker.name}</InfoTile>
-              <InfoTile label={L("Gender", "लिंग", "लिंग")}>{genderLabel}</InfoTile>
+              <InfoTile label={L("Full Name", "पूरा नाम", "पूर्ण नाव")}>
+                {worker.name}
+              </InfoTile>
+              <InfoTile label={L("Gender", "लिंग", "लिंग")}>
+                {genderLabel}
+              </InfoTile>
             </dl>,
             d && (
               <div className="space-y-4">
-                <Field label={L("Full Name *", "पूरा नाम *", "पूर्ण नाव *")} error={err("name")}>
+                <Field
+                  label={L("Full Name *", "पूरा नाम *", "पूर्ण नाव *")}
+                  error={err("name")}
+                >
                   {({ id: fieldId, describedBy, invalid }) => (
                     <input
                       id={fieldId}
@@ -990,7 +1103,7 @@ export default function WorkerProfile() {
                   )}
                 </Field>
                 <div>
-                  <span className="mb-1.5 block text-[13px] font-semibold text-[#33415f]">
+                  <span className="mb-1.5 block text-[13px] font-semibold text-[#3b3e66]">
                     {L("Gender", "लिंग", "लिंग")}
                   </span>
                   <GenderPicker
@@ -1013,7 +1126,7 @@ export default function WorkerProfile() {
                 {skills.map((s) => (
                   <span
                     key={s}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#d6e4ff] bg-[#eef4ff] px-3.5 py-1.5 text-[13.5px] font-semibold text-[#1a4fb0]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#d6e4ff] bg-[#f0f1ff] px-3.5 py-1.5 text-[13.5px] font-semibold text-[#4338ca]"
                   >
                     {localizedTradeLabel(s, language)}
                   </span>
@@ -1041,10 +1154,15 @@ export default function WorkerProfile() {
                   {[
                     ...SKILL_OPTIONS,
                     ...d.skills.filter(
-                      (s) => !SKILL_OPTIONS.some((o) => o.toLowerCase() === s.toLowerCase()),
+                      (s) =>
+                        !SKILL_OPTIONS.some(
+                          (o) => o.toLowerCase() === s.toLowerCase(),
+                        ),
                     ),
                   ].map((s) => {
-                    const on = d.skills.some((x) => x.toLowerCase() === s.toLowerCase());
+                    const on = d.skills.some(
+                      (x) => x.toLowerCase() === s.toLowerCase(),
+                    );
                     return (
                       <button
                         key={s}
@@ -1053,7 +1171,9 @@ export default function WorkerProfile() {
                         onClick={() =>
                           patch({
                             skills: on
-                              ? d.skills.filter((x) => x.toLowerCase() !== s.toLowerCase())
+                              ? d.skills.filter(
+                                  (x) => x.toLowerCase() !== s.toLowerCase(),
+                                )
                               : [...d.skills, s],
                           })
                         }
@@ -1066,7 +1186,10 @@ export default function WorkerProfile() {
                   })}
                 </div>
                 {err("skills") && (
-                  <span role="alert" className="mt-2 block text-[12.5px] font-medium text-[#d6203a]">
+                  <span
+                    role="alert"
+                    className="mt-2 block text-[12.5px] font-medium text-[#d6203a]"
+                  >
                     {err("skills")}
                   </span>
                 )}
@@ -1082,7 +1205,7 @@ export default function WorkerProfile() {
             L("About Me", "मेरे बारे में", "माझ्याबद्दल"),
             <FiUser size={17} />,
             worker.about ? (
-              <p className="m-0 rounded-xl border border-[#edf1f7] bg-[#f8fafd] px-4 py-3.5 whitespace-pre-line text-[14.5px] leading-relaxed text-[#1f2a44]">
+              <p className="m-0 rounded-xl border border-[#eeeffa] bg-[#f9f9ff] px-4 py-3.5 whitespace-pre-line text-[14.5px] leading-relaxed text-[#2a2c52]">
                 {worker.about}
               </p>
             ) : (
@@ -1136,7 +1259,7 @@ export default function WorkerProfile() {
                     : ""}
                 </InfoTile>
                 <InfoTile label={L("Previous work", "पिछला काम", "मागील काम")}>
-                  <span className="whitespace-pre-line font-normal text-[#1f2a44]">
+                  <span className="whitespace-pre-line font-normal text-[#2a2c52]">
                     {worker.experienceDetails}
                   </span>
                 </InfoTile>
@@ -1156,7 +1279,11 @@ export default function WorkerProfile() {
             d && (
               <div className="space-y-4">
                 <Field
-                  label={L("Years of experience", "अनुभव के वर्ष", "अनुभवाची वर्षे")}
+                  label={L(
+                    "Years of experience",
+                    "अनुभव के वर्ष",
+                    "अनुभवाची वर्षे",
+                  )}
                   error={err("experienceYears")}
                 >
                   {({ id: fieldId, describedBy, invalid }) => (
@@ -1168,7 +1295,9 @@ export default function WorkerProfile() {
                       min={0}
                       max={60}
                       value={d.experienceYears}
-                      onChange={(e) => patch({ experienceYears: e.target.value })}
+                      onChange={(e) =>
+                        patch({ experienceYears: e.target.value })
+                      }
                       aria-invalid={invalid}
                       aria-describedby={describedBy}
                       className={inputCls}
@@ -1191,7 +1320,9 @@ export default function WorkerProfile() {
                       rows={4}
                       maxLength={500}
                       value={d.experienceDetails}
-                      onChange={(e) => patch({ experienceDetails: e.target.value })}
+                      onChange={(e) =>
+                        patch({ experienceDetails: e.target.value })
+                      }
                       aria-invalid={invalid}
                       aria-describedby={describedBy}
                       className={`${inputCls} resize-y`}
@@ -1204,20 +1335,42 @@ export default function WorkerProfile() {
 
           {section(
             "contact",
-            L("Contact & Residential Address", "संपर्क और आवासीय पता", "संपर्क आणि निवासी पत्ता"),
+            L(
+              "Contact & Residential Address",
+              "संपर्क और आवासीय पता",
+              "संपर्क आणि निवासी पत्ता",
+            ),
             <FiHome size={17} />,
             <dl className="m-0 grid gap-3 sm:grid-cols-2">
-              <InfoTile label={L("Phone", "फ़ोन", "फोन")} icon={<FiPhone size={12} aria-hidden="true" />}>
+              <InfoTile
+                label={L("Phone", "फ़ोन", "फोन")}
+                icon={<FiPhone size={12} aria-hidden="true" />}
+              >
                 {worker.phone || worker.contact}
               </InfoTile>
-              <InfoTile label={L("Home area", "घर का इलाका", "घराचा परिसर")} icon={<FiMapPin size={12} aria-hidden="true" />}>
+              <InfoTile
+                label={L("Home area", "घर का इलाका", "घराचा परिसर")}
+                icon={<FiMapPin size={12} aria-hidden="true" />}
+              >
                 {localizedLocation(worker.location, language)}
               </InfoTile>
-              <InfoTile label={L("Residential address", "पूरा पता", "संपूर्ण पत्ता")} className="sm:col-span-2">
+              <InfoTile
+                label={L("Residential address", "पूरा पता", "संपूर्ण पत्ता")}
+                className="sm:col-span-2"
+              >
                 {worker.address}
               </InfoTile>
-              <InfoTile label={L("City / State / PIN", "शहर / राज्य / पिन", "शहर / राज्य / पिन")} className="sm:col-span-2">
-                {[worker.city, worker.state, worker.pincode].filter(Boolean).join(", ")}
+              <InfoTile
+                label={L(
+                  "City / State / PIN",
+                  "शहर / राज्य / पिन",
+                  "शहर / राज्य / पिन",
+                )}
+                className="sm:col-span-2"
+              >
+                {[worker.city, worker.state, worker.pincode]
+                  .filter(Boolean)
+                  .join(", ")}
               </InfoTile>
             </dl>,
             d && (
@@ -1238,11 +1391,14 @@ export default function WorkerProfile() {
                       value={worker.phone || worker.contact || ""}
                       readOnly
                       disabled
-                      className={`${inputCls} cursor-not-allowed bg-[#f3f5f9] text-[#5b6a88]`}
+                      className={`${inputCls} cursor-not-allowed bg-[#f2f2fb] text-[#666b8f]`}
                     />
                   )}
                 </Field>
-                <Field label={L("Home area", "घर का इलाका", "घराचा परिसर")} error={err("location")}>
+                <Field
+                  label={L("Home area", "घर का इलाका", "घराचा परिसर")}
+                  error={err("location")}
+                >
                   {({ id: fieldId, describedBy, invalid }) => (
                     <input
                       id={fieldId}
@@ -1310,7 +1466,10 @@ export default function WorkerProfile() {
                       />
                     )}
                   </Field>
-                  <Field label={L("PIN Code *", "पिन कोड *", "पिन कोड *")} error={err("pincode")}>
+                  <Field
+                    label={L("PIN Code *", "पिन कोड *", "पिन कोड *")}
+                    error={err("pincode")}
+                  >
                     {({ id: fieldId, describedBy, invalid }) => (
                       <input
                         id={fieldId}
@@ -1319,7 +1478,13 @@ export default function WorkerProfile() {
                         inputMode="numeric"
                         autoComplete="postal-code"
                         value={d.pincode}
-                        onChange={(e) => patch({ pincode: e.target.value.replace(/\D/g, "").slice(0, 6) })}
+                        onChange={(e) =>
+                          patch({
+                            pincode: e.target.value
+                              .replace(/\D/g, "")
+                              .slice(0, 6),
+                          })
+                        }
                         maxLength={6}
                         aria-invalid={invalid}
                         aria-describedby={describedBy}
@@ -1334,7 +1499,11 @@ export default function WorkerProfile() {
 
           {section(
             "preferred",
-            L("Preferred Work Location", "पसंदीदा काम का स्थान", "पसंतीचे कामाचे ठिकाण"),
+            L(
+              "Preferred Work Location",
+              "पसंदीदा काम का स्थान",
+              "पसंतीचे कामाचे ठिकाण",
+            ),
             <FiMapPin size={17} />,
             areas.length ? (
               <div className="flex flex-wrap gap-2">
@@ -1391,11 +1560,19 @@ export default function WorkerProfile() {
 
           {section(
             "identity",
-            L("Government ID Proof", "सरकारी पहचान पत्र", "शासकीय ओळखपत्र पुरावा"),
+            L(
+              "Government ID Proof",
+              "सरकारी पहचान पत्र",
+              "शासकीय ओळखपत्र पुरावा",
+            ),
             <FiShield size={17} />,
             <dl className="m-0 grid gap-3 sm:grid-cols-2">
-              <InfoTile label={L("ID Type", "पहचान प्रकार", "ओळखपत्र प्रकार")}>{idTypeLabel}</InfoTile>
-              <InfoTile label={L("ID Number (Masked)", "पहचान नंबर", "ओळखपत्र क्रमांक")}>
+              <InfoTile label={L("ID Type", "पहचान प्रकार", "ओळखपत्र प्रकार")}>
+                {idTypeLabel}
+              </InfoTile>
+              <InfoTile
+                label={L("ID Number (Masked)", "पहचान नंबर", "ओळखपत्र क्रमांक")}
+              >
                 {worker.governmentIdMasked || ""}
               </InfoTile>
             </dl>,
@@ -1414,12 +1591,16 @@ export default function WorkerProfile() {
                       id={fieldId}
                       name="governmentIdType"
                       value={d.governmentIdType}
-                      onChange={(e) => patch({ governmentIdType: e.target.value })}
+                      onChange={(e) =>
+                        patch({ governmentIdType: e.target.value })
+                      }
                       aria-invalid={invalid}
                       aria-describedby={describedBy}
                       className={inputCls}
                     >
-                      <option value="">{L("Select ID type", "चुनें", "निवडा")}</option>
+                      <option value="">
+                        {L("Select ID type", "चुनें", "निवडा")}
+                      </option>
                       <option value="aadhaar">Aadhaar Card</option>
                       <option value="pan">PAN Card</option>
                       <option value="driving_license">Driving License</option>
@@ -1433,7 +1614,11 @@ export default function WorkerProfile() {
                   hint={
                     worker.governmentIdMasked
                       ? `${worker.governmentIdMasked} (${L("re-enter to change", "बदलने के लिए फिर लिखें", "बदलण्यासाठी पुन्हा लिहा")})`
-                      : L("Enter Aadhaar / PAN / DL number", "नंबर दर्ज करें", "क्रमांक लिहा")
+                      : L(
+                          "Enter Aadhaar / PAN / DL number",
+                          "नंबर दर्ज करें",
+                          "क्रमांक लिहा",
+                        )
                   }
                   error={err("governmentIdNumber")}
                 >
@@ -1445,7 +1630,9 @@ export default function WorkerProfile() {
                       autoCapitalize="none"
                       spellCheck={false}
                       value={d.governmentIdNumber}
-                      onChange={(e) => patch({ governmentIdNumber: e.target.value })}
+                      onChange={(e) =>
+                        patch({ governmentIdNumber: e.target.value })
+                      }
                       maxLength={30}
                       aria-invalid={invalid}
                       aria-describedby={describedBy}
@@ -1507,18 +1694,22 @@ export default function WorkerProfile() {
                 className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-[13.5px] font-semibold ${
                   isAvailable
                     ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    : "border-[#e6ecf5] bg-[#f8fafd] text-[#5b6a88]"
+                    : "border-[#e9eaf8] bg-[#f9f9ff] text-[#666b8f]"
                 }`}
               >
                 <span className="inline-flex items-center gap-2">
                   <span
                     aria-hidden="true"
                     className={`h-2 w-2 rounded-full ${
-                      isAvailable ? "bg-emerald-600" : "bg-[#8a96ae]"
+                      isAvailable ? "bg-emerald-600" : "bg-[#8f93b5]"
                     }`}
                   />
                   {isAvailable
-                    ? L("Available for work", "काम के लिए उपलब्ध", "कामासाठी उपलब्ध")
+                    ? L(
+                        "Available for work",
+                        "काम के लिए उपलब्ध",
+                        "कामासाठी उपलब्ध",
+                      )
                     : L(
                         "Not available for work",
                         "काम के लिए उपलब्ध नहीं",
@@ -1528,7 +1719,7 @@ export default function WorkerProfile() {
               </div>
 
               <div>
-                <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-[#74829c]">
+                <div className="mb-2 text-[11.5px] font-semibold uppercase tracking-wider text-[#8a8eb0]">
                   {L("Working days", "काम के दिन", "कामाचे दिवस")}
                 </div>
                 <div className="grid grid-cols-7 gap-1.5">
@@ -1539,8 +1730,8 @@ export default function WorkerProfile() {
                         key={day.key}
                         className={`flex h-9 items-center justify-center rounded-lg border text-[11.5px] font-semibold ${
                           active
-                            ? "border-[#1f6bff] bg-[#eaf2ff] text-[#1a4fc4]"
-                            : "border-[#edf1f7] bg-[#f8fafd] text-[#9aa5ba]"
+                            ? "border-[#6366f1] bg-[#eceefe] text-[#4338ca]"
+                            : "border-[#eeeffa] bg-[#f9f9ff] text-[#a0a4c2]"
                         }`}
                       >
                         {dayLabel(day.key)}
@@ -1561,12 +1752,12 @@ export default function WorkerProfile() {
             </div>,
             d && (
               <div className="space-y-4">
-                <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-[#e6ecf5] bg-[#f8fafd] px-3.5 py-2.5 text-[14.5px] font-semibold text-[#0b1b3d]">
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border border-[#e9eaf8] bg-[#f9f9ff] px-3.5 py-2.5 text-[14.5px] font-semibold text-[#1b1a3f]">
                   <input
                     type="checkbox"
                     checked={d.isAvailable}
                     onChange={(e) => patch({ isAvailable: e.target.checked })}
-                    className="h-4 w-4 accent-[#1f6bff]"
+                    className="h-4 w-4 accent-[#6366f1]"
                   />
                   {L(
                     "I am available for work",
@@ -1576,7 +1767,7 @@ export default function WorkerProfile() {
                 </label>
 
                 <div>
-                  <span className="mb-1.5 block text-[13px] font-semibold text-[#33415f]">
+                  <span className="mb-1.5 block text-[13px] font-semibold text-[#3b3e66]">
                     {L("Working days", "काम के दिन", "कामाचे दिवस")}
                   </span>
                   <div className="flex flex-wrap gap-2" role="group">
@@ -1637,14 +1828,21 @@ export default function WorkerProfile() {
 
           {/* Profile Checklist Card */}
           <section
-            className={`${CARD} p-5 shadow-[0_1px_2px_rgba(11,27,61,0.03)] sm:p-6`}
+            className={`${CARD} p-5 shadow-[0_1px_2px_rgba(27,26,63,0.03)] sm:p-6`}
             aria-labelledby="sec-checklist"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 id="sec-checklist" className="m-0 text-[16px] font-bold text-[#0b1b3d]">
-                {L("Profile Checklist", "प्रोफ़ाइल चेकलिस्ट", "प्रोफाइल तपासणी यादी")}
+              <h2
+                id="sec-checklist"
+                className="m-0 text-[16px] font-bold text-[#1b1a3f]"
+              >
+                {L(
+                  "Profile Checklist",
+                  "प्रोफ़ाइल चेकलिस्ट",
+                  "प्रोफाइल तपासणी यादी",
+                )}
               </h2>
-              <span className="text-[12.5px] font-bold text-[#1a4fc4]">
+              <span className="text-[12.5px] font-bold text-[#4338ca]">
                 {completion.percent}%
               </span>
             </div>
@@ -1657,16 +1855,22 @@ export default function WorkerProfile() {
                     {item.done ? (
                       <div className="flex items-center justify-between rounded-xl bg-[#f4fbf7] px-3 py-2 text-[13.5px] font-medium text-[#065f46]">
                         <span>{label}</span>
-                        <FiCheckCircle size={15} className="shrink-0 text-[#059669]" aria-hidden="true" />
+                        <FiCheckCircle
+                          size={15}
+                          className="shrink-0 text-[#059669]"
+                          aria-hidden="true"
+                        />
                       </div>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => jumpToSection(COMPLETION_TO_SECTION[item.key])}
-                        className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[#e3ebf7] bg-[#fafcff] px-3 py-2 text-left text-[13.5px] font-medium text-[#33415f] transition-colors hover:border-[#1f6bff] hover:bg-[#eef4ff] hover:text-[#1a4fc4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff]"
+                        onClick={() =>
+                          jumpToSection(COMPLETION_TO_SECTION[item.key])
+                        }
+                        className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-[#e4e5f6] bg-[#f8f8ff] px-3 py-2 text-left text-[13.5px] font-medium text-[#3b3e66] transition-colors hover:border-[#6366f1] hover:bg-[#f0f1ff] hover:text-[#4338ca] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1]"
                       >
                         <span>{label}</span>
-                        <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#1f6bff]">
+                        <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#6366f1]">
                           <FiPlus size={13} aria-hidden="true" />
                           {L("Add", "जोड़ें", "जोडा")}
                         </span>
@@ -1680,7 +1884,7 @@ export default function WorkerProfile() {
 
           {/* Ratings & Reviews Card */}
           <section
-            className={`${CARD} p-5 shadow-[0_1px_2px_rgba(11,27,61,0.03)] sm:p-6`}
+            className={`${CARD} p-5 shadow-[0_1px_2px_rgba(27,26,63,0.03)] sm:p-6`}
             aria-labelledby="sec-ratings"
           >
             <div className="mb-4 flex items-center gap-3">
@@ -1690,25 +1894,33 @@ export default function WorkerProfile() {
               >
                 <FiStar size={17} />
               </span>
-              <h2 id="sec-ratings" className="m-0 text-[16.5px] font-bold text-[#0b1b3d]">
-                {L("Ratings & Reviews", "रेटिंग और समीक्षाएं", "रेटिंग आणि पुनरावलोकने")}
+              <h2
+                id="sec-ratings"
+                className="m-0 text-[16.5px] font-bold text-[#1b1a3f]"
+              >
+                {L(
+                  "Ratings & Reviews",
+                  "रेटिंग और समीक्षाएं",
+                  "रेटिंग आणि पुनरावलोकने",
+                )}
               </h2>
             </div>
 
             {totalReviews > 0 ? (
               <div className="mb-4 flex items-center gap-3.5 rounded-xl border border-[#f5e7c2] bg-[#fffcf2] p-3.5">
-                <span className="text-[32px] font-bold leading-none text-[#0b1b3d]">
+                <span className="text-[32px] font-bold leading-none text-[#1b1a3f]">
                   {rating.toFixed(1)}
                 </span>
                 <div>
                   <Stars value={rating} size={17} />
-                  <div className="mt-1 text-[12.5px] font-medium text-[#5b6a88]">
-                    {totalReviews} {L("completed jobs", "पूरे काम", "पूर्ण कामे")}
+                  <div className="mt-1 text-[12.5px] font-medium text-[#666b8f]">
+                    {totalReviews}{" "}
+                    {L("completed jobs", "पूरे काम", "पूर्ण कामे")}
                   </div>
                 </div>
               </div>
             ) : (
-              <p className="m-0 rounded-xl border border-[#edf1f7] bg-[#f8fafd] p-3.5 text-[13.5px] text-[#6d7c99]">
+              <p className="m-0 rounded-xl border border-[#eeeffa] bg-[#f9f9ff] p-3.5 text-[13.5px] text-[#7d82a5]">
                 {L(
                   "No ratings yet. They appear after employers rate your completed jobs.",
                   "अभी कोई रेटिंग नहीं। पूरे काम पर नियोक्ता रेटिंग देंगे तो यहाँ दिखेगी।",
@@ -1722,36 +1934,41 @@ export default function WorkerProfile() {
                 {reviews.slice(0, 4).map((a) => (
                   <li
                     key={a._id}
-                    className="rounded-xl border border-[#edf1f7] bg-[#f8fafd] px-3.5 py-3"
+                    className="rounded-xl border border-[#eeeffa] bg-[#f9f9ff] px-3.5 py-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[13.5px] font-semibold text-[#0b1b3d]">
+                      <span className="text-[13.5px] font-semibold text-[#1b1a3f]">
                         {jobTitleOf(a, language)}
                       </span>
                       <Stars value={a.rating!} size={13} />
                     </div>
                     {a.review && (
-                      <p className="mb-0 mt-1.5 text-[13.5px] italic text-[#1f2a44]">
+                      <p className="mb-0 mt-1.5 text-[13.5px] italic text-[#2a2c52]">
                         &ldquo;
                         <TranslatedText text={a.review} />
                         &rdquo;
                       </p>
                     )}
-                    <p className="mb-0 mt-1 text-[12px] text-[#8a96ae]">
+                    <p className="mb-0 mt-1 text-[12px] text-[#8f93b5]">
                       {a.job?.companyName}{" "}
-                      {dateOf(a.updatedAt, language) && `• ${dateOf(a.updatedAt, language)}`}
+                      {dateOf(a.updatedAt, language) &&
+                        `• ${dateOf(a.updatedAt, language)}`}
                     </p>
                   </li>
                 ))}
               </ul>
             )}
 
-            <div className="mt-4 border-t border-[#eef2f8] pt-3">
+            <div className="mt-4 border-t border-[#f0f0fa] pt-3">
               <Link
                 href="/work-history"
-                className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1a4fc4] no-underline hover:underline"
+                className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[#4338ca] no-underline hover:underline"
               >
-                {L("See Work History", "कार्य इतिहास देखें", "कामाचा इतिहास पहा")}
+                {L(
+                  "See Work History",
+                  "कार्य इतिहास देखें",
+                  "कामाचा इतिहास पहा",
+                )}
                 <FiArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
@@ -1770,19 +1987,22 @@ export default function WorkerProfile() {
         onClick={(e) => {
           if (e.target === previewDialogRef.current) setPreview(false);
         }}
-        className="m-auto w-[min(100%-2rem,520px)] max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl border border-[#dbe5f5] bg-white p-0 shadow-2xl backdrop:bg-[rgba(11,27,61,0.55)] backdrop:backdrop-blur-[2px]"
+        className="m-auto w-[min(100%-2rem,520px)] max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl border border-[#e1e2f5] bg-white p-0 shadow-2xl backdrop:bg-[rgba(27,26,63,0.55)] backdrop:backdrop-blur-[2px]"
       >
-        <div className="border-b border-[#e6ecf5] bg-gradient-to-br from-[#f1f6ff] via-white to-[#f8fbff] p-6">
+        <div className="border-b border-[#e9eaf8] bg-gradient-to-br from-[#f3f3ff] via-white to-[#f5f5ff] p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 id="preview-title" className="m-0 text-[18px] font-bold text-[#0b1b3d]">
+              <h2
+                id="preview-title"
+                className="m-0 text-[18px] font-bold text-[#1b1a3f]"
+              >
                 {L(
                   "How employers see you",
                   "नियोक्ता आपको कैसे देखते हैं",
                   "मालक तुम्हाला कसे पाहतात",
                 )}
               </h2>
-              <p className="mb-0 mt-1 text-[12.5px] leading-relaxed text-[#5b6a88]">
+              <p className="mb-0 mt-1 text-[12.5px] leading-relaxed text-[#666b8f]">
                 {L(
                   "Your phone number is shared only after an employer accepts your application. Documents and live location are never shown here.",
                   "आपका फ़ोन नंबर तभी साझा होता है जब नियोक्ता आवेदन स्वीकार करे। दस्तावेज़ और लाइव लोकेशन यहाँ कभी नहीं दिखते।",
@@ -1794,7 +2014,7 @@ export default function WorkerProfile() {
               type="button"
               onClick={() => setPreview(false)}
               aria-label={L("Close", "बंद करें", "बंद करा")}
-              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#dde4f0] bg-white text-[#33415f] transition-colors hover:bg-[#eef3fb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f6bff]"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#dfe0f4] bg-white text-[#3b3e66] transition-colors hover:bg-[#f0f0fa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1]"
             >
               <FiX size={18} aria-hidden="true" />
             </button>
@@ -1809,13 +2029,15 @@ export default function WorkerProfile() {
                 className="h-16 w-16 shrink-0 rounded-full border-2 border-white object-cover shadow-sm"
               />
             ) : (
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#eaf2ff] text-[22px] font-bold text-[#1a4fc4] shadow-sm">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#eceefe] text-[22px] font-bold text-[#4338ca] shadow-sm">
                 {initial}
               </span>
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[19px] font-bold text-[#0b1b3d]">{worker.name}</span>
+                <span className="text-[19px] font-bold text-[#1b1a3f]">
+                  {worker.name}
+                </span>
                 {isVerified && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-700">
                     <FiCheckCircle size={11} aria-hidden="true" />
@@ -1824,7 +2046,7 @@ export default function WorkerProfile() {
                 )}
               </div>
               {totalReviews > 0 && (
-                <div className="mt-1 flex items-center gap-2 text-[13px] text-[#5b6a88]">
+                <div className="mt-1 flex items-center gap-2 text-[13px] text-[#666b8f]">
                   <Stars value={rating} size={14} />
                   {rating.toFixed(1)} ({totalReviews})
                 </div>
@@ -1840,7 +2062,7 @@ export default function WorkerProfile() {
                 {skills.map((s) => (
                   <span
                     key={s}
-                    className="rounded-full bg-[#eef4ff] px-2.5 py-1 text-[12.5px] font-semibold text-[#1a4fb0]"
+                    className="rounded-full bg-[#f0f1ff] px-2.5 py-1 text-[12.5px] font-semibold text-[#4338ca]"
                   >
                     {localizedTradeLabel(s, language)}
                   </span>
@@ -1856,9 +2078,17 @@ export default function WorkerProfile() {
             </InfoTile>
             <InfoTile label={L("Availability", "उपलब्धता", "उपलब्धता")}>
               {av?.isAvailable === false
-                ? L("Not available for work", "काम के लिए उपलब्ध नहीं", "कामासाठी उपलब्ध नाही")
+                ? L(
+                    "Not available for work",
+                    "काम के लिए उपलब्ध नहीं",
+                    "कामासाठी उपलब्ध नाही",
+                  )
                 : availabilityText ||
-                  L("Available for work", "काम के लिए उपलब्ध", "कामासाठी उपलब्ध")}
+                  L(
+                    "Available for work",
+                    "काम के लिए उपलब्ध",
+                    "कामासाठी उपलब्ध",
+                  )}
             </InfoTile>
           </div>
           {areas.length > 0 && (
@@ -1883,7 +2113,9 @@ export default function WorkerProfile() {
             </InfoTile>
           )}
           {worker.about && (
-            <InfoTile label={L("About", "परिचय", "परिचय")}>{worker.about}</InfoTile>
+            <InfoTile label={L("About", "परिचय", "परिचय")}>
+              {worker.about}
+            </InfoTile>
           )}
         </dl>
       </dialog>

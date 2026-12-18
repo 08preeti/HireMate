@@ -40,7 +40,11 @@ import { matchSkill } from "@/components/ui/VoiceSearch";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
-import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
+import {
+  isClientAccountVerified,
+  noticeFromSessionUser,
+  publishVerificationGate,
+} from "@/lib/verificationGate";
 import { getAiSuggestions, getCareerTips } from "@/services/ai";
 import { getJobs } from "@/services/jobs";
 import type { AiSuggestion, Language } from "@/types";
@@ -364,7 +368,7 @@ const RANK_STYLES = [
     ribbon: "bg-emerald-600",
     border: "border-emerald-300",
   },
-  { ribbon: "bg-blue-600", border: "border-slate-200" },
+  { ribbon: "bg-indigo-600", border: "border-slate-200" },
   { ribbon: "bg-purple-600", border: "border-slate-200" },
 ];
 
@@ -385,7 +389,7 @@ function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
 
   return (
     <div
-      className={`relative bg-white rounded-2xl border ${rank.border} overflow-hidden`}
+      className={`relative hm-worker-glass rounded-2xl border ${rank.border} overflow-hidden transition-all hover:bg-white/90`}
     >
       <div
         className={`absolute top-0 right-0 ${rank.ribbon} text-white text-[10px] font-extrabold tracking-wide rounded-bl-lg px-3 py-1`}
@@ -397,7 +401,7 @@ function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
       <div className="p-4 pt-7 sm:p-5 sm:pt-6 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
-            <span className="font-semibold rounded-md px-2 py-0.5 bg-blue-50 text-blue-700">
+            <span className="font-semibold rounded-md px-2 py-0.5 bg-indigo-50 text-indigo-700">
               {skill}
             </span>
             {s.paymentMethod && (
@@ -446,7 +450,7 @@ function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
           {s.jobId && (
             <Link
               href={`/jobs/${s.jobId}`}
-              className="bg-blue-600 text-white no-underline rounded-lg px-5 py-2 text-[13px] font-bold"
+              className="bg-indigo-600 text-white no-underline rounded-lg px-5 py-2 text-[13px] font-bold"
             >
               {t.applyNow}
             </Link>
@@ -458,7 +462,7 @@ function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
         <div className="border-t border-slate-100">
           <button
             onClick={() => setOpen((v) => !v)}
-            className="w-full flex items-center justify-between px-5 py-2.5 text-[12px] font-semibold text-blue-700 cursor-pointer"
+            className="w-full flex items-center justify-between px-5 py-2.5 text-[12px] font-semibold text-indigo-700 cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <FaRobot /> {t.whyMatch}
@@ -470,7 +474,7 @@ function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
           {open && (
             <div className="px-5 pb-4 flex flex-col gap-2.5">
               {s.reason && (
-                <p className="m-0 text-[13px] text-slate-700 leading-relaxed bg-sky-50 rounded-xl px-3.5 py-3">
+                <p className="m-0 text-[13px] text-slate-700 leading-relaxed bg-indigo-50 rounded-xl px-3.5 py-3">
                   {s.reason}
                 </p>
               )}
@@ -630,14 +634,14 @@ export default function AISuggestions() {
     : 0;
 
   const label =
-    "block mb-2 text-[11px] font-extrabold tracking-wider text-slate-700 uppercase";
+    "block mb-2 text-[11px] font-extrabold tracking-wider text-[#3b3f66] uppercase";
   const input =
-    "w-full h-12 px-4 rounded-xl border border-slate-200 bg-white text-[14px] text-slate-900 outline-none focus:border-blue-500 box-border";
+    "w-full h-12 px-4 rounded-xl hm-worker-glass-subtle text-[14px] text-[#1b1a3f] outline-none focus:border-[#4338ca] box-border";
 
   return (
     <>
-      <div className="max-w-[920px] mx-auto px-4 sm:px-6 py-6 pb-28 flex flex-col gap-5">
-        <div className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+      <div className="max-w-[920px] mx-auto px-4 sm:px-6 py-6 pb-28 flex flex-col gap-5 text-[#1b1a3f]">
+        <div className="flex items-center gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/85 backdrop-blur-md px-4 py-3 shadow-[0_6px_20px_-6px_rgba(245,158,11,0.2)]">
           <span className="w-10 h-10 rounded-xl bg-amber-400 text-slate-900 text-[18px] flex items-center justify-center shrink-0">
             <FiVolume2 />
           </span>
@@ -665,55 +669,55 @@ export default function AISuggestions() {
           </div>
         )}
 
-        <div className="rounded-xl bg-white p-6 sm:p-7 flex flex-col md:flex-row md:items-center gap-5 border border-slate-200">
+        <div className="relative overflow-hidden hm-worker-glass-hero rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row md:items-center gap-5">
           <div className="flex-1">
             <div className="flex items-center gap-3.5">
-              <span className="w-11 h-11 rounded-lg bg-blue-50 text-blue-600 text-[20px] flex items-center justify-center shrink-0">
+              <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#4f46e5] to-[#3730a3] text-white text-[20px] flex items-center justify-center shrink-0 shadow-[0_6px_16px_-4px_rgba(67,56,202,0.45)]">
                 <FaRobot />
               </span>
               <div>
-                <h1 className="m-0 text-[22px] font-semibold leading-tight text-slate-900">
+                <h1 className="m-0 text-[22px] font-semibold leading-tight text-[#1b1a3f]">
                   {t.title}
                 </h1>
-                <div className="text-[12px] text-blue-600">{t.badge}</div>
+                <div className="text-[12px] font-semibold text-[#4338ca]">{t.badge}</div>
               </div>
             </div>
-            <p className="mt-4 mb-0 text-[14px] text-slate-600 leading-relaxed">
+            <p className="mt-4 mb-0 text-[14px] text-[#5b618a] leading-relaxed">
               {t.subtitle}
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">
-              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-slate-50 text-slate-600 border border-slate-200">
-                <FiCheck /> {t.free}
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 hm-worker-glass-subtle text-[#3b3f66]">
+                <FiCheck className="text-[#4338ca]" /> {t.free}
               </span>
-              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-slate-50 text-slate-600 border border-slate-200">
-                <FiZap /> {t.instant}
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 hm-worker-glass-subtle text-[#3b3f66]">
+                <FiZap className="text-[#4338ca]" /> {t.instant}
               </span>
-              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 bg-slate-50 text-slate-600 border border-slate-200">
-                <FiMapPin /> {t.location}
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 hm-worker-glass-subtle text-[#3b3f66]">
+                <FiMapPin className="text-[#4338ca]" /> {t.location}
               </span>
             </div>
           </div>
           {activeJobs !== null && (
-            <div className="md:w-[210px] shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-5 py-5 text-center">
-              <div className="text-[28px] font-semibold text-blue-600 leading-none">
+            <div className="md:w-[210px] shrink-0 rounded-xl hm-worker-glass-subtle px-5 py-5 text-center">
+              <div className="text-[28px] font-semibold text-[#4338ca] leading-none">
                 {activeJobs}
               </div>
-              <div className="mt-1.5 text-[12px] text-slate-500">
+              <div className="mt-1.5 text-[12px] text-[#5b618a]">
                 {t.activeJobs}
               </div>
             </div>
           )}
         </div>
 
-        <div className="rounded-xl bg-white border border-slate-200 p-5 sm:p-6">
-          <div className="flex items-center gap-2.5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-2.5 mb-6 text-[12px] text-slate-700">
-            <FiMic className="text-blue-600 shrink-0" />
+        <div className="rounded-2xl hm-worker-glass p-5 sm:p-6">
+          <div className="flex items-center gap-2.5 rounded-xl border border-indigo-200/70 bg-indigo-50/75 backdrop-blur-sm px-4 py-2.5 mb-6 text-[12px] text-[#1b1a3f]">
+            <FiMic className="text-[#4338ca] shrink-0" />
             <span className="flex-1 min-w-0">
               <b>{t.quickPrompt}</b> “{t.promptText}”
             </span>
             <button
               onClick={tryPrompt}
-              className="text-blue-600 font-bold cursor-pointer shrink-0"
+              className="text-[#4338ca] font-bold cursor-pointer shrink-0"
             >
               {t.tryPrompt}
             </button>
@@ -737,7 +741,7 @@ export default function AISuggestions() {
                     setSkills(c.value);
                     setError("");
                   }}
-                  className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold cursor-pointer ${active ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-700"}`}
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold cursor-pointer ${active ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700"}`}
                 >
                   <span className="text-[13px]">{c.icon}</span>{" "}
                   {getChipLabel(c)} {active && <FiCheck />}
@@ -772,7 +776,7 @@ export default function AISuggestions() {
                 <button
                   onClick={detectLocation}
                   disabled={gpsBusy}
-                  className="mb-2 flex items-center gap-1 text-[11px] font-bold text-blue-600 cursor-pointer"
+                  className="mb-2 flex items-center gap-1 text-[11px] font-bold text-indigo-600 cursor-pointer"
                 >
                   {gpsBusy ? (
                     <FiLoader className="animate-spin" />
@@ -812,20 +816,20 @@ export default function AISuggestions() {
                   <button
                     key={w.id}
                     onClick={() => setWageId(w.id)}
-                    className={`flex items-center gap-2.5 h-12 rounded-xl border-2 px-3.5 text-[13px] font-semibold cursor-pointer text-left ${on ? "border-blue-600 bg-blue-50 text-slate-900" : "border-slate-200 bg-white text-slate-600"}`}
+                    className={`flex items-center gap-2.5 h-12 rounded-xl border px-3.5 text-[13px] font-semibold cursor-pointer text-left transition-all ${on ? "border-[#4338ca] bg-[#eceefe]/85 text-[#1b1a3f] shadow-sm" : "hm-worker-glass-subtle text-[#5b618a] hover:bg-white/80"}`}
                   >
                     <span
-                      className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${on ? "border-blue-600" : "border-slate-300"}`}
+                      className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${on ? "border-[#4338ca]" : "border-slate-300"}`}
                     >
                       {on && (
-                        <span className="w-2 h-2 rounded-full bg-blue-600" />
+                        <span className="w-2 h-2 rounded-full bg-[#4338ca]" />
                       )}
                     </span>
                     <span className="flex-1">
                       {w.label[language] ?? w.label.en}
                     </span>
                     {"popular" in w && w.popular && (
-                      <span className="text-[10px] font-bold rounded bg-blue-100 text-blue-700 px-1.5 py-0.5">
+                      <span className="text-[10px] font-bold rounded bg-indigo-100 text-indigo-700 px-1.5 py-0.5">
                         {t.popular}
                       </span>
                     )}
@@ -844,7 +848,7 @@ export default function AISuggestions() {
           <button
             onClick={search}
             disabled={loading}
-            className={`w-full h-14 rounded-xl text-white text-[15px] font-semibold flex items-center justify-center gap-2.5 ${loading ? "bg-slate-400 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700 cursor-pointer"}`}
+            className={`w-full h-14 rounded-xl text-white text-[15px] font-semibold flex items-center justify-center gap-2.5 transition-all ${loading ? "bg-slate-400 cursor-not-allowed" : "bg-[linear-gradient(135deg,#4f46e5_0%,#3730a3_100%)] shadow-[0_8px_22px_-4px_rgba(67,56,202,0.45)] hover:brightness-110 cursor-pointer"}`}
           >
             {loading ? (
               <>
@@ -861,26 +865,26 @@ export default function AISuggestions() {
         {!loading && searched && (
           <>
             {summary && (
-              <div className="flex gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-4">
-                <FiTrendingUp className="text-sky-700 text-[20px] shrink-0 mt-0.5" />
-                <p className="m-0 text-[14px] text-sky-900 leading-relaxed font-medium">
+              <div className="flex gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/80 backdrop-blur-md px-5 py-4">
+                <FiTrendingUp className="text-[#4338ca] text-[20px] shrink-0 mt-0.5" />
+                <p className="m-0 text-[14px] text-[#1b1a3f] leading-relaxed font-medium">
                   {summary}
                 </p>
               </div>
             )}
 
             {tips.length > 0 && (
-              <div className="rounded-2xl bg-white border border-slate-200 p-5">
-                <div className="flex items-center gap-2 font-extrabold text-[15px] mb-4 text-slate-900">
+              <div className="rounded-2xl hm-worker-glass p-5">
+                <div className="flex items-center gap-2 font-extrabold text-[15px] mb-4 text-[#1b1a3f]">
                   <FiInfo className="text-amber-500" /> {t.careerTips}
                 </div>
                 <div className="flex flex-col gap-3">
                   {tips.map((tip, i) => (
                     <div key={i} className="flex gap-3">
-                      <span className="w-6 h-6 rounded-full bg-blue-50 text-blue-600 text-[12px] font-bold flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-full bg-indigo-50 text-[#4338ca] text-[12px] font-bold flex items-center justify-center shrink-0">
                         {i + 1}
                       </span>
-                      <p className="m-0 text-[13px] text-slate-700 leading-relaxed">
+                      <p className="m-0 text-[13px] text-[#3b3f66] leading-relaxed">
                         {tip}
                       </p>
                     </div>
@@ -890,17 +894,17 @@ export default function AISuggestions() {
             )}
 
             {suggestions.length === 0 ? (
-              <div className="rounded-2xl bg-white border border-slate-200 p-8 text-center">
+              <div className="rounded-2xl hm-worker-glass p-8 text-center">
                 <FiHelpCircle className="mx-auto text-[40px] text-slate-300 mb-3" />
-                <div className="font-extrabold text-[18px] mb-1.5 text-slate-900">
+                <div className="font-extrabold text-[18px] mb-1.5 text-[#1b1a3f]">
                   {t.noJobs}
                 </div>
-                <div className="text-slate-500 text-[14px] mb-5">
+                <div className="text-[#5b618a] text-[14px] mb-5">
                   {t.noJobsDesc}
                 </div>
                 <Link
                   href="/jobs"
-                  className="inline-block bg-blue-600 text-white no-underline rounded-lg px-6 py-2.5 text-[14px] font-bold"
+                  className="inline-block bg-[linear-gradient(135deg,#4f46e5_0%,#3730a3_100%)] text-white no-underline rounded-xl px-6 py-2.5 text-[14px] font-bold shadow-[0_6px_16px_-4px_rgba(67,56,202,0.4)]"
                 >
                   {t.browseAll}
                 </Link>
@@ -909,7 +913,7 @@ export default function AISuggestions() {
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
                   <h2 className="m-0 flex flex-wrap items-center gap-2.5 text-[16px] font-extrabold text-slate-900">
-                    <FaRobot className="text-blue-600" />
+                    <FaRobot className="text-indigo-600" />
                     {language === "en"
                       ? `${t.topMatches} ${firstName}`
                       : `${firstName} ${t.topMatches}`}
@@ -940,7 +944,7 @@ export default function AISuggestions() {
                 <div className="text-center mt-1">
                   <Link
                     href="/jobs"
-                    className="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-6 py-2.5 text-[13px] font-bold text-slate-800 no-underline shadow-sm"
+                    className="inline-flex items-center gap-2 rounded-full hm-worker-glass px-6 py-2.5 text-[13px] font-bold text-[#1b1a3f] no-underline hover:bg-white/90"
                   >
                     {t.browseAll} <FiChevronRight />
                   </Link>
@@ -953,13 +957,13 @@ export default function AISuggestions() {
 
       <button
         onClick={toggleVoice}
-        className="fixed bottom-36 right-5 lg:bottom-24 z-50 flex items-center gap-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white pl-3 pr-5 py-2.5 shadow-[0_2px_8px_rgba(37,99,235,.2)] cursor-pointer"
+        className="fixed bottom-36 right-5 lg:bottom-24 z-50 flex items-center gap-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white pl-3 pr-5 py-2.5 shadow-[0_2px_8px_rgba(37,99,235,.2)] cursor-pointer"
       >
         <span className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-[16px]">
           <FiHelpCircle />
         </span>
         <span className="text-left leading-tight">
-          <span className="block text-[10px] text-blue-100">{t.help}</span>
+          <span className="block text-[10px] text-indigo-100">{t.help}</span>
           <span className="block text-[12px] font-bold">{t.assistant}</span>
         </span>
       </button>

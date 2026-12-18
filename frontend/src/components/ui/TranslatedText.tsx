@@ -43,7 +43,7 @@ export default function TranslatedText({ text }: { text: string }) {
         <button
           type="button"
           onClick={() => setShowOriginal((v) => !v)}
-          className="ml-2 cursor-pointer border-0 bg-transparent p-0 text-[12px] font-medium not-italic text-[#1f6bff] underline-offset-2 hover:underline"
+          className="ml-2 cursor-pointer border-0 bg-transparent p-0 text-[12px] font-medium not-italic text-[#6366f1] underline-offset-2 hover:underline"
         >
           {showOriginal
             ? L("Show translation", "अनुवाद दिखाएं", "भाषांतर दाखवा")

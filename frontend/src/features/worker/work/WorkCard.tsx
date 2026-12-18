@@ -39,7 +39,7 @@ interface Props {
 const PRIMARY =
   "cursor-pointer rounded-lg bg-[#059669] px-5 py-3 text-[15px] font-semibold text-white hover:bg-[#047857] disabled:cursor-not-allowed disabled:opacity-50";
 const SECONDARY =
-  "cursor-pointer rounded-lg border border-[#dde4f0] bg-white px-4 py-2.5 text-[14px] font-medium text-[#0b1b3d] no-underline hover:bg-[#f6f8fc]";
+  "cursor-pointer rounded-lg border border-[#dfe0f4] bg-white px-4 py-2.5 text-[14px] font-medium text-[#1b1a3f] no-underline hover:bg-[#f7f7fe]";
 
 export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
   const { L, language } = useL();
@@ -82,13 +82,13 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
   return (
     <article
       id={`app-${app._id}`}
-      className="overflow-hidden rounded-2xl border border-[#e6ecf5] bg-white"
+      className="hm-worker-glass overflow-hidden rounded-2xl transition-all hover:bg-white/90"
     >
       <div className={`h-[4px] w-full ${style.bar}`} />
       <div className="p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="m-0 text-[19px] font-semibold text-[#0b1b3d]">
+            <h3 className="m-0 text-[19px] font-semibold text-[#1b1a3f]">
               {jobTitleOf(app, language) ||
                 L("Job removed", "काम हटाया गया", "काम काढले")}
             </h3>
@@ -100,22 +100,22 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
             </span>
           </div>
           <div className="text-right">
-            <div className="text-[24px] font-bold leading-none text-[#0b1b3d]">
+            <div className="text-[24px] font-bold leading-none text-[#1b1a3f]">
               {inr(salaryOf(app))}
             </div>
             {app.job?.paymentMethod && (
-              <div className="mt-1.5 text-[12.5px] text-[#5b6a88]">
+              <div className="mt-1.5 text-[12.5px] text-[#666b8f]">
                 {paymentMethodLabel(app.job.paymentMethod, language)}
               </div>
             )}
           </div>
         </div>
 
-        <dl className="mb-0 mt-4 grid gap-x-6 gap-y-2 text-[14px] text-[#33415f] sm:grid-cols-2">
+        <dl className="mb-0 mt-4 grid gap-x-6 gap-y-2 text-[14px] text-[#3b3e66] sm:grid-cols-2">
           <div className="flex items-center gap-2">
             <FiUser
               size={15}
-              className="shrink-0 text-[#5b6a88]"
+              className="shrink-0 text-[#666b8f]"
               aria-hidden="true"
             />
             <dt className="sr-only">{L("Employer", "नियोक्ता", "मालक")}</dt>
@@ -135,7 +135,7 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
           <div className="flex items-center gap-2">
             <FiCalendar
               size={15}
-              className="shrink-0 text-[#5b6a88]"
+              className="shrink-0 text-[#666b8f]"
               aria-hidden="true"
             />
             <dt className="sr-only">
@@ -149,7 +149,7 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
           <div className="flex items-center gap-2">
             <FiClock
               size={15}
-              className="shrink-0 text-[#5b6a88]"
+              className="shrink-0 text-[#666b8f]"
               aria-hidden="true"
             />
             <dt className="sr-only">{L("Schedule", "समय", "वेळ")}</dt>
@@ -161,7 +161,7 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
           <div className="flex items-center gap-2">
             <FiCreditCard
               size={15}
-              className="shrink-0 text-[#5b6a88]"
+              className="shrink-0 text-[#666b8f]"
               aria-hidden="true"
             />
             <dt className="sr-only">{L("Payment", "भुगतान", "पेमेंट")}</dt>
@@ -174,7 +174,7 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
           </div>
         </dl>
 
-        <div className="mt-5 rounded-xl border border-[#edf1f7] bg-[#f8fafd] px-3 py-4 sm:px-5">
+        <div className="mt-5 rounded-xl border border-[#eeeffa] bg-[#f9f9ff] px-3 py-4 sm:px-5">
           <WorkProgress app={app} />
         </div>
 
@@ -212,7 +212,7 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
           </div>
         )}
 
-        <p className="m-0 mt-4 text-[14px] font-medium text-[#33415f]">
+        <p className="m-0 mt-4 text-[14px] font-medium text-[#3b3e66]">
           {hint}
         </p>
 
@@ -257,13 +257,13 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
           )}
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-[#edf1f7] pt-4">
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-[#eeeffa] pt-4">
           {(app.status === "confirmed" || app.status === "on_the_way") && (
             <button
               type="button"
               disabled={busy}
               onClick={() => actions.askCancel(app)}
-              className="cursor-pointer bg-transparent px-2 py-2 text-[14px] font-medium text-[#33415f] hover:text-[#d6203a] disabled:opacity-50"
+              className="cursor-pointer bg-transparent px-2 py-2 text-[14px] font-medium text-[#3b3e66] hover:text-[#d6203a] disabled:opacity-50"
             >
               {L("Cancel work", "काम रद्द करें", "काम रद्द करा")}
             </button>
@@ -293,7 +293,7 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
           <button
             type="button"
             onClick={() => onOpen(app)}
-            className="cursor-pointer rounded-lg bg-[#1f6bff] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#1859d6]"
+            className="cursor-pointer rounded-lg bg-[#6366f1] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#4f46e5]"
           >
             {L("Work details", "काम का विवरण", "कामाचा तपशील")}
           </button>

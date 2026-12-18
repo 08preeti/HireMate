@@ -35,7 +35,11 @@ import { useAuth } from "@/context/AuthContext";
 import JobPhotoGallery from "@/components/ui/JobPhotoGallery";
 import { jobPhotoUrls } from "@/lib/jobPhotos";
 import { ROLE_LOGIN } from "@/config/routes";
-import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
+import {
+  isClientAccountVerified,
+  noticeFromSessionUser,
+  publishVerificationGate,
+} from "@/lib/verificationGate";
 import JobRouteMap from "./JobRouteMap";
 import ApplicationSentDialog from "./ApplicationSentDialog";
 import { haversine } from "@/lib/geo";
@@ -71,7 +75,7 @@ const tradeEmoji = (title = "") => {
 };
 
 const SKILL_STYLES = [
-  { icon: FiTool, bg: "bg-[#e6efff]", fg: "text-[#1f6bff]" },
+  { icon: FiTool, bg: "bg-[#e6efff]", fg: "text-[#6366f1]" },
   { icon: FiSettings, bg: "bg-[#ffece6]", fg: "text-[#e5532d]" },
   { icon: FiZap, bg: "bg-[#e3f8ee]", fg: "text-[#10b981]" },
   { icon: FiCheckSquare, bg: "bg-[#fff6df]", fg: "text-[#e08a00]" },
@@ -85,7 +89,7 @@ function SectionTitle({
   children: React.ReactNode;
 }) {
   return (
-    <h2 className="m-0 mb-3 flex items-center gap-2 text-[12.5px] font-bold uppercase tracking-[0.08em] text-[#0b1b3d]">
+    <h2 className="m-0 mb-3 flex items-center gap-2 text-[12.5px] font-bold uppercase tracking-[0.08em] text-[#1b1a3f]">
       <span className="text-[#e5532d]">{icon}</span> {children}
     </h2>
   );
@@ -101,14 +105,21 @@ export default function JobDetails() {
     language === "hi" ? hi : language === "mr" ? mr : en;
 
   const workerBlockedByVerification =
-    !authLoading && role === "worker" && Boolean(worker) && !isClientAccountVerified(worker, "worker");
+    !authLoading &&
+    role === "worker" &&
+    Boolean(worker) &&
+    !isClientAccountVerified(worker, "worker");
 
   const [job, setJob] = useState<Job | null>(null);
   const [loading, setLoading] = useState(true);
   const [showApply, setShowApply] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [form, setForm] = useState({ name: "", contact: "", message: "" });
-  const [reportForm, setReportForm] = useState({ reason: "", category: "", phone: "" });
+  const [reportForm, setReportForm] = useState({
+    reason: "",
+    category: "",
+    phone: "",
+  });
   const [submitting, setSubmitting] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [reportDone, setReportDone] = useState(false);
@@ -270,8 +281,12 @@ export default function JobDetails() {
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
             <FiShield size={24} />
           </div>
-          <h1 className="m-0 text-[20px] font-bold text-[#0b1b3d]">
-            {L("Verification Required", "सत्यापन आवश्यक है", "पडताळणी आवश्यक आहे")}
+          <h1 className="m-0 text-[20px] font-bold text-[#1b1a3f]">
+            {L(
+              "Verification Required",
+              "सत्यापन आवश्यक है",
+              "पडताळणी आवश्यक आहे",
+            )}
           </h1>
           <p className="mb-0 mt-2 text-[14px] leading-relaxed text-amber-950">
             {L(
@@ -283,17 +298,23 @@ export default function JobDetails() {
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <button
               type="button"
-              onClick={() => publishVerificationGate(noticeFromSessionUser(worker, "worker"))}
-              className="cursor-pointer rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#0b1b3d] hover:bg-amber-100/50"
+              onClick={() =>
+                publishVerificationGate(noticeFromSessionUser(worker, "worker"))
+              }
+              className="cursor-pointer rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#1b1a3f] hover:bg-amber-100/50"
             >
               {L("View Status", "स्थिति देखें", "स्थिती पहा")}
             </button>
             <button
               type="button"
               onClick={() => router.push("/worker-profile#verification")}
-              className="cursor-pointer rounded-xl bg-[#0b2a5c] px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[#09214a]"
+              className="cursor-pointer rounded-xl bg-[#3730a3] px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[#312e81]"
             >
-              {L("Complete Verification", "सत्यापन पूरा करें", "पडताळणी पूर्ण करा")}
+              {L(
+                "Complete Verification",
+                "सत्यापन पूरा करें",
+                "पडताळणी पूर्ण करा",
+              )}
             </button>
           </div>
         </div>
@@ -335,7 +356,15 @@ export default function JobDetails() {
   };
   // Same order as the reason lists above. The server turns this into the report's category,
   // which sets its priority and review deadline.
-  const REPORT_REASON_CATEGORIES = ["fake_job", "wrong_info", "other", "wrong_info", "job_content", "asking_for_money", "safety"];
+  const REPORT_REASON_CATEGORIES = [
+    "fake_job",
+    "wrong_info",
+    "other",
+    "wrong_info",
+    "job_content",
+    "asking_for_money",
+    "safety",
+  ];
   const reasons = REPORT_REASONS[language] || REPORT_REASONS.en;
 
   const phoneDigits = digits(job.contactInfo);
@@ -447,10 +476,10 @@ export default function JobDetails() {
   const jobCode = `#HM-JOB-${job._id.slice(-4).toUpperCase()}`;
 
   return (
-    <div className="min-h-[calc(100vh-68px)] bg-[#f6f8fc] px-4 py-6 sm:px-6">
+    <div className="min-h-[calc(100vh-68px)] px-4 py-6 sm:px-6">
       <div className="mx-auto max-w-[780px]">
         {/* Voice guide */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#f3cf62] bg-[#fff6d6] px-4 py-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/85 backdrop-blur-md px-4 py-3 shadow-sm">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#f59e0b] text-white">
               <FiVolume2 size={22} aria-hidden="true" />
@@ -495,7 +524,7 @@ export default function JobDetails() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
           <Link
             href="/jobs"
-            className="flex items-center gap-1.5 font-medium text-[#1a4fc4] no-underline hover:underline"
+            className="flex items-center gap-1.5 font-medium text-[#4338ca] no-underline hover:underline"
           >
             <FiArrowLeft size={15} aria-hidden="true" />{" "}
             {L(
@@ -504,8 +533,8 @@ export default function JobDetails() {
               "सर्व नोकऱ्यांकडे परत",
             )}
           </Link>
-          <div className="flex items-center gap-2 text-[#5b6a88]">
-            <span className="rounded-md bg-[#e9eef8] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#33415f]">
+          <div className="flex items-center gap-2 text-[#666b8f]">
+            <span className="rounded-md bg-[#e9eef8] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#3b3e66]">
               {jobCode}
             </span>
             {postedAgo && (
@@ -516,7 +545,7 @@ export default function JobDetails() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-[#e6ecf5] bg-white shadow-[0_4px_20px_rgba(20,50,110,0.07)]">
+        <div className="hm-worker-glass-strong overflow-hidden rounded-2xl">
           {job.isUrgent && (
             <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#e11d2e] to-[#c8102e] px-5 py-2.5 text-white">
               <div className="flex items-center gap-2.5">
@@ -559,7 +588,7 @@ export default function JobDetails() {
               <div className="min-w-0">
                 <div className="mb-1.5 flex flex-wrap gap-2">
                   {category && (
-                    <span className="rounded-md border border-[#bcd3ff] bg-[#eaf1ff] px-2 py-0.5 text-[11.5px] font-semibold text-[#1a4fc4]">
+                    <span className="rounded-md border border-[#c7c9fb] bg-[#eceefe] px-2 py-0.5 text-[11.5px] font-semibold text-[#4338ca]">
                       {category}
                     </span>
                   )}
@@ -581,7 +610,7 @@ export default function JobDetails() {
                     <FiVolume2 size={12} aria-hidden="true" />
                   </button>
                 </div>
-                <h1 className="m-0 text-[26px] font-extrabold leading-tight tracking-tight text-[#0b1b3d]">
+                <h1 className="m-0 text-[26px] font-extrabold leading-tight tracking-tight text-[#1b1a3f]">
                   {titleMain}
                   {titleSub && (
                     <span className="ml-1.5 text-[19px] font-semibold text-[#6b7894]">
@@ -590,9 +619,9 @@ export default function JobDetails() {
                   )}
                 </h1>
                 {(job.companyName || job.ownerName) && (
-                  <p className="m-0 mt-2 flex flex-wrap items-center gap-x-2 text-[13.5px] text-[#5b6a88]">
+                  <p className="m-0 mt-2 flex flex-wrap items-center gap-x-2 text-[13.5px] text-[#666b8f]">
                     {job.companyName && (
-                      <span className="font-bold text-[#0b1b3d]">
+                      <span className="font-bold text-[#1b1a3f]">
                         {job.companyName}
                       </span>
                     )}
@@ -610,7 +639,7 @@ export default function JobDetails() {
                   {!job.isUrgent &&
                     typeof job.vacancies === "number" &&
                     job.vacancies > 0 && (
-                      <span className="rounded-md border border-[#dde4f0] bg-white px-2 py-0.5 text-[11.5px] font-semibold text-[#33415f]">
+                      <span className="rounded-md border border-[#dfe0f4] bg-white px-2 py-0.5 text-[11.5px] font-semibold text-[#3b3e66]">
                         {job.availablePositions ?? job.vacancies} /{" "}
                         {job.vacancies}{" "}
                         {L("vacancy available", "पद उपलब्ध", "जागा उपलब्ध")}
@@ -649,13 +678,13 @@ export default function JobDetails() {
             </div>
 
             <div className="w-full rounded-xl border-2 border-[#2bb59a]/60 bg-[#f1fbf8] px-5 py-3.5 text-right sm:w-auto sm:min-w-[220px]">
-              <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#5b6a88]">
+              <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#666b8f]">
                 {L("Guaranteed Wage Rate", "गारंटीड वेतन दर", "हमी मजुरी दर")}
               </div>
               <div className="mt-0.5 text-[32px] font-extrabold leading-tight text-[#e8002a]">
                 {inr(job.salary)}
                 {job.salaryUnit && (
-                  <span className="ml-1.5 text-[14px] font-bold text-[#33415f]">
+                  <span className="ml-1.5 text-[14px] font-bold text-[#3b3e66]">
                     {unitLabel}
                   </span>
                 )}
@@ -667,7 +696,7 @@ export default function JobDetails() {
                 </div>
               )}
               {estMonthly !== null && (
-                <div className="mt-0.5 text-[11.5px] text-[#8a96ae]">
+                <div className="mt-0.5 text-[11.5px] text-[#8f93b5]">
                   {L("Estimated Monthly:", "अनुमानित मासिक:", "अंदाजे मासिक:")}{" "}
                   {inr(estMonthly)}
                 </div>
@@ -686,7 +715,7 @@ export default function JobDetails() {
                 </span>
               </div>
             )}
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#bcd3ff] bg-white px-3 py-1 text-[12px] font-semibold text-[#1a4fc4]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#c7c9fb] bg-white px-3 py-1 text-[12px] font-semibold text-[#4338ca]">
               <FiShield
                 size={13}
                 className="text-[#e5532d]"
@@ -705,8 +734,8 @@ export default function JobDetails() {
               {L("Job Location & Landmarks", "काम की जगह", "कामाचे ठिकाण")}
             </SectionTitle>
             <div className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
-              <div className="rounded-xl border border-[#e6ecf5] bg-[#fbfcfe] p-4">
-                <div className="text-[15px] font-semibold text-[#0b1b3d]">
+              <div className="rounded-xl border border-[#e9eaf8] bg-[#fafaff] p-4">
+                <div className="text-[15px] font-semibold text-[#1b1a3f]">
                   {location || "—"}
                 </div>
                 {landmarks.length > 0 && (
@@ -714,7 +743,7 @@ export default function JobDetails() {
                     {landmarks.map((lm, i) => (
                       <span
                         key={`${lm}-${i}`}
-                        className={`rounded-md border px-2.5 py-1 text-[12.5px] font-medium ${i === 0 ? "border-[#f3cf62] bg-[#fff6d6] text-[#7a4a00]" : "border-[#e1e6f0] bg-[#eef1f7] text-[#33415f]"}`}
+                        className={`rounded-md border px-2.5 py-1 text-[12.5px] font-medium ${i === 0 ? "border-[#f3cf62] bg-[#fff6d6] text-[#7a4a00]" : "border-[#e1e6f0] bg-[#f0f0fa] text-[#3b3e66]"}`}
                       >
                         {i === 0 && (
                           <FiMapPin
@@ -729,7 +758,7 @@ export default function JobDetails() {
                   </div>
                 )}
                 {(distanceKm !== null || busStop) && (
-                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#edf1f7] pt-3 text-[12.5px]">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[#eeeffa] pt-3 text-[12.5px]">
                     {distanceKm !== null && (
                       <span className="flex items-center gap-1.5 font-medium text-[#047857]">
                         <FiNavigation size={13} aria-hidden="true" />
@@ -744,15 +773,15 @@ export default function JobDetails() {
                       </span>
                     )}
                     {busStop && (
-                      <span className="text-[#5b6a88]">• {busStop}</span>
+                      <span className="text-[#666b8f]">• {busStop}</span>
                     )}
                   </div>
                 )}
               </div>
               {mapsHref && (
-                <div className="flex flex-col justify-between rounded-xl border border-[#bcd3ff] bg-[#f0f6ff] p-4">
+                <div className="flex flex-col justify-between rounded-xl border border-[#c7c9fb] bg-[#f0f6ff] p-4">
                   <div>
-                    <div className="text-[12.5px] font-bold text-[#0b1b3d]">
+                    <div className="text-[12.5px] font-bold text-[#1b1a3f]">
                       {L("Live Job Location", "काम की लोकेशन", "कामाचे लोकेशन")}
                     </div>
                     <p className="m-0 mt-1 text-[12px] leading-snug text-[#3b6bd6]">
@@ -781,7 +810,7 @@ export default function JobDetails() {
                             block: "center",
                           });
                       }}
-                      className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-[#1f6bff] bg-white px-3 py-2 text-[12.5px] font-semibold text-[#1a4fc4] hover:bg-[#eaf1ff] cursor-pointer"
+                      className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-[#6366f1] bg-white px-3 py-2 text-[12.5px] font-semibold text-[#4338ca] hover:bg-[#eceefe] cursor-pointer"
                     >
                       <FiNavigation size={14} aria-hidden="true" />{" "}
                       {routeOn
@@ -801,7 +830,7 @@ export default function JobDetails() {
                       href={mapsHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-[#1f6bff] bg-white px-3 py-2 text-[12.5px] font-semibold text-[#1a4fc4] no-underline hover:bg-[#eaf1ff]"
+                      className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-[#6366f1] bg-white px-3 py-2 text-[12.5px] font-semibold text-[#4338ca] no-underline hover:bg-[#eceefe]"
                     >
                       <FiNavigation size={14} aria-hidden="true" />{" "}
                       {L(
@@ -834,7 +863,7 @@ export default function JobDetails() {
           </div>
 
           {skillList.length > 0 && (
-            <div className="border-t border-[#edf1f7] px-6 py-6">
+            <div className="border-t border-[#eeeffa] px-6 py-6">
               <SectionTitle icon={<FiTool size={15} aria-hidden="true" />}>
                 {L(
                   "Required Work & Skills",
@@ -849,14 +878,14 @@ export default function JobDetails() {
                   return (
                     <div
                       key={`${s}-${i}`}
-                      className="flex items-center gap-3 rounded-xl border border-[#e6ecf5] bg-white p-3.5"
+                      className="flex items-center gap-3 rounded-xl border border-[#e9eaf8] bg-white p-3.5"
                     >
                       <span
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${st.bg} ${st.fg}`}
                       >
                         <Icon size={18} aria-hidden="true" />
                       </span>
-                      <span className="text-[13.5px] font-semibold leading-snug text-[#0b1b3d]">
+                      <span className="text-[13.5px] font-semibold leading-snug text-[#1b1a3f]">
                         {s}
                       </span>
                     </div>
@@ -868,22 +897,22 @@ export default function JobDetails() {
 
           {(job.dutyTimings || toolsProvided) && (
             <div
-              className={`grid gap-3 px-6 pb-6 sm:grid-cols-2 ${skillList.length ? "" : "border-t border-[#edf1f7] pt-6"}`}
+              className={`grid gap-3 px-6 pb-6 sm:grid-cols-2 ${skillList.length ? "" : "border-t border-[#eeeffa] pt-6"}`}
             >
               {job.dutyTimings && (
-                <div className="flex gap-3 rounded-xl border border-[#e6ecf5] bg-white p-4">
+                <div className="flex gap-3 rounded-xl border border-[#e9eaf8] bg-white p-4">
                   <span className="text-[28px] leading-none" aria-hidden="true">
                     ⏰
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[12px] font-semibold text-[#33415f]">
+                    <div className="text-[12px] font-semibold text-[#3b3e66]">
                       {L("Duty Timings:", "काम का समय:", "कामाची वेळ:")}
                     </div>
                     <div className="mt-0.5 text-[15px] font-extrabold text-[#1a3fb4]">
                       {job.dutyTimings}
                     </div>
                     {loc(job.dutyNote) && (
-                      <div className="mt-0.5 text-[11.5px] text-[#8a96ae]">
+                      <div className="mt-0.5 text-[11.5px] text-[#8f93b5]">
                         {loc(job.dutyNote)}
                       </div>
                     )}
@@ -891,19 +920,19 @@ export default function JobDetails() {
                 </div>
               )}
               {toolsProvided && (
-                <div className="flex gap-3 rounded-xl border border-[#e6ecf5] bg-white p-4">
+                <div className="flex gap-3 rounded-xl border border-[#e9eaf8] bg-white p-4">
                   <span className="text-[28px] leading-none" aria-hidden="true">
                     🧰
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[12px] font-semibold text-[#33415f]">
+                    <div className="text-[12px] font-semibold text-[#3b3e66]">
                       {L("Tools Provided:", "औज़ार उपलब्ध:", "अवजारे उपलब्ध:")}
                     </div>
                     <div className="mt-0.5 text-[15px] font-extrabold text-[#047857]">
                       {toolsProvided}
                     </div>
                     {loc(job.toolsNote) && (
-                      <div className="mt-0.5 text-[11.5px] text-[#8a96ae]">
+                      <div className="mt-0.5 text-[11.5px] text-[#8f93b5]">
                         {loc(job.toolsNote)}
                       </div>
                     )}
@@ -914,25 +943,25 @@ export default function JobDetails() {
           )}
 
           {(job.description?.[language] || job.description?.en) && (
-            <div className="border-t border-[#edf1f7] px-6 py-6">
+            <div className="border-t border-[#eeeffa] px-6 py-6">
               <SectionTitle icon={<FiFileText size={15} aria-hidden="true" />}>
                 {L("Job Details", "काम का विवरण", "कामाचा तपशील")}
               </SectionTitle>
-              <p className="m-0 whitespace-pre-line rounded-xl border border-[#e6ecf5] bg-[#fbfcfe] p-4 text-[14px] leading-relaxed text-[#1f2a44]">
+              <p className="m-0 whitespace-pre-line rounded-xl border border-[#e9eaf8] bg-[#fafaff] p-4 text-[14px] leading-relaxed text-[#2a2c52]">
                 {job.description?.[language] || job.description?.en}
               </p>
             </div>
           )}
 
-          <div className="border-t border-[#edf1f7] bg-[#fafbfe] px-6 py-6">
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#5b6a88]">
+          <div className="border-t border-[#eeeffa] bg-[#fafbfe] px-6 py-6">
+            <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#666b8f]">
               {L(
                 "Instant Connect (Instant Apply & Call)",
                 "तुरंत जुड़ें (आवेदन और कॉल)",
                 "त्वरित संपर्क (अर्ज आणि कॉल)",
               )}
             </div>
-            <h2 className="m-0 mb-4 mt-1 text-[17px] font-bold text-[#0b1b3d]">
+            <h2 className="m-0 mb-4 mt-1 text-[17px] font-bold text-[#1b1a3f]">
               {L(
                 "Interested? Accept this job with 1-Tap",
                 "रुचि है? 1-टैप में यह काम स्वीकारें",
@@ -946,7 +975,7 @@ export default function JobDetails() {
                 disabled={submitting || alreadyApplied}
                 className="flex min-h-[68px] cursor-pointer items-center justify-center gap-3.5 rounded-2xl bg-gradient-to-r from-[#e3202f] to-[#e11d48] px-5 py-3.5 text-white shadow-[0_10px_24px_rgba(225,29,72,0.35)] transition hover:brightness-110 disabled:opacity-70"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#0b1b3d]/70 bg-white text-[#16a34a]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#1b1a3f]/70 bg-white text-[#16a34a]">
                   <FiCheck size={24} strokeWidth={4} aria-hidden="true" />
                 </span>
                 <span className="text-left leading-tight">
@@ -1009,7 +1038,7 @@ export default function JobDetails() {
               {job.contactInfo ? (
                 <a
                   href={`tel:${job.contactInfo}`}
-                  className="flex items-center gap-2 rounded-lg border border-[#dde4f0] bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#0b1b3d] no-underline hover:bg-[#f6f8fc]"
+                  className="flex items-center gap-2 rounded-lg border border-[#dfe0f4] bg-white px-4 py-2.5 text-[13.5px] font-semibold text-[#1b1a3f] no-underline hover:bg-[#f7f7fe]"
                 >
                   <FiPhone
                     size={15}
@@ -1030,7 +1059,7 @@ export default function JobDetails() {
                   }
                   setShowReport(true);
                 }}
-                className="flex cursor-pointer items-center gap-1.5 bg-transparent px-1 py-2 text-[13px] text-[#5b6a88] hover:text-[#e11d2e]"
+                className="flex cursor-pointer items-center gap-1.5 bg-transparent px-1 py-2 text-[13px] text-[#666b8f] hover:text-[#e11d2e]"
               >
                 <FiFlag
                   size={14}
@@ -1045,7 +1074,7 @@ export default function JobDetails() {
               </button>
             </div>
 
-            <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#bcd3ff] bg-[#f0f6ff] px-4 py-3 text-[12.5px] leading-snug text-[#1a3a8a]">
+            <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#c7c9fb] bg-[#f0f6ff] px-4 py-3 text-[12.5px] leading-snug text-[#1a3a8a]">
               <FiShield
                 size={18}
                 className="mt-0.5 shrink-0 text-[#e5532d]"
@@ -1083,7 +1112,7 @@ export default function JobDetails() {
             },
             {
               icon: FiUsers,
-              tone: "bg-[#eaf1ff] text-[#1f6bff]",
+              tone: "bg-[#eceefe] text-[#6366f1]",
               h: L("Escrow Protected", "एस्क्रो सुरक्षित", "एस्क्रो सुरक्षित"),
               s: L(
                 "Wage held safely by HireMate",
@@ -1111,17 +1140,17 @@ export default function JobDetails() {
                   <Icon size={18} aria-hidden="true" />
                 </span>
                 <span className="leading-tight">
-                  <span className="block text-[13px] font-semibold text-[#0b1b3d]">
+                  <span className="block text-[13px] font-semibold text-[#1b1a3f]">
                     {h}
                   </span>
-                  <span className="block text-[11.5px] text-[#8a96ae]">
+                  <span className="block text-[11.5px] text-[#8f93b5]">
                     {s}
                   </span>
                 </span>
               </>
             );
             const cls =
-              "flex items-center gap-3 rounded-xl border border-[#e6ecf5] bg-white p-3.5 no-underline";
+              "flex items-center gap-3 rounded-xl border border-[#e9eaf8] bg-white p-3.5 no-underline";
             return href ? (
               <Link key={h} href={href} className={cls}>
                 {body}
@@ -1221,10 +1250,16 @@ export default function JobDetails() {
                     {L("Close", "बंद करें", "बंद करा")}
                   </button>
                   <Link
-                    href={role === "employer" ? "/employer-reports" : "/my-reports"}
-                    className="rounded-[10px] bg-[#1f6bff] px-4 py-2.5 text-[14px] font-semibold text-white no-underline"
+                    href={
+                      role === "employer" ? "/employer-reports" : "/my-reports"
+                    }
+                    className="rounded-[10px] bg-[#6366f1] px-4 py-2.5 text-[14px] font-semibold text-white no-underline"
                   >
-                    {L("View my reports", "मेरी रिपोर्ट देखें", "माझ्या तक्रारी पहा")}
+                    {L(
+                      "View my reports",
+                      "मेरी रिपोर्ट देखें",
+                      "माझ्या तक्रारी पहा",
+                    )}
                   </Link>
                 </div>
               </div>
@@ -1244,7 +1279,13 @@ export default function JobDetails() {
                 {reasons.map((r, i) => (
                   <button
                     key={i}
-                    onClick={() => setReportForm({ ...reportForm, reason: r, category: REPORT_REASON_CATEGORIES[i] })}
+                    onClick={() =>
+                      setReportForm({
+                        ...reportForm,
+                        reason: r,
+                        category: REPORT_REASON_CATEGORIES[i],
+                      })
+                    }
                     className={`w-full py-2.5 px-3.5 rounded-[10px] text-[14px] cursor-pointer text-left mb-2 border-[1.5px] ${reportForm.reason === r ? "bg-red-100 border-danger text-danger font-semibold" : "bg-gray-50 border-gray-200 text-gray-700 font-normal"}`}
                   >
                     {reportForm.reason === r ? "● " : "○ "}

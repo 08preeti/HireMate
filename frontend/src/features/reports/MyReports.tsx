@@ -33,7 +33,7 @@ import { APPEAL_MAX_CHARS, APPEAL_MIN_CHARS, submitAppeal } from "@/services/app
 import EvidenceThumbnails from "@/components/ui/EvidenceThumbnails";
 
 const STATUS_TONE: Record<MyReportStatus, string> = {
-  open: "bg-blue-50 text-blue-700 border-blue-200",
+  open: "bg-indigo-50 text-indigo-700 border-indigo-200",
   under_review: "bg-amber-50 text-amber-700 border-amber-200",
   resolved: "bg-emerald-50 text-emerald-700 border-emerald-200",
   rejected: "bg-slate-100 text-slate-600 border-slate-200",
@@ -43,8 +43,8 @@ const NOTICE_TONE: Record<ReportAboutMe["notices"][number]["kind"], string> = {
   warning: "border-amber-200 bg-amber-50 text-amber-900",
   suspended: "border-rose-200 bg-rose-50 text-rose-900",
   job_suspended: "border-rose-200 bg-rose-50 text-rose-900",
-  disclosure: "border-blue-200 bg-blue-50 text-blue-900",
-  ask_side: "border-blue-200 bg-blue-50 text-blue-900",
+  disclosure: "border-indigo-200 bg-indigo-50 text-indigo-900",
+  ask_side: "border-indigo-200 bg-indigo-50 text-indigo-900",
   outcome: "border-slate-200 bg-slate-50 text-slate-700",
 };
 
@@ -191,7 +191,7 @@ function LoadMore({
         type="button"
         onClick={onClick}
         disabled={loading}
-        className="cursor-pointer rounded-xl border border-[#d6deec] bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0b1b3d] hover:bg-[#f3f6fb] disabled:opacity-60"
+        className="cursor-pointer rounded-xl border border-[#e1e2f5] bg-white px-5 py-2.5 text-[14px] font-semibold text-[#1b1a3f] hover:bg-[#f2f2fd] disabled:opacity-60"
       >
         {label}
       </button>
@@ -357,26 +357,26 @@ function FiledReports() {
             <li key={r.id} className={`${CARD} p-4 sm:p-5`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="m-0 text-[12px] font-semibold uppercase tracking-wide text-[#8a96ae]">
+                  <p className="m-0 text-[12px] font-semibold uppercase tracking-wide text-[#8f93b5]">
                     {L(
                       "You reported",
                       "आपने रिपोर्ट किया",
                       "तुम्ही तक्रार केली",
                     )}
                   </p>
-                  <p className="mb-0 mt-0.5 flex items-center gap-2 text-[16px] font-semibold text-[#0b1b3d]">
+                  <p className="mb-0 mt-0.5 flex items-center gap-2 text-[16px] font-semibold text-[#1b1a3f]">
                     <FiFlag
                       aria-hidden="true"
                       className="shrink-0 text-[#d6203a]"
                     />
                     <span className="min-w-0 break-words">
                       {r.subjectLabel || subjectText(r.subjectType)}
-                      <span className="ml-2 rounded-md bg-[#f3f6fb] px-2 py-0.5 align-middle text-[12px] font-medium text-[#5b6a88]">
+                      <span className="ml-2 rounded-md bg-[#f2f2fd] px-2 py-0.5 align-middle text-[12px] font-medium text-[#666b8f]">
                         {subjectText(r.subjectType)}
                       </span>
                     </span>
                   </p>
-                  <p className="mb-0 mt-1 text-[12.5px] text-[#5b6a88]">
+                  <p className="mb-0 mt-1 text-[12.5px] text-[#666b8f]">
                     {r.reference} · {fmt(r.submittedAt)}
                   </p>
                 </div>
@@ -388,10 +388,10 @@ function FiledReports() {
               </div>
 
               <div className="mt-3 rounded-lg bg-[#f7f9fd] p-3">
-                <p className="m-0 text-[12px] font-semibold text-[#5b6a88]">
+                <p className="m-0 text-[12px] font-semibold text-[#666b8f]">
                   {L("Reason", "कारण", "कारण")}
                 </p>
-                <p className="mb-0 mt-1 whitespace-pre-wrap break-words text-[14px] leading-relaxed text-[#0b1b3d]">
+                <p className="mb-0 mt-1 whitespace-pre-wrap break-words text-[14px] leading-relaxed text-[#1b1a3f]">
                   {r.description}
                 </p>
                 <EvidenceThumbnails attachments={r.attachments} mode="user" />
@@ -413,7 +413,7 @@ function FiledReports() {
                   type="button"
                   onClick={() => void toggle(r.id)}
                   aria-expanded={isOpen}
-                  className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-[13.5px] font-semibold text-[#1a4fc4] hover:underline"
+                  className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-[13.5px] font-semibold text-[#4338ca] hover:underline"
                 >
                   {isOpen ? (
                     <FiChevronUp aria-hidden="true" />
@@ -427,7 +427,7 @@ function FiledReports() {
                     <button
                       type="button"
                       onClick={() => openAction(r.id, "details")}
-                      className="cursor-pointer rounded-lg border border-[#d6deec] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#0b1b3d] hover:bg-[#f3f6fb]"
+                      className="cursor-pointer rounded-lg border border-[#e1e2f5] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#1b1a3f] hover:bg-[#f2f2fd]"
                     >
                       {L("Add details", "विवरण जोड़ें", "तपशील जोडा")}
                     </button>
@@ -457,8 +457,8 @@ function FiledReports() {
               </div>
 
               {activeAction?.id === r.id && (
-                <div className="mt-3 space-y-2 rounded-lg border border-[#d6deec] bg-[#f7f9fd] p-3">
-                  <label className="block text-[12.5px] font-semibold text-[#0b1b3d]">
+                <div className="mt-3 space-y-2 rounded-lg border border-[#e1e2f5] bg-[#f7f9fd] p-3">
+                  <label className="block text-[12.5px] font-semibold text-[#1b1a3f]">
                     {activeAction.kind === "details"
                       ? L("Add details (visible to admins only)", "अतिरिक्त विवरण जोड़ें (केवल एडमिन को दिखेगा)", "अधिक तपशील जोडा (फक्त अ‍ॅडमिनना दिसेल)")
                       : activeAction.kind === "withdraw"
@@ -470,12 +470,12 @@ function FiledReports() {
                     maxLength={REPORT_DETAILS_MAX}
                     value={actionText}
                     onChange={(e) => setActionText(e.target.value)}
-                    className="w-full rounded-lg border border-[#d6deec] bg-white px-3 py-2 text-[13.5px] text-[#0b1b3d]"
+                    className="w-full rounded-lg border border-[#e1e2f5] bg-white px-3 py-2 text-[13.5px] text-[#1b1a3f]"
                   />
                   {activeAction.kind === "details" && (
                     <div className="space-y-2">
                       {(r.attachments?.length ?? 0) + actionPhotos.length < MAX_REPORT_EVIDENCE && (
-                        <label className="inline-block cursor-pointer rounded-lg border border-[#d6deec] bg-white px-3 py-1 text-[12px] font-semibold text-[#1a4fc4] hover:bg-[#f3f6fb]">
+                        <label className="inline-block cursor-pointer rounded-lg border border-[#e1e2f5] bg-white px-3 py-1 text-[12px] font-semibold text-[#4338ca] hover:bg-[#f2f2fd]">
                           {L("Attach photos (JPG/PNG/WebP)", "फ़ोटो जोड़ें (JPG/PNG/WebP)", "फोटो जोडा (JPG/PNG/WebP)")}
                           <input
                             type="file"
@@ -492,7 +492,7 @@ function FiledReports() {
                       {actionPhotos.length > 0 && (
                         <div className="flex flex-wrap gap-2">
                           {actionPhotos.map((p, idx) => (
-                            <div key={`${p.name}-${idx}`} className="relative h-14 w-16 overflow-hidden rounded-lg border border-[#d6deec]">
+                            <div key={`${p.name}-${idx}`} className="relative h-14 w-16 overflow-hidden rounded-lg border border-[#e1e2f5]">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={p.dataUrl} alt={p.name} className="h-full w-full object-cover" />
                               <button
@@ -515,7 +515,7 @@ function FiledReports() {
                       type="button"
                       disabled={submitting}
                       onClick={() => setActiveAction(null)}
-                      className="cursor-pointer rounded-lg border border-[#d6deec] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#5b6a88]"
+                      className="cursor-pointer rounded-lg border border-[#e1e2f5] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#666b8f]"
                     >
                       {L("Cancel", "रद्द करें", "रद्द करा")}
                     </button>
@@ -523,7 +523,7 @@ function FiledReports() {
                       type="button"
                       disabled={submitting}
                       onClick={() => void submitReporterAction(r.id, activeAction.kind)}
-                      className="cursor-pointer rounded-lg border-0 bg-[#1a4fc4] px-3.5 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60"
+                      className="cursor-pointer rounded-lg border-0 bg-[#4338ca] px-3.5 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60"
                     >
                       {submitting
                         ? L("Saving…", "सहेजा जा रहा है…", "जतन करत आहे…")
@@ -536,21 +536,21 @@ function FiledReports() {
               )}
 
               {isOpen && (
-                <ol className="mb-0 mt-3 space-y-3 border-l-2 border-[#e6ecf5] pl-4">
+                <ol className="mb-0 mt-3 space-y-3 border-l-2 border-[#e9eaf8] pl-4">
                   {!detail ? (
-                    <li className="text-[13.5px] text-[#5b6a88]">
+                    <li className="text-[13.5px] text-[#666b8f]">
                       {L("Loading…", "लोड हो रहा है…", "लोड होत आहे…")}
                     </li>
                   ) : (
                     (detail.updates ?? []).map((u, i) => (
                       <li
                         key={`${u.status}-${i}`}
-                        className="text-[13.5px] text-[#0b1b3d]"
+                        className="text-[13.5px] text-[#1b1a3f]"
                       >
                         <span className="font-medium">
                           {updateText(u.status, u.label)}
                         </span>
-                        <span className="block text-[12px] text-[#5b6a88]">
+                        <span className="block text-[12px] text-[#666b8f]">
                           {fmt(u.at)}
                         </span>
                       </li>
@@ -686,7 +686,7 @@ function ReportsAboutMe() {
 
   return (
     <>
-      <p className="m-0 rounded-lg border border-[#e6ecf5] bg-white px-4 py-3 text-[13.5px] text-[#5b6a88]">
+      <p className="m-0 rounded-lg border border-[#e9eaf8] bg-white px-4 py-3 text-[13.5px] text-[#666b8f]">
         {L(
           "The person who reported you is never shown. Our team reviews each report and may contact you or take action.",
           "रिपोर्ट करने वाले का नाम कभी नहीं दिखाया जाता। हमारी टीम हर रिपोर्ट की समीक्षा करती है और आपसे संपर्क या कार्रवाई कर सकती है।",
@@ -698,7 +698,7 @@ function ReportsAboutMe() {
           <li key={r.id} className={`${CARD} p-4 sm:p-5`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="m-0 text-[12px] font-semibold uppercase tracking-wide text-[#8a96ae]">
+                <p className="m-0 text-[12px] font-semibold uppercase tracking-wide text-[#8f93b5]">
                   {r.subjectType === "job"
                     ? L(
                         "Your job was reported",
@@ -712,20 +712,20 @@ function ReportsAboutMe() {
                       )}
                 </p>
                 {r.subjectType === "job" && (
-                  <p className="mb-0 mt-0.5 flex items-center gap-2 text-[16px] font-semibold text-[#0b1b3d]">
+                  <p className="mb-0 mt-0.5 flex items-center gap-2 text-[16px] font-semibold text-[#1b1a3f]">
                     <FiFlag
                       aria-hidden="true"
                       className="shrink-0 text-[#d6203a]"
                     />
                     <span className="min-w-0 break-words">
                       {r.subjectLabel || subjectText("job")}
-                      <span className="ml-2 rounded-md bg-[#f3f6fb] px-2 py-0.5 align-middle text-[12px] font-medium text-[#5b6a88]">
+                      <span className="ml-2 rounded-md bg-[#f2f2fd] px-2 py-0.5 align-middle text-[12px] font-medium text-[#666b8f]">
                         {subjectText("job")}
                       </span>
                     </span>
                   </p>
                 )}
-                <p className="mb-0 mt-1 text-[12.5px] text-[#5b6a88]">
+                <p className="mb-0 mt-1 text-[12.5px] text-[#666b8f]">
                   {r.reference} · {fmt(r.submittedAt)}
                 </p>
               </div>
@@ -737,10 +737,10 @@ function ReportsAboutMe() {
             </div>
 
             <div className="mt-3 rounded-lg bg-[#f7f9fd] p-3">
-              <p className="m-0 text-[12px] font-semibold text-[#5b6a88]">
+              <p className="m-0 text-[12px] font-semibold text-[#666b8f]">
                 {L("Reported for", "रिपोर्ट का कारण", "तक्रारीचे कारण")}
               </p>
-              <p className="mb-0 mt-1 break-words text-[14px] leading-relaxed text-[#0b1b3d]">
+              <p className="mb-0 mt-1 break-words text-[14px] leading-relaxed text-[#1b1a3f]">
                 {categoryText(r.category)}
                 {r.subjectLabel ? ` · ${r.subjectLabel}` : ""}
               </p>
@@ -775,12 +775,12 @@ function ReportsAboutMe() {
             )}
 
             {r.reply && (
-              <div className="mt-3 rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-[13.5px]">
-                <p className="m-0 text-[12px] font-semibold text-blue-900">
+              <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 text-[13.5px]">
+                <p className="m-0 text-[12px] font-semibold text-indigo-900">
                   {L("Your reply", "आपका जवाब", "तुमचे उत्तर")}
                   <span className="ml-2 font-normal opacity-75">{fmt(r.reply.updatedAt || r.reply.createdAt)}</span>
                 </p>
-                <p className="mb-0 mt-1 whitespace-pre-wrap break-words text-[#0b1b3d]">{r.reply.text}</p>
+                <p className="mb-0 mt-1 whitespace-pre-wrap break-words text-[#1b1a3f]">{r.reply.text}</p>
               </div>
             )}
 
@@ -790,7 +790,7 @@ function ReportsAboutMe() {
                   {L("Marked job fixed", "नौकरी ठीक होने की सूचना भेजी गई", "नोकरी दुरुस्त केल्याचे कळवले")}
                   <span className="ml-2 font-normal opacity-75">{fmt(r.jobFixedAt)}</span>
                 </p>
-                {r.jobFixedNote && <p className="mb-0 mt-1 whitespace-pre-wrap break-words text-[#0b1b3d]">{r.jobFixedNote}</p>}
+                {r.jobFixedNote && <p className="mb-0 mt-1 whitespace-pre-wrap break-words text-[#1b1a3f]">{r.jobFixedNote}</p>}
               </div>
             )}
 
@@ -800,7 +800,7 @@ function ReportsAboutMe() {
                   <button
                     type="button"
                     onClick={() => openAction(r, "reply")}
-                    className="cursor-pointer rounded-lg border border-[#d6deec] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#1a4fc4] hover:bg-[#f3f6fb]"
+                    className="cursor-pointer rounded-lg border border-[#e1e2f5] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#4338ca] hover:bg-[#f2f2fd]"
                   >
                     {r.reply
                       ? L("Edit reply", "जवाब संपादित करें", "उत्तर संपादित करा")
@@ -820,8 +820,8 @@ function ReportsAboutMe() {
             )}
 
             {activeAction?.id === r.id && (
-              <div className="mt-3 space-y-2 rounded-lg border border-[#d6deec] bg-[#f7f9fd] p-3">
-                <label className="block text-[12.5px] font-semibold text-[#0b1b3d]">
+              <div className="mt-3 space-y-2 rounded-lg border border-[#e1e2f5] bg-[#f7f9fd] p-3">
+                <label className="block text-[12.5px] font-semibold text-[#1b1a3f]">
                   {activeAction.kind === "reply"
                     ? L(
                         "Share your side with our review team (max 1000 chars; 1 edit within 24h)",
@@ -845,7 +845,7 @@ function ReportsAboutMe() {
                   maxLength={activeAction.kind === "appeal_warning" || activeAction.kind === "appeal_job" ? APPEAL_MAX_CHARS : SUBJECT_REPLY_MAX}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  className="w-full rounded-lg border border-[#d6deec] bg-white px-3 py-2 text-[13.5px] text-[#0b1b3d]"
+                  className="w-full rounded-lg border border-[#e1e2f5] bg-white px-3 py-2 text-[13.5px] text-[#1b1a3f]"
                 />
                 {actionError && <p className="m-0 text-[12.5px] font-medium text-rose-700">{actionError}</p>}
                 <div className="flex flex-wrap justify-end gap-2">
@@ -853,7 +853,7 @@ function ReportsAboutMe() {
                     type="button"
                     disabled={submitting}
                     onClick={() => setActiveAction(null)}
-                    className="cursor-pointer rounded-lg border border-[#d6deec] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#5b6a88]"
+                    className="cursor-pointer rounded-lg border border-[#e1e2f5] bg-white px-3 py-1.5 text-[12.5px] font-semibold text-[#666b8f]"
                   >
                     {L("Cancel", "रद्द करें", "रद्द करा")}
                   </button>
@@ -861,7 +861,7 @@ function ReportsAboutMe() {
                     type="button"
                     disabled={submitting}
                     onClick={() => void submitAboutMeAction(r.id, activeAction.kind)}
-                    className="cursor-pointer rounded-lg border-0 bg-[#1a4fc4] px-3.5 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60"
+                    className="cursor-pointer rounded-lg border-0 bg-[#4338ca] px-3.5 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60"
                   >
                     {submitting
                       ? L("Saving…", "सहेजा जा रहा है…", "जतन करत आहे…")
@@ -921,7 +921,7 @@ export default function MyReports() {
           "तुम्ही केलेल्या आणि तुमच्याबद्दल इतरांनी केलेल्या तक्रारी.",
         )}
       />
-      <div role="tablist" className="flex gap-2 border-b border-[#e6ecf5]">
+      <div role="tablist" className="flex gap-2 border-b border-[#e9eaf8]">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -931,8 +931,8 @@ export default function MyReports() {
             onClick={() => setTab(t.key)}
             className={`-mb-px cursor-pointer border-0 border-b-2 bg-transparent px-4 py-2.5 text-[14px] font-semibold ${
               tab === t.key
-                ? "border-[#1a4fc4] text-[#1a4fc4]"
-                : "border-transparent text-[#5b6a88] hover:text-[#0b1b3d]"
+                ? "border-[#4338ca] text-[#4338ca]"
+                : "border-transparent text-[#666b8f] hover:text-[#1b1a3f]"
             }`}
           >
             {t.label}

@@ -55,17 +55,17 @@ export default function WorkProgress({ app }: { app: Application }) {
             className="flex flex-col items-center gap-1 text-center"
           >
             <span
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold ${done ? "bg-[#10b981] text-white" : here ? "bg-[#1f6bff] text-white" : "bg-[#eef1f7] text-[#8a96ae]"}`}
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold ${done ? "bg-[#10b981] text-white" : here ? "bg-[#6366f1] text-white" : "bg-[#f0f0fa] text-[#8f93b5]"}`}
             >
               {done ? <FiCheck size={14} aria-hidden="true" /> : i + 1}
             </span>
             <span
-              className={`text-[11px] leading-tight ${done || here ? "font-semibold text-[#33415f]" : "text-[#8a96ae]"}`}
+              className={`text-[11px] leading-tight ${done || here ? "font-semibold text-[#3b3e66]" : "text-[#8f93b5]"}`}
             >
               {L(step.en, step.hi, step.mr)}
             </span>
             {at && (
-              <span className="text-[10.5px] leading-tight text-[#8a96ae]">
+              <span className="text-[10.5px] leading-tight text-[#8f93b5]">
                 {dateOf(at, language)}
               </span>
             )}

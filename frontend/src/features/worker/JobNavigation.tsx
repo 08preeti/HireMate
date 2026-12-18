@@ -15,9 +15,20 @@ import { calculateBearing, haversine } from "@/lib/geo";
 import { isValidLatLng } from "@/lib/maps";
 import { locateOnRoute, measureRoute } from "@/lib/routeProgress";
 import { jobLocationOf } from "@/lib/workerApplications";
-import { requestCompletion, setLocationConsent, updateApplicationStatus } from "@/services/applications";
+import {
+  requestCompletion,
+  setLocationConsent,
+  updateApplicationStatus,
+} from "@/services/applications";
 import { getRouteToJob } from "@/services/location";
-import type { LatLng, LatLngTuple, LocationStatus, MapMarker, MapTheme, RouteInfo } from "@/types";
+import type {
+  LatLng,
+  LatLngTuple,
+  LocationStatus,
+  MapMarker,
+  MapTheme,
+  RouteInfo,
+} from "@/types";
 import { useWorkerApplications } from "./useApplicationActions";
 
 const ACTIVE = ["confirmed", "on_the_way", "arrived"];
@@ -35,7 +46,7 @@ function Back({ label }: { label: string }) {
   return (
     <Link
       href="/active-work"
-      className="rounded-xl bg-brand px-6 py-3 text-[15px] font-bold text-white no-underline shadow-md hover:bg-brand/90 transition"
+      className="rounded-xl bg-[#6366f1] px-6 py-3 text-[15px] font-bold text-white no-underline shadow-md hover:bg-[#6366f1]/90 transition"
     >
       {label}
     </Link>
@@ -76,7 +87,8 @@ export default function JobNavigation() {
     [job],
   );
 
-  const eligible = !!app && ACTIVE.includes(app.status ?? "") && !app.isCompleted;
+  const eligible =
+    !!app && ACTIVE.includes(app.status ?? "") && !app.isCompleted;
   const address = app ? jobLocationOf(app, language) : "";
   const liveGPSNavigating = geo.status === "watching";
   const navigating = liveGPSNavigating || isSimulating;
@@ -171,15 +183,22 @@ export default function JobNavigation() {
   // Initial trip start
   useEffect(() => {
     if (!navigating) setTripStart(null);
-    else if (!tripStart && currentPos) setTripStart({ lat: currentPos[0], lng: currentPos[1] });
+    else if (!tripStart && currentPos)
+      setTripStart({ lat: currentPos[0], lng: currentPos[1] });
   }, [navigating, tripStart, currentPos]);
 
   useWakeLock(eligible && navigating);
 
   // Turn-by-turn instruction parsing
-  const measured = useMemo(() => (routeInfo ? measureRoute(routeInfo.coordinates) : null), [routeInfo]);
+  const measured = useMemo(
+    () => (routeInfo ? measureRoute(routeInfo.coordinates) : null),
+    [routeInfo],
+  );
 
-  const upcomingInstructions = useMemo<{ current: ManeuverInfo | null; subsequent: ManeuverInfo | null }>(() => {
+  const upcomingInstructions = useMemo<{
+    current: ManeuverInfo | null;
+    subsequent: ManeuverInfo | null;
+  }>(() => {
     if (!measured || !routeInfo || !currentPos) {
       return { current: null, subsequent: null };
     }
@@ -209,7 +228,10 @@ export default function JobNavigation() {
     }
 
     if (!found.length && routeInfo.steps.length > 0) {
-      found.push({ text: routeInfo.steps[routeInfo.steps.length - 1], inMeters: 0 });
+      found.push({
+        text: routeInfo.steps[routeInfo.steps.length - 1],
+        inMeters: 0,
+      });
     }
 
     return {
@@ -222,28 +244,47 @@ export default function JobNavigation() {
   const remainingMeters = useMemo(() => {
     if (isSimulating && measured && simPosition) {
       const pos = locateOnRoute(measured, simPosition);
-      if (pos) return Math.max(0, Math.round(measured.totalMeters - pos.alongMeters));
+      if (pos)
+        return Math.max(0, Math.round(measured.totalMeters - pos.alongMeters));
     }
-    return progress?.remainingMeters ?? (routeInfo?.distanceMeters ?? null);
-  }, [isSimulating, measured, simPosition, progress?.remainingMeters, routeInfo?.distanceMeters]);
+    return progress?.remainingMeters ?? routeInfo?.distanceMeters ?? null;
+  }, [
+    isSimulating,
+    measured,
+    simPosition,
+    progress?.remainingMeters,
+    routeInfo?.distanceMeters,
+  ]);
 
   const remainingSeconds = useMemo(() => {
     if (isSimulating && remainingMeters !== null && routeInfo?.distanceMeters) {
       const frac = remainingMeters / Math.max(1, routeInfo.distanceMeters);
       return Math.round((routeInfo.durationSeconds || 600) * frac);
     }
-    return progress?.remainingSeconds ?? (routeInfo?.durationSeconds ?? null);
-  }, [isSimulating, remainingMeters, routeInfo?.distanceMeters, routeInfo?.durationSeconds, progress?.remainingSeconds]);
+    return progress?.remainingSeconds ?? routeInfo?.durationSeconds ?? null;
+  }, [
+    isSimulating,
+    remainingMeters,
+    routeInfo?.distanceMeters,
+    routeInfo?.durationSeconds,
+    progress?.remainingSeconds,
+  ]);
 
   const progressPercent = useMemo(() => {
     if (!measured || measured.totalMeters <= 0 || !currentPos) return 0;
     const pos = locateOnRoute(measured, currentPos);
     if (!pos) return 0;
-    return Math.min(100, Math.max(0, (pos.alongMeters / measured.totalMeters) * 100));
+    return Math.min(
+      100,
+      Math.max(0, (pos.alongMeters / measured.totalMeters) * 100),
+    );
   }, [measured, currentPos]);
 
   // Check near site
-  const straightKm = currentPos && dest ? haversine(currentPos[0], currentPos[1], dest.lat, dest.lng) : null;
+  const straightKm =
+    currentPos && dest
+      ? haversine(currentPos[0], currentPos[1], dest.lat, dest.lng)
+      : null;
   const nearSite = straightKm !== null && straightKm <= NEAR_SITE_KM;
 
   // Active Map Markers
@@ -279,7 +320,16 @@ export default function JobNavigation() {
     }
 
     return list;
-  }, [dest, address, tripStart, navigating, currentPos, currentHeading, currentSpeedKmh, L]);
+  }, [
+    dest,
+    address,
+    tripStart,
+    navigating,
+    currentPos,
+    currentHeading,
+    currentSpeedKmh,
+    L,
+  ]);
 
   // Active / Done polyline coordinates
   const activeRemainingPolyline: LatLngTuple[] | undefined = useMemo(() => {
@@ -287,7 +337,13 @@ export default function JobNavigation() {
       return routeCoords.slice(Math.min(simIndex, routeCoords.length - 1));
     }
     return progress?.remaining ?? routeInfo?.coordinates;
-  }, [isSimulating, routeCoords, simIndex, progress?.remaining, routeInfo?.coordinates]);
+  }, [
+    isSimulating,
+    routeCoords,
+    simIndex,
+    progress?.remaining,
+    routeInfo?.coordinates,
+  ]);
 
   const activeDonePolyline: LatLngTuple[] | undefined = useMemo(() => {
     if (isSimulating && routeCoords.length > 0) {
@@ -308,7 +364,11 @@ export default function JobNavigation() {
       setActionError(
         err instanceof Error && err.message
           ? err.message
-          : L("Could not update. Please try again.", "अपडेट नहीं हो सका। कृपया फिर कोशिश करें।", "अपडेट करता आले नाही. कृपया पुन्हा प्रयत्न करा.")
+          : L(
+              "Could not update. Please try again.",
+              "अपडेट नहीं हो सका। कृपया फिर कोशिश करें।",
+              "अपडेट करता आले नाही. कृपया पुन्हा प्रयत्न करा.",
+            ),
       );
     } finally {
       setActionBusy(false);
@@ -324,7 +384,7 @@ export default function JobNavigation() {
           void geo.start();
           setFollowWorker(true);
         }
-      }
+      },
     );
   };
 
@@ -332,7 +392,7 @@ export default function JobNavigation() {
     if (!app) return;
     void act(
       () => requestCompletion(app._id),
-      () => void setLocationConsent(app._id, false).catch(() => {})
+      () => void setLocationConsent(app._id, false).catch(() => {}),
     );
   };
 
@@ -362,13 +422,29 @@ export default function JobNavigation() {
     setOverviewKey((k) => k + 1);
   }, []);
 
-  const backLabel = L("Back to Active Work", "सक्रिय काम पर वापस", "सक्रिय कामाकडे परत");
+  const backLabel = L(
+    "Back to Active Work",
+    "सक्रिय काम पर वापस",
+    "सक्रिय कामाकडे परत",
+  );
 
   if (!appId) {
     return (
       <Frame>
-        <h2 className="m-0 text-[20px] font-bold text-slate-800">{L("No job selected", "कोई काम चुना नहीं गया", "कोणतेही काम निवडलेले नाही")}</h2>
-        <p className="m-0 text-slate-600">{L("Open navigation from one of your active jobs.", "अपने किसी सक्रिय काम से नेविगेशन खोलें।", "तुमच्या सक्रिय कामातून नेव्हिगेशन उघडा.")}</p>
+        <h2 className="m-0 text-[20px] font-bold text-slate-800">
+          {L(
+            "No job selected",
+            "कोई काम चुना नहीं गया",
+            "कोणतेही काम निवडलेले नाही",
+          )}
+        </h2>
+        <p className="m-0 text-slate-600">
+          {L(
+            "Open navigation from one of your active jobs.",
+            "अपने किसी सक्रिय काम से नेविगेशन खोलें।",
+            "तुमच्या सक्रिय कामातून नेव्हिगेशन उघडा.",
+          )}
+        </p>
         <Back label={backLabel} />
       </Frame>
     );
@@ -377,8 +453,14 @@ export default function JobNavigation() {
   if (state.loading) {
     return (
       <Frame>
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand border-t-transparent" />
-        <p className="m-0 text-[15px] font-semibold text-slate-600">{L("Loading navigation…", "नेविगेशन लोड हो रहा है…", "नेव्हिगेशन लोड होत आहे…")}</p>
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#6366f1] border-t-transparent" />
+        <p className="m-0 text-[15px] font-semibold text-slate-600">
+          {L(
+            "Loading navigation…",
+            "नेविगेशन लोड हो रहा है…",
+            "नेव्हिगेशन लोड होत आहे…",
+          )}
+        </p>
       </Frame>
     );
   }
@@ -386,8 +468,18 @@ export default function JobNavigation() {
   if (state.error && !app) {
     return (
       <Frame>
-        <p role="alert" className="m-0 text-rose-700 font-semibold">{L("Could not load your job.", "आपका काम लोड नहीं हो सका।", "तुमचे काम लोड करता आले नाही.")}</p>
-        <button type="button" onClick={state.reload} className="cursor-pointer rounded-xl border border-slate-300 bg-white px-5 py-3 text-[15px] font-bold shadow-sm">
+        <p role="alert" className="m-0 text-rose-700 font-semibold">
+          {L(
+            "Could not load your job.",
+            "आपका काम लोड नहीं हो सका।",
+            "तुमचे काम लोड करता आले नाही.",
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={state.reload}
+          className="cursor-pointer rounded-xl border border-slate-300 bg-white px-5 py-3 text-[15px] font-bold shadow-sm"
+        >
           {L("Try again", "फिर कोशिश करें", "पुन्हा प्रयत्न करा")}
         </button>
       </Frame>
@@ -397,7 +489,9 @@ export default function JobNavigation() {
   if (!app) {
     return (
       <Frame>
-        <h2 className="m-0 text-[20px] font-bold text-slate-800">{L("Job not found", "काम नहीं मिला", "काम सापडले नाही")}</h2>
+        <h2 className="m-0 text-[20px] font-bold text-slate-800">
+          {L("Job not found", "काम नहीं मिला", "काम सापडले नाही")}
+        </h2>
         <Back label={backLabel} />
       </Frame>
     );
@@ -406,12 +500,18 @@ export default function JobNavigation() {
   if (!eligible) {
     return (
       <Frame>
-        <h2 className="m-0 text-[20px] font-bold text-slate-800">{L("Navigation is not available", "नेविगेशन उपलब्ध नहीं है", "नेव्हिगेशन उपलब्ध नाही")}</h2>
+        <h2 className="m-0 text-[20px] font-bold text-slate-800">
+          {L(
+            "Navigation is not available",
+            "नेविगेशन उपलब्ध नहीं है",
+            "नेव्हिगेशन उपलब्ध नाही",
+          )}
+        </h2>
         <p className="m-0 text-slate-600">
           {L(
             "Navigation works for confirmed jobs that are currently active. This job is completed or not active.",
             "नेविगेशन चालू कामों के लिए है। यह काम पूरा या सक्रिय नहीं है।",
-            "नेव्हिगेशन सध्या सुरू असलेल्या कामांसाठी आहे. हे काम पूर्ण किंवा सक्रिय नाही."
+            "नेव्हिगेशन सध्या सुरू असलेल्या कामांसाठी आहे. हे काम पूर्ण किंवा सक्रिय नाही.",
           )}
         </p>
         <Back label={backLabel} />
@@ -422,9 +522,19 @@ export default function JobNavigation() {
   if (!dest) {
     return (
       <Frame>
-        <h2 className="m-0 text-[20px] font-bold text-slate-800">{L("This job has no map pin", "इस काम की मैप पिन नहीं है", "या कामाला नकाशा पिन नाही")}</h2>
+        <h2 className="m-0 text-[20px] font-bold text-slate-800">
+          {L(
+            "This job has no map pin",
+            "इस काम की मैप पिन नहीं है",
+            "या कामाला नकाशा पिन नाही",
+          )}
+        </h2>
         <p className="m-0 text-slate-600">
-          {L("The employer did not specify a GPS location for this job.", "नियोक्ता ने इस काम का सही GPS लोकेशन नहीं दिया।", "मालकाने या कामाचे GPS स्थान दिलेले नाही.")}
+          {L(
+            "The employer did not specify a GPS location for this job.",
+            "नियोक्ता ने इस काम का सही GPS लोकेशन नहीं दिया।",
+            "मालकाने या कामाचे GPS स्थान दिलेले नाही.",
+          )}
         </p>
         <Back label={backLabel} />
       </Frame>
@@ -434,7 +544,9 @@ export default function JobNavigation() {
   const locationStatus: LocationStatus =
     geo.status === "denied"
       ? "denied"
-      : geo.status === "unavailable" || geo.status === "timeout" || geo.status === "unsupported"
+      : geo.status === "unavailable" ||
+          geo.status === "timeout" ||
+          geo.status === "unsupported"
         ? "unavailable"
         : navigating
           ? "live"
@@ -517,7 +629,9 @@ export default function JobNavigation() {
         locationStatus={locationStatus}
         routeStatus={live.status}
         destination={dest}
-        currentPosition={currentPos ? { lat: currentPos[0], lng: currentPos[1] } : null}
+        currentPosition={
+          currentPos ? { lat: currentPos[0], lng: currentPos[1] } : null
+        }
         actionBusy={actionBusy}
         actionError={actionError}
         isExpanded={isSheetExpanded}

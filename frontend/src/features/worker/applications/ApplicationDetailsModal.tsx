@@ -28,9 +28,9 @@ import type { Application } from "@/types";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-[#edf1f7] py-2.5 text-[14px] last:border-b-0">
-      <dt className="text-[#5b6a88]">{label}</dt>
-      <dd className="m-0 max-w-[65%] text-right font-medium text-[#0b1b3d]">
+    <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-[#eeeffa] py-2.5 text-[14px] last:border-b-0">
+      <dt className="text-[#666b8f]">{label}</dt>
+      <dd className="m-0 max-w-[65%] text-right font-medium text-[#1b1a3f]">
         {children}
       </dd>
     </div>
@@ -63,7 +63,7 @@ export default function ApplicationDetailsModal({
 
   return (
     <div
-      className="fixed inset-0 z-[9997] flex items-end justify-center bg-[rgba(11,27,61,0.5)] sm:items-center sm:p-5"
+      className="fixed inset-0 z-[9997] flex items-end justify-center bg-[rgba(27,26,63,0.5)] sm:items-center sm:p-5"
       onClick={onClose}
     >
       <div
@@ -71,13 +71,13 @@ export default function ApplicationDetailsModal({
         aria-modal="true"
         aria-labelledby="app-detail-title"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-[520px] overflow-y-auto rounded-t-2xl bg-white p-6 shadow-[0_8px_30px_rgba(11,27,61,0.12)] sm:rounded-2xl"
+        className="max-h-[90vh] w-full max-w-[520px] overflow-y-auto rounded-t-2xl bg-white p-6 shadow-[0_8px_30px_rgba(27,26,63,0.12)] sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2
               id="app-detail-title"
-              className="m-0 text-[20px] font-bold text-[#0b1b3d]"
+              className="m-0 text-[20px] font-bold text-[#1b1a3f]"
             >
               {jobTitleOf(app, language)}
             </h2>
@@ -92,7 +92,7 @@ export default function ApplicationDetailsModal({
             type="button"
             onClick={onClose}
             aria-label={L("Close", "बंद करें", "बंद करा")}
-            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#f3f6fb] text-[#0b1b3d] hover:bg-[#e6ecf5]"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#f2f2fd] text-[#1b1a3f] hover:bg-[#e9eaf8]"
           >
             <FiX size={18} aria-hidden="true" />
           </button>
@@ -106,7 +106,7 @@ export default function ApplicationDetailsModal({
             <Row label={L("Employer phone", "नियोक्ता फ़ोन", "मालक फोन")}>
               <a
                 href={`tel:${job.contactInfo}`}
-                className="text-[#1a4fc4] no-underline"
+                className="text-[#4338ca] no-underline"
               >
                 {job.contactInfo}
               </a>
@@ -230,7 +230,7 @@ export default function ApplicationDetailsModal({
           )}
         </dl>
 
-        <h3 className="mb-3 mt-5 text-[12.5px] font-bold uppercase tracking-wider text-[#5b6a88]">
+        <h3 className="mb-3 mt-5 text-[12.5px] font-bold uppercase tracking-wider text-[#666b8f]">
           {L("Application timeline", "आवेदन की समयरेखा", "अर्जाची टाइमलाइन")}
         </h3>
         <ApplicationTimeline
@@ -246,7 +246,7 @@ export default function ApplicationDetailsModal({
         />
 
         {!job?.contactInfo && (app.status ?? "pending") === "pending" && (
-          <p className="mb-0 mt-3 text-[12.5px] text-[#5b6a88]">
+          <p className="mb-0 mt-3 text-[12.5px] text-[#666b8f]">
             {L(
               "The employer's phone number is shown once they accept your application.",
               "नियोक्ता के स्वीकार करने पर उनका फ़ोन नंबर दिखेगा।",
@@ -258,7 +258,7 @@ export default function ApplicationDetailsModal({
         {job?._id && (
           <Link
             href={`/jobs/${job._id}`}
-            className="mt-5 block rounded-xl bg-[#0b2a5c] py-3 text-center text-[14px] font-semibold text-white no-underline hover:bg-[#0a2350]"
+            className="mt-5 block rounded-xl bg-[#3730a3] py-3 text-center text-[14px] font-semibold text-white no-underline hover:bg-[#312e81]"
           >
             {L("Open job page", "काम का पेज खोलें", "कामाचे पान उघडा")}
           </Link>
