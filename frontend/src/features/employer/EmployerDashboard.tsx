@@ -11,15 +11,7 @@ import React, {
 import Link from "next/link";
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
-import {
-  FaBolt,
-  FaCar,
-  FaHammer,
-  FaPaintRoller,
-  FaStar,
-  FaUtensils,
-  FaWrench,
-} from "react-icons/fa";
+import { FaStar } from "react-icons/fa";
 import {
   FiArrowRight,
   FiAward,
@@ -35,7 +27,6 @@ import {
   FiSun,
   FiUsers,
   FiX,
-  FiZap,
   FiFileText,
 } from "react-icons/fi";
 import EmployerShell from "@/components/layout/EmployerShell";
@@ -218,15 +209,6 @@ function RatingModal({
 }
 
 type JobTab = "all" | "active" | "closed";
-
-const QUICK_TRADES = [
-  { skill: "Driver", icon: <FaCar /> },
-  { skill: "Electrician", icon: <FaBolt /> },
-  { skill: "Plumber", icon: <FaWrench /> },
-  { skill: "Cook", icon: <FaUtensils /> },
-  { skill: "Carpenter", icon: <FaHammer /> },
-  { skill: "Painter", icon: <FaPaintRoller /> },
-];
 
 interface KpiProps {
   icon: ReactNode;
@@ -649,8 +631,8 @@ export default function EmployerDashboard() {
               bar="bg-cyan-300"
               badge={tr("kpi_onSite", { n: onSite })}
               badgeTone="bg-white/18 text-white ring-1 ring-white/20"
-              gradient="linear-gradient(135deg, rgba(10, 92, 146, 0.9) 0%, rgba(2, 132, 199, 0.84) 55%, rgba(6, 72, 118, 0.94) 100%)"
-              glow="bg-cyan-300"
+              gradient="linear-gradient(180deg, rgba(9, 64, 104, 0.92) 0%, rgba(4, 48, 82, 0.95) 55%, rgba(3, 29, 54, 0.97) 100%)"
+              glow="bg-sky-300"
               value={liveApps.length}
               label={tr("kpi_activeWorkers")}
               pct={liveApps.length ? (onSite / liveApps.length) * 100 : 0}
@@ -663,11 +645,11 @@ export default function EmployerDashboard() {
             <Kpi
               icon={<FiCalendar />}
               tile="bg-white/18 text-white ring-1 ring-white/30"
-              bar="bg-indigo-200"
+              bar="bg-cyan-300"
               badge={tr("kpi_closed", { n: closedJobs })}
               badgeTone="bg-white/18 text-white ring-1 ring-white/20"
-              gradient="linear-gradient(135deg, rgba(15, 76, 129, 0.92) 0%, rgba(37, 99, 235, 0.82) 55%, rgba(29, 58, 122, 0.94) 100%)"
-              glow="bg-indigo-300"
+              gradient="linear-gradient(180deg, rgba(9, 64, 104, 0.92) 0%, rgba(4, 48, 82, 0.95) 55%, rgba(3, 29, 54, 0.97) 100%)"
+              glow="bg-sky-300"
               value={activeJobs}
               label={tr("kpi_activeJobs")}
               pct={jobs.length ? (activeJobs / jobs.length) * 100 : 0}
@@ -681,11 +663,11 @@ export default function EmployerDashboard() {
             <Kpi
               icon={<FiFileText />}
               tile="bg-white/18 text-white ring-1 ring-white/30"
-              bar="bg-sky-200"
+              bar="bg-cyan-300"
               badge={tr("kpi_applicants")}
               badgeTone="bg-white/18 text-white ring-1 ring-white/20"
-              gradient="linear-gradient(135deg, rgba(12, 74, 110, 0.92) 0%, rgba(14, 116, 144, 0.85) 55%, rgba(8, 51, 68, 0.94) 100%)"
-              glow="bg-teal-300"
+              gradient="linear-gradient(180deg, rgba(9, 64, 104, 0.92) 0%, rgba(4, 48, 82, 0.95) 55%, rgba(3, 29, 54, 0.97) 100%)"
+              glow="bg-sky-300"
               value={totalApps}
               label={tr("kpi_totalApplicants")}
               pct={totalApps ? 100 : 0}
@@ -699,11 +681,11 @@ export default function EmployerDashboard() {
             <Kpi
               icon={<FiCheckCircle />}
               tile="bg-white/18 text-white ring-1 ring-white/30"
-              bar="bg-emerald-300"
+              bar="bg-cyan-300"
               badge={tr("kpi_today")}
               badgeTone="bg-white/18 text-white ring-1 ring-white/20"
-              gradient="linear-gradient(135deg, rgba(6, 78, 92, 0.92) 0%, rgba(5, 122, 110, 0.84) 55%, rgba(4, 59, 64, 0.94) 100%)"
-              glow="bg-emerald-300"
+              gradient="linear-gradient(180deg, rgba(9, 64, 104, 0.92) 0%, rgba(4, 48, 82, 0.95) 55%, rgba(3, 29, 54, 0.97) 100%)"
+              glow="bg-sky-300"
               value={completed}
               label={tr("kpi_jobsCompleted")}
               pct={liveApps.length ? (completed / liveApps.length) * 100 : 0}
@@ -730,93 +712,6 @@ export default function EmployerDashboard() {
               </span>
             </Link>
           )}
-
-          {stats && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3">
-              {(
-                [
-                  {
-                    label: "kpi_activeJobs",
-                    value: stats.activeJobs,
-                    href: "/employer-jobs",
-                  },
-                  {
-                    label: "ds_filledJobs",
-                    value: stats.filledJobs,
-                    href: "/employer-jobs",
-                  },
-                  {
-                    label: "ds_completedJobs",
-                    value: stats.completedJobs,
-                    href: "/employer-jobs",
-                  },
-                  {
-                    label: "kpi_totalApplicants",
-                    value: stats.totalApplications,
-                    href: "/applications",
-                  },
-                  {
-                    label: "ds_pending",
-                    value: stats.pendingApplications,
-                    href: "/applications?tab=new",
-                  },
-                  {
-                    label: "ds_confirmed",
-                    value: stats.confirmedWorkers,
-                    href: "/applications?tab=confirmed",
-                  },
-                  {
-                    label: "ds_available",
-                    value: stats.availableVacancies,
-                    href: "/employer-jobs",
-                  },
-                ] as { label: EmployerKey; value: number; href: string }[]
-              ).map((t) => (
-                <Link
-                  key={t.label}
-                  href={t.href}
-                  className="hm-glass rounded-xl hover:-translate-y-0.5 hover:bg-white/85 px-3.5 py-3 no-underline transition-all"
-                >
-                  <span className="block text-[20px] font-semibold text-slate-900 leading-none tabular-nums">
-                    {t.value}
-                  </span>
-                  <span className="mt-1.5 block text-[12px] text-slate-500 truncate">
-                    {tr(t.label)}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {/* Quick worker request */}
-          <div className="hm-glass rounded-2xl px-5 py-3.5 flex flex-col lg:flex-row lg:items-center gap-3.5">
-            <div className="flex items-center gap-2.5 shrink-0">
-              <span className="w-8 h-8 rounded-lg bg-brand-light text-brand flex items-center justify-center text-[15px]">
-                <FiZap />
-              </span>
-              <span className="text-[12px] font-semibold text-slate-700 leading-tight uppercase tracking-wide">
-                {tr("quick_1")} {tr("quick_2")}
-              </span>
-            </div>
-            <div className="flex-1 flex flex-wrap items-center gap-2">
-              {QUICK_TRADES.map((t) => (
-                <Link
-                  key={t.skill}
-                  href={`/post-job?skill=${encodeURIComponent(t.skill)}`}
-                  className="hm-glass-subtle inline-flex items-center gap-1.5 rounded-lg hover:bg-brand-light/85 hover:border-brand/30 hover:text-brand text-slate-700 no-underline px-3 py-1.5 text-[12.5px] font-medium transition-colors"
-                >
-                  <span className="text-slate-400">{t.icon}</span>{" "}
-                  {tr(`trade_${t.skill}` as EmployerKey)}
-                </Link>
-              ))}
-              <Link
-                href="/post-job"
-                className="inline-flex items-center rounded-lg bg-brand-light/90 text-brand hover:bg-brand hover:text-white no-underline px-3.5 py-1.5 text-[12.5px] font-medium lg:ml-auto transition-colors"
-              >
-                {tr("customSpec")}
-              </Link>
-            </div>
-          </div>
 
           <div className="grid lg:grid-cols-[1fr_340px] gap-5 items-start">
             {/* Jobs */}
