@@ -360,12 +360,10 @@ export function createAssistantHandlers({
         const { runAgent } =
           await import("../services/assistant/agentOrchestrator.js");
         if (!configured())
-          return res
-            .status(503)
-            .json({
-              message: "The assistant is not available right now.",
-              code: "AI_UNAVAILABLE",
-            });
+          return res.status(503).json({
+            message: "The assistant is not available right now.",
+            code: "AI_UNAVAILABLE",
+          });
         const input = validateAssistantMessage(req.body);
         const out = await runAgent({
           provider: await getProvider(),

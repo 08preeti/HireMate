@@ -64,7 +64,11 @@ export async function verificationStatus(req, res) {
 
 export async function verificationUpload(req, res) {
   try {
-    res.status(201).json(await uploadVerificationDoc("employer", req.auth.id, req.body || {}));
+    res
+      .status(201)
+      .json(
+        await uploadVerificationDoc("employer", req.auth.id, req.body || {}),
+      );
   } catch (err) {
     sendError(res, err, "Failed to upload document");
   }
@@ -72,7 +76,9 @@ export async function verificationUpload(req, res) {
 
 export async function verificationDelete(req, res) {
   try {
-    res.json(await deleteVerificationDoc("employer", req.auth.id, req.params.docId));
+    res.json(
+      await deleteVerificationDoc("employer", req.auth.id, req.params.docId),
+    );
   } catch (err) {
     sendError(res, err, "Failed to remove document");
   }
@@ -80,7 +86,11 @@ export async function verificationDelete(req, res) {
 
 export async function verificationDocument(req, res) {
   try {
-    const doc = await streamVerificationDoc("employer", req.auth.id, req.params.docId);
+    const doc = await streamVerificationDoc(
+      "employer",
+      req.auth.id,
+      req.params.docId,
+    );
     res.set({
       "Content-Type": doc.contentType,
       "Cache-Control": "private, no-store",

@@ -1,4 +1,3 @@
-
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -63,7 +62,7 @@ async function main() {
   const { parsePhotoInput, resolvePhotos } =
     await import("../src/services/jobPhotos.js");
 
-  const cache = new Map(); // picture name -> stored photo (or null)
+  const cache = new Map();
   const load = (name) => {
     if (cache.has(name)) return cache.get(name);
     const file = findFile(name);
@@ -93,7 +92,7 @@ async function main() {
     return photo;
   };
 
-  await connectDB(); 
+  await connectDB();
   const jobs = await Job.find(
     force
       ? {}

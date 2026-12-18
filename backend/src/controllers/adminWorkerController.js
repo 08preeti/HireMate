@@ -1,5 +1,8 @@
 import { sendError } from "../utils/httpError.js";
-import { getWorkerDetail, listWorkers } from "../services/adminWorkerService.js";
+import {
+  getWorkerDetail,
+  listWorkers,
+} from "../services/adminWorkerService.js";
 
 export async function list(req, res) {
   try {
