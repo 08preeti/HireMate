@@ -160,10 +160,25 @@ function payPeriod(salary: number | string | undefined, language: Language) {
 }
 
 function shareOnWhatsApp(job: Job, language: Language): void {
-  const title = job.jobTitle?.[language] || job.jobTitle?.en || "Job";
+  const title = localizedTradeLabel(
+    job.jobTitle?.[language] || job.jobTitle?.en || "Job",
+    language,
+  );
   const location = localizedLocation(job.location, language);
   const salary = job.salary ? `₹${job.salary}` : "";
-  const text = `🔔 *${title}* नोकरी उपलब्ध!\n📍 ${location}\n💰 ${salary}\n\nHireMate वर पहा: https://hiremate-brown.vercel.app/jobs`;
+  const headline =
+    language === "hi"
+      ? `*${title}* नौकरी उपलब्ध!`
+      : language === "mr"
+        ? `*${title}* नोकरी उपलब्ध!`
+        : `*${title}* job available!`;
+  const cta =
+    language === "hi"
+      ? "HireMate पर देखें"
+      : language === "mr"
+        ? "HireMate वर पहा"
+        : "View on HireMate";
+  const text = `🔔 ${headline}\n📍 ${location}\n💰 ${salary}\n\n${cta}: https://hiremate-brown.vercel.app/jobs`;
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
 }
 
@@ -304,10 +319,13 @@ export default function Jobs() {
         const hay = [
           job.jobTitle?.[language],
           job.jobTitle?.en,
+          localizedTradeLabel(job.jobTitle?.en || "", language),
           job.location?.[language],
           job.location?.en,
+          localizedLocation(job.location, language),
           job.skills?.[language],
           job.skills?.en,
+          localizedSkillText(job.skills?.en || "", language),
         ].map((x) => (x || "").toLowerCase());
         if (!hay.some((h) => h.includes(s))) return false;
       }
@@ -637,7 +655,7 @@ export default function Jobs() {
                         onClick={() => setFilterPayment(p)}
                         className={`flex-1 cursor-pointer rounded-lg border px-2 py-1.5 text-[12.5px] font-semibold ${filterPayment === p ? "border-[#1a6cf0] bg-[#eaf2ff] text-[#1a4fb0]" : "border-[#e3eaf5] text-[#5b6a85]"}`}
                       >
-                        {p || L("Any", "कोई भी", "कोणतेही")}
+                        {p ? paymentMethodLabel(p, language) : L("Any", "कोई भी", "कोणतेही")}
                       </button>
                     ))}
                   </div>

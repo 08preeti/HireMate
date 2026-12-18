@@ -24,7 +24,10 @@ const LOCKED_MESSAGE = `Too many failed attempts. Please try again in ${env.admi
 let dummyHashPromise;
 // Compared against when the email is unknown so timing does not reveal which emails exist.
 const dummyHash = () =>
-  (dummyHashPromise ||= bcrypt.hash("not-a-real-admin-password", env.admin.bcryptCost));
+  (dummyHashPromise ||= bcrypt.hash(
+    "not-a-real-admin-password",
+    env.admin.bcryptCost,
+  ));
 
 export const isLocked = (admin) =>
   !!admin.lockedUntil && admin.lockedUntil.getTime() > Date.now();
@@ -51,7 +54,10 @@ export async function registerAdminFailure(admin, ctx, event, reason) {
   );
   await logAdminActivity({ admin, event, reason, ctx });
   const policy = await getSecurityPolicy();
-  if (updated && updated.failedLoginAttempts >= policy.maxLoginAttemptsPer15Minutes) {
+  if (
+    updated &&
+    updated.failedLoginAttempts >= policy.maxLoginAttemptsPer15Minutes
+  ) {
     await Admin.updateOne(
       { _id: admin._id },
       {
@@ -72,12 +78,15 @@ export async function registerAdminFailure(admin, ctx, event, reason) {
   return false;
 }
 
-/** Creates the session after every required factor has passed. */
 export async function completeAdminLogin(admin, ctx, { mfaVerified }) {
   await Admin.updateOne(
     { _id: admin._id },
     {
-      $set: { lastLoginAt: new Date(), lastLoginIp: ctx.ip, failedLoginAttempts: 0 },
+      $set: {
+        lastLoginAt: new Date(),
+        lastLoginIp: ctx.ip,
+        failedLoginAttempts: 0,
+      },
       $unset: { lockedUntil: "" },
     },
   );
@@ -100,7 +109,9 @@ export async function completeAdminLogin(admin, ctx, { mfaVerified }) {
  */
 export async function loginAdmin({ email, password }, ctx) {
   const normalized = normalizeEmail(email);
-  const admin = await Admin.findOne({ email: normalized }).select(ADMIN_SECRET_FIELDS);
+  const admin = await Admin.findOne({ email: normalized }).select(
+    ADMIN_SECRET_FIELDS,
+  );
 
   if (!admin) {
     await bcrypt.compare(password, await dummyHash());
@@ -131,7 +142,9 @@ export async function loginAdmin({ email, password }, ctx) {
       ADMIN_ACTIVITY.LOGIN_FAILED,
       "Wrong password",
     );
-    throw locked ? new HttpError(429, LOCKED_MESSAGE) : new HttpError(401, INVALID_CREDENTIALS);
+    throw locked
+      ? new HttpError(429, LOCKED_MESSAGE)
+      : new HttpError(401, INVALID_CREDENTIALS);
   }
 
   if (admin.status !== ADMIN_STATUS.ACTIVE) {
@@ -149,7 +162,8 @@ export async function loginAdmin({ email, password }, ctx) {
     admin.mfa.enabled ||
     (await getSecurityPolicy()).enforceMfaForAdmins;
 
-  if (!mfaRequired) return completeAdminLogin(admin, ctx, { mfaVerified: false });
+  if (!mfaRequired)
+    return completeAdminLogin(admin, ctx, { mfaVerified: false });
 
   const purpose = admin.mfa.enabled ? "verify" : "setup";
   return {

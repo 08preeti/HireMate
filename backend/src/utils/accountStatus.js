@@ -40,3 +40,10 @@ export function accountSuspendedError(account, role) {
 export function assertAccountActive(account, role) {
   if (isAccountBlocked(account)) throw accountSuspendedError(account, role);
 }
+
+/** True when an account is actively suspended or disabled (preserves pending/rejected approval states). */
+export function isAccountSuspended(account, now = new Date()) {
+  const status =
+    typeof account?.status === "string" ? account.status.trim().toLowerCase() : "";
+  return (status === "suspended" || status === "disabled") && isAccountBlocked(account, now);
+}

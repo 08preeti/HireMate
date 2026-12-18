@@ -49,6 +49,8 @@ import { groupWorkers } from "@/lib/workerGroups";
 import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
 import { useAuth } from "@/context/AuthContext";
 import { usePlatformSettings } from "@/context/PlatformSettingsContext";
+import { useL } from "@/hooks/useL";
+import { localizedCategory, localizedCategoryGroup } from "@/i18n/jobLabels";
 import type { PublicJobCategory } from "@/services/publicSettings";
 import EmployerShell from "@/components/layout/EmployerShell";
 import type { EmployerJobDetail, JobType, LatLng } from "@/types";
@@ -146,58 +148,70 @@ function matchCategory(list: PublicJobCategory[], text: string) {
 type ShiftKey = "day" | "night" | "half";
 const SHIFTS: {
   key: ShiftKey;
-  title: string;
-  time: string;
-  note: string;
+  enTitle: string;
+  enTime: string;
+  title: [string, string, string];
+  time: [string, string, string];
+  note: [string, string, string];
   icon: ReactNode;
 }[] = [
   {
     key: "day",
-    title: "Standard Day Shift",
-    time: "08:00 AM – 05:00 PM",
-    note: "9 hrs (includes 1 hr lunch)",
+    enTitle: "Standard Day Shift",
+    enTime: "08:00 AM – 05:00 PM",
+    title: ["Standard Day Shift", "सामान्य दिन की शिफ्ट", "सामान्य दिवसाची शिफ्ट"],
+    time: ["08:00 AM – 05:00 PM", "सुबह 08:00 – शाम 05:00", "सकाळी 08:00 – संध्याकाळी 05:00"],
+    note: ["9 hrs (includes 1 hr lunch)", "9 घंटे (1 घंटा भोजन अवकाश सहित)", "9 तास (1 तास जेवणाच्या सुट्टीसह)"],
     icon: <FiSun />,
   },
   {
     key: "night",
-    title: "Night Shift",
-    time: "08:00 PM – 04:00 AM",
-    note: "8 hrs night allowance",
+    enTitle: "Night Shift",
+    enTime: "08:00 PM – 04:00 AM",
+    title: ["Night Shift", "रात्रि शिफ्ट", "रात्रीची शिफ्ट"],
+    time: ["08:00 PM – 04:00 AM", "रात 08:00 – सुबह 04:00", "रात्री 08:00 – पहाटे 04:00"],
+    note: ["8 hrs night allowance", "8 घंटे रात्रि भत्ता", "8 तास रात्र भत्ता"],
     icon: <FiMoon />,
   },
   {
     key: "half",
-    title: "Half Day / Hourly",
-    time: "4 Hours Flexible",
-    note: "Short turnaround",
+    enTitle: "Half Day / Hourly",
+    enTime: "4 Hours Flexible",
+    title: ["Half Day / Hourly", "आधा दिन / प्रति घंटा", "अर्धा दिवस / तासानुसार"],
+    time: ["4 Hours Flexible", "4 घंटे लचीला समय", "4 तास लवचिक वेळ"],
+    note: ["Short turnaround", "कम समय का काम", "कमी वेळेचे काम"],
     icon: <FiClock />,
   },
 ];
 
 type DateMode = "today" | "tomorrow" | "custom";
-const DATES: { key: DateMode; title: string; sub: string }[] = [
-  { key: "today", title: "Today", sub: "Immediate Start" },
-  { key: "tomorrow", title: "Tomorrow", sub: "Morning 08:00 AM" },
-  { key: "custom", title: "Custom Date", sub: "Multi-day booking" },
+const DATES: {
+  key: DateMode;
+  title: [string, string, string];
+  sub: [string, string, string];
+}[] = [
+  { key: "today", title: ["Today", "आज", "आज"], sub: ["Immediate Start", "तुरंत शुरू", "लगेच सुरू"] },
+  { key: "tomorrow", title: ["Tomorrow", "कल", "उद्या"], sub: ["Morning 08:00 AM", "सुबह 08:00 बजे", "सकाळी 08:00 वाजता"] },
+  { key: "custom", title: ["Custom Date", "अन्य तारीख", "इतर तारीख"], sub: ["Multi-day booking", "कई दिनों की बुकिंग", "अनेक दिवसांची बुकिंग"] },
 ];
 
-const JOB_TYPES: { value: JobType; label: string }[] = [
-  { value: "one_day", label: "One day" },
-  { value: "multi_day", label: "Multi-day" },
-  { value: "part_time", label: "Part time" },
-  { value: "full_time", label: "Full time" },
-  { value: "contract", label: "Contract" },
+const JOB_TYPES: { value: JobType; label: [string, string, string] }[] = [
+  { value: "one_day", label: ["One day", "एक दिन", "एक दिवस"] },
+  { value: "multi_day", label: ["Multi-day", "कई दिन", "अनेक दिवस"] },
+  { value: "part_time", label: ["Part time", "पार्ट टाइम", "पार्ट टाइम"] },
+  { value: "full_time", label: ["Full time", "फुल टाइम", "फुल टाइम"] },
+  { value: "contract", label: ["Contract", "अनुबंध (कॉन्ट्रैक्ट)", "करार (कॉन्ट्रॅक्ट)"] },
 ];
 
 const PAY_UNITS: {
   value: "hour" | "day" | "week" | "month";
-  label: string;
-  short: string;
+  label: [string, string, string];
+  short: [string, string, string];
 }[] = [
-  { value: "hour", label: "Hourly", short: "Hour" },
-  { value: "day", label: "Daily", short: "Day" },
-  { value: "week", label: "Weekly", short: "Week" },
-  { value: "month", label: "Monthly", short: "Month" },
+  { value: "hour", label: ["Hourly", "प्रति घंटा", "तासानुसार"], short: ["Hour", "घंटा", "तास"] },
+  { value: "day", label: ["Daily", "दैनिक", "दैनिक"], short: ["Day", "दिन", "दिवस"] },
+  { value: "week", label: ["Weekly", "साप्ताहिक", "साप्ताहिक"], short: ["Week", "सप्ताह", "आठवडा"] },
+  { value: "month", label: ["Monthly", "मासिक", "मासिक"], short: ["Month", "महीना", "महिना"] },
 ];
 
 const isoDay = (offset: number) => {
@@ -216,17 +230,17 @@ function FieldError({ message }: { message?: string }) {
   ) : null;
 }
 
-const PERKS = [
-  "Free Lunch / Chai",
-  "Safety Helmets",
-  "Travel Allowance",
-  "Filtered Water & Shade",
+const PERKS: { value: string; label: [string, string, string] }[] = [
+  { value: "Free Lunch / Chai", label: ["Free Lunch / Chai", "मुफ्त खाना / चाय", "मोफत जेवण / चहा"] },
+  { value: "Safety Helmets", label: ["Safety Helmets", "सुरक्षा हेलमेट", "सुरक्षा हेल्मेट"] },
+  { value: "Travel Allowance", label: ["Travel Allowance", "यात्रा भत्ता", "प्रवास भत्ता"] },
+  { value: "Filtered Water & Shade", label: ["Filtered Water & Shade", "पीने का पानी और छांव", "पिण्याचे पाणी आणि सावली"] },
 ];
 
-const SETTLEMENTS = [
-  { value: "Cash", label: "Cash at end of the day" },
-  { value: "UPI", label: "UPI / Bank transfer" },
-  { value: "After Work", label: "After work is completed" },
+const SETTLEMENTS: { value: string; label: [string, string, string] }[] = [
+  { value: "Cash", label: ["Cash at end of the day", "दिन के अंत में नकद", "दिवसाअखेरीस रोख"] },
+  { value: "UPI", label: ["UPI / Bank transfer", "UPI / बैंक ट्रांसफर", "UPI / बँक ट्रान्सफर"] },
+  { value: "After Work", label: ["After work is completed", "काम पूरा होने के बाद", "काम पूर्ण झाल्यावर"] },
 ];
 
 const LABEL =
@@ -330,6 +344,7 @@ const fmt = (n: number) =>
 
 export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   const { employer } = useAuth();
+  const { L: T, language } = useL();
   // Job categories come from Admin Settings (active ones only); the server enforces the same list.
   const {
     ready: categoriesReady,
@@ -481,9 +496,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
   const pickJob = (label: string) => {
     setCategory(label);
+    const displayLabel = localizedCategory(label, language);
     if (!jobTitle.trim() || jobTitle === lastAutoTitle.current) {
-      setJobTitle(label);
-      lastAutoTitle.current = label;
+      setJobTitle(displayLabel);
+      lastAutoTitle.current = displayLabel;
     }
   };
 
@@ -492,7 +508,13 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   // A search looks through every group, so a trade is never hidden by the chosen chip.
   const activeGroup = !q && workerGroups.some((g) => g.name === workerGroup) ? workerGroup : "";
   const visibleGroups = q
-    ? groupWorkers(jobCategories.filter((c) => c.name.toLowerCase().includes(q)))
+    ? groupWorkers(
+        jobCategories.filter(
+          (c) =>
+            c.name.toLowerCase().includes(q) ||
+            localizedCategory(c.name, language).toLowerCase().includes(q),
+        ),
+      )
     : workerGroups.filter((g) => !activeGroup || g.name === activeGroup);
 
   const wageNum = Number(wage) || 0;
@@ -560,7 +582,11 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
           setLoadError(
             err instanceof ApiError && err.status !== 500
               ? err.message
-              : "Could not load this job. Please try again.",
+              : T(
+                  "Could not load this job. Please try again.",
+                  "यह नौकरी लोड नहीं हो सकी। कृपया फिर से कोशिश करें।",
+                  "ही नोकरी लोड करता आली नाही. कृपया पुन्हा प्रयत्न करा.",
+                ),
           );
       })
       .finally(() => alive && setLoadingJob(false));
@@ -590,15 +616,23 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
         setSuggestions(res);
         if (!res.length)
           setSearchNotice(
-            "No place found for that search. Try a nearby landmark or tap the map to drop the pin.",
+            T(
+              "No place found for that search. Try a nearby landmark or tap the map to drop the pin.",
+              "इस खोज के लिए कोई स्थान नहीं मिला। पास का लैंडमार्क लिखें या नक्शे पर टैप करके पिन लगाएं।",
+              "या शोधासाठी कोणतेही ठिकाण सापडले नाही. जवळची खूण टाका किंवा नकाशावर टॅप करून पिन लावा.",
+            ),
           );
       } catch (err) {
         if (requestId !== searchSeq.current) return;
         setSuggestions([]);
         setSearchNotice(
           err instanceof ApiError && err.message
-            ? `${err.message} You can still tap the map to drop the pin.`
-            : "Address search is not reachable. Check your internet connection, or tap the map to drop the pin.",
+            ? `${err.message} ${T("You can still tap the map to drop the pin.", "आप फिर भी नक्शे पर टैप करके पिन लगा सकते हैं।", "तुम्ही तरीही नकाशावर टॅप करून पिन लावू शकता.")}`
+            : T(
+                "Address search is not reachable. Check your internet connection, or tap the map to drop the pin.",
+                "पता खोज उपलब्ध नहीं है। इंटरनेट जांचें या नक्शे पर टैप करके पिन लगाएं।",
+                "पत्ता शोध उपलब्ध नाही. इंटरनेट तपासा किंवा नकाशावर टॅप करून पिन लावा.",
+              ),
         );
       } finally {
         if (requestId === searchSeq.current) {
@@ -644,13 +678,23 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
       if (place.postalCode) setPostalCode(place.postalCode);
     } else
       setLocationNotice(
-        "We could not find an address for this spot. The pin is still valid; type the site address yourself.",
+        T(
+          "We could not find an address for this spot. The pin is still valid; type the site address yourself.",
+          "इस स्थान का पता नहीं मिल सका। पिन मान्य है; कृपया साइट का पता स्वयं लिखें।",
+          "या ठिकाणाचा पत्ता सापडला नाही. पिन वैध आहे; कृपया कामाच्या ठिकाणाचा पत्ता स्वतः टाइप करा.",
+        ),
       );
   };
 
   const detectGps = () => {
     if (!navigator.geolocation) {
-      setError("Geolocation is not supported on this device.");
+      setError(
+        T(
+          "Geolocation is not supported on this device.",
+          "इस डिवाइस पर लोकेशन सेवा समर्थित नहीं है।",
+          "या डिव्हाइसवर लोकेशन सेवा उपलब्ध नाही.",
+        ),
+      );
       return;
     }
     setDetecting(true);
@@ -666,8 +710,16 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
         setDetecting(false);
         setError(
           err.code === err.PERMISSION_DENIED
-            ? "Location permission is blocked. Allow it in your browser settings, or search the address / tap the map instead."
-            : "Could not read your current position. Turn on GPS, or search the address / tap the map instead.",
+            ? T(
+                "Location permission is blocked. Allow it in your browser settings, or search the address / tap the map instead.",
+                "लोकेशन अनुमति बंद है। ब्राउज़र सेटिंग में अनुमति दें, या पता खोजें / नक्शे पर टैप करें।",
+                "लोकेशन परवानगी बंद आहे. ब्राउझर सेटिंग्जमध्ये परवानगी द्या, किंवा पत्ता शोधा / नकाशावर टॅप करा.",
+              )
+            : T(
+                "Could not read your current position. Turn on GPS, or search the address / tap the map instead.",
+                "आपकी वर्तमान लोकेशन नहीं मिल सकी। GPS चालू करें, या पता खोजें / नक्शे पर टैप करें।",
+                "सध्याचे ठिकाण वाचता आले नाही. GPS चालू करा, किंवा पत्ता शोधा / नकाशावर टॅप करा.",
+              ),
         );
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
@@ -677,44 +729,102 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   const validate = (): FormErrors => {
     const e: FormErrors = {};
     const digits = phone.replace(/\D/g, "");
-    if (!jobTitle.trim()) e.jobTitle = "Please enter a job title.";
+    if (!jobTitle.trim())
+      e.jobTitle = T(
+        "Please enter a job title.",
+        "कृपया नौकरी का शीर्षक लिखें।",
+        "कृपया नोकरीचे शीर्षक लिहा.",
+      );
     else if (jobTitle.trim().length > 150)
-      e.jobTitle = "Job title must be 150 characters or fewer.";
+      e.jobTitle = T(
+        "Job title must be 150 characters or fewer.",
+        "नौकरी का शीर्षक 150 अक्षरों से कम होना चाहिए।",
+        "नोकरीचे शीर्षक 150 अक्षरांपेक्षा कमी असावे.",
+      );
     if (!isEdit && !selected)
       e.category = jobCategories.length
-        ? "Please select a job category."
-        : "No job categories are available right now. Please try again later.";
+        ? T(
+            "Please select a job category.",
+            "कृपया नौकरी की श्रेणी चुनें।",
+            "कृपया नोकरीचा प्रकार निवडा.",
+          )
+        : T(
+            "No job categories are available right now. Please try again later.",
+            "अभी कोई नौकरी श्रेणी उपलब्ध नहीं है। कृपया बाद में प्रयास करें।",
+            "सध्या कोणतीही नोकरी श्रेणी उपलब्ध नाही. कृपया नंतर प्रयत्न करा.",
+          );
     if (!company.trim())
-      e.companyName = "Please enter the hiring entity / contractor name.";
+      e.companyName = T(
+        "Please enter the hiring entity / contractor name.",
+        "कृपया कंपनी या ठेकेदार का नाम लिखें।",
+        "कृपया कंपनी किंवा कंत्राटदाराचे नाव लिहा.",
+      );
     if (workers < 1 || workers > 500)
-      e.vacancies = "Workers required must be between 1 and 500.";
+      e.vacancies = T(
+        "Workers required must be between 1 and 500.",
+        "आवश्यक कामगारों की संख्या 1 से 500 के बीच होनी चाहिए।",
+        "आवश्यक कामगारांची संख्या 1 ते 500 दरम्यान असावी.",
+      );
     else if (workers < heldWorkers)
-      e.vacancies = `${heldWorkers} worker${heldWorkers > 1 ? "s are" : " is"} already accepted or confirmed, so this cannot be lower than ${heldWorkers}.`;
+      e.vacancies = T(
+        `${heldWorkers} worker${heldWorkers > 1 ? "s are" : " is"} already accepted or confirmed, so this cannot be lower than ${heldWorkers}.`,
+        `${heldWorkers} कामगार पहले से स्वीकृत या कन्फर्म हैं, इसलिए संख्या ${heldWorkers} से कम नहीं हो सकती।`,
+        `${heldWorkers} कामगार आधीच स्वीकारले किंवा निश्चित केले आहेत, त्यामुळे ही संख्या ${heldWorkers} पेक्षा कमी ठेवता येणार नाही.`,
+      );
     if (!location.trim() || !pinPos)
-      e.location =
-        "Please search the site address or tap the map to pin the exact gate location.";
+      e.location = T(
+        "Please search the site address or tap the map to pin the exact gate location.",
+        "कृपया साइट का पता खोजें या नक्शे पर टैप करके सही गेट स्थान पिन करें।",
+        "कृपया कामाच्या ठिकाणाचा पत्ता शोधा किंवा नकाशावर टॅप करून अचूक गेट ठिकाण पिन करा.",
+      );
     else if (!pinConfirmed)
-      e.location =
-        "Please press “Confirm location” under the map to confirm the pin.";
+      e.location = T(
+        "Please press “Confirm location” under the map to confirm the pin.",
+        "कृपया पिन की पुष्टि करने के लिए नक्शे के नीचे “स्थान कन्फर्म करें” दबाएं।",
+        "कृपया पिन निश्चित करण्यासाठी नकाशाखालील “ठिकाण निश्चित करा” बटण दाबा.",
+      );
     if (postalCode.trim() && !/^\d{6}$/.test(postalCode.trim()))
-      e.postalCode = "Postal code must be 6 digits.";
+      e.postalCode = T(
+        "Postal code must be 6 digits.",
+        "पिन कोड 6 अंकों का होना चाहिए।",
+        "पिन कोड 6 अंकी असावा.",
+      );
     if (digits.length !== 10)
-      e.contactInfo = "Enter a valid 10-digit on-site contact number.";
+      e.contactInfo = T(
+        "Enter a valid 10-digit on-site contact number.",
+        "साइट का मान्य 10-अंकीय संपर्क नंबर दर्ज करें।",
+        "साइटवरील वैध 10-अंकी संपर्क क्रमांक टाका.",
+      );
     if (dateMode === "custom" && !customDate && !isEdit)
-      e.startDate = "Please choose the work date.";
-    if (
-      !isEdit &&
-      dateMode === "custom" &&
-      customDate &&
-      customDate < isoDay(0)
-    )
-      e.startDate = "Work date cannot be in the past.";
-    if (wageNum <= 0) e.salary = "Please enter the pay amount per worker.";
+      e.startDate = T(
+        "Please choose the work date.",
+        "कृपया काम की तारीख चुनें।",
+        "कृपया कामाची तारीख निवडा.",
+      );
+    if (!isEdit && dateMode === "custom" && customDate && customDate < isoDay(0))
+      e.startDate = T(
+        "Work date cannot be in the past.",
+        "काम की तारीख बीती हुई नहीं हो सकती।",
+        "कामाची तारीख मागील असू शकत नाही.",
+      );
+    if (wageNum <= 0)
+      e.salary = T(
+        "Please enter the pay amount per worker.",
+        "कृपया प्रति कामगार वेतन राशि दर्ज करें।",
+        "कृपया प्रति कामगार वेतन रक्कम टाका.",
+      );
     if (summary.length > 3000)
-      e.summary = "Job description must be 3000 characters or fewer.";
+      e.summary = T(
+        "Job description must be 3000 characters or fewer.",
+        "नौकरी का विवरण 3000 अक्षरों से कम होना चाहिए।",
+        "नोकरीचे वर्णन 3000 अक्षरांपेक्षा कमी असावे.",
+      );
     if (note.length > 1500)
-      e.workInstructions =
-        "Work instructions must be 1500 characters or fewer.";
+      e.workInstructions = T(
+        "Work instructions must be 1500 characters or fewer.",
+        "काम के निर्देश 1500 अक्षरों से कम होने चाहिए।",
+        "कामाच्या सूचना 1500 अक्षरांपेक्षा कमी असाव्यात.",
+      );
     return e;
   };
 
@@ -772,7 +882,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
         ? { jobType }
         : {}),
       ...(!isEdit || original?.shift || touched.has("shift")
-        ? { shift, workSchedule: `${shiftInfo.title} (${shiftInfo.time})` }
+        ? { shift, workSchedule: `${shiftInfo.enTitle} (${shiftInfo.enTime})` }
         : {}),
       ...(legacyDescription
         ? { description: summary.trim() }
@@ -798,8 +908,16 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
         err instanceof ApiError && err.message
           ? err.message
           : isEdit
-            ? "Failed to save the job. Please try again."
-            : "Failed to post job. Make sure you are logged in.",
+            ? T(
+                "Failed to save the job. Please try again.",
+                "नौकरी सहेजी नहीं जा सकी। कृपया फिर से कोशिश करें।",
+                "नोकरी जतन करता आली नाही. कृपया पुन्हा प्रयत्न करा.",
+              )
+            : T(
+                "Failed to post job. Make sure you are logged in.",
+                "नौकरी पोस्ट नहीं हो सकी। कृपया जांचें कि आप लॉग इन हैं।",
+                "नोकरी पोस्ट करता आली नाही. कृपया तुम्ही लॉग इन आहात का ते तपासा.",
+              ),
       );
     } finally {
       setLoading(false);
@@ -815,20 +933,25 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
         <div className="max-w-[720px] mx-auto px-4 py-12 text-center font-app">
           {loadingJob ? (
             <p role="status" className="text-[14px] text-slate-500">
-              Loading job…
+              {T("Loading job…", "नौकरी लोड हो रही है…", "नोकरी लोड होत आहे…")}
             </p>
           ) : (
             <div
               role="alert"
               className="rounded-xl border border-red-200 bg-red-50 p-6 text-[14px] text-red-800"
             >
-              {loadError || "A completed job cannot be edited."}
+              {loadError ||
+                T(
+                  "A completed job cannot be edited.",
+                  "पूरी हो चुकी नौकरी संपादित नहीं की जा सकती।",
+                  "पूर्ण झालेली नोकरी संपादित करता येत नाही.",
+                )}
               <div className="mt-4">
                 <Link
                   href="/employer-jobs"
                   className="font-semibold text-red-700 underline"
                 >
-                  Back to My Jobs
+                  {T("Back to My Jobs", "मेरी नौकरियों पर वापस जाएं", "माझ्या नोकऱ्यांवर परत जा")}
                 </Link>
               </div>
             </div>
@@ -850,21 +973,28 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                 href="/employer-dashboard"
                 className="no-underline text-slate-500 hover:text-slate-900"
               >
-                Dashboard
+                {T("Dashboard", "डैशबोर्ड", "डॅशबोर्ड")}
               </Link>
               <FiChevronRight size={12} />
               <span className="text-slate-800 font-medium">
-                {isEdit ? "Edit Job" : "Post a Job & Request Workers"}
+                {isEdit
+                  ? T("Edit Job", "नौकरी संपादित करें", "नोकरी संपादित करा")
+                  : T("Post a Job & Request Workers", "नौकरी पोस्ट करें और कामगार बुलाएं", "नोकरी पोस्ट करा आणि कामगार बोलवा")}
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1 className="m-0 text-[20px] sm:text-[22px] font-semibold tracking-tight text-slate-900 leading-snug">
-                  {isEdit ? "Edit Job" : "Post a Job & Request Workers"}
+                  {isEdit
+                    ? T("Edit Job", "नौकरी संपादित करें", "नोकरी संपादित करा")
+                    : T("Post a Job & Request Workers", "नौकरी पोस्ट करें और कामगार बुलाएं", "नोकरी पोस्ट करा आणि कामगार बोलवा")}
                 </h1>
                 <p className="m-0 text-[13.5px] text-slate-500 mt-1 max-w-[620px]">
-                  Find daily-wage helpers, skilled tradesmen and loaders. Pin
-                  your site gate so workers can navigate straight to you.
+                  {T(
+                    "Find daily-wage helpers, skilled tradesmen and loaders. Pin your site gate so workers can navigate straight to you.",
+                    "दैनिक मजदूरी करने वाले सहायक, कुशल कारीगर और लोडर खोजें। अपने कार्यस्थल के गेट को पिन करें ताकि कामगार सीधे आप तक पहुंच सकें।",
+                    "दैनिक मजुरी करणारे मदतनीस, कुशल कारागीर आणि लोडर शोधा. कामाच्या ठिकाणाचे गेट पिन करा जेणेकरून कामगार थेट तुमच्यापर्यंत पोहोचू शकतील.",
+                  )}
                 </p>
               </div>
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 text-[13px] font-medium">
@@ -873,14 +1003,14 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   onClick={() => setUrgent(false)}
                   className={`rounded-md px-3 py-1.5 cursor-pointer transition-colors ${!urgent ? "bg-white border border-slate-200/80 text-slate-900 font-semibold" : "text-slate-500 hover:text-slate-800"}`}
                 >
-                  Standard Posting
+                  {T("Standard Posting", "सामान्य पोस्टिंग", "सामान्य पोस्टिंग")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setUrgent(true)}
                   className={`rounded-md px-3 py-1.5 cursor-pointer flex items-center gap-1.5 transition-colors ${urgent ? "bg-white border border-amber-200 text-amber-700 font-semibold" : "text-slate-500 hover:text-slate-800"}`}
                 >
-                  <FiZap className="text-amber-500" /> Urgent Dispatch
+                  <FiZap className="text-amber-500" /> {T("Urgent Dispatch", "तत्काल आवश्यकता", "तातडीची गरज")}
                 </button>
               </div>
             </div>
@@ -895,16 +1025,22 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
             {/* 1 · Role & requirements */}
             <SectionCard
               n={1}
-              title="Basic Information"
-              subtitle="What kind of work is it and who do you need?"
+              title={T("Basic Information", "बुनियादी जानकारी", "मूलभूत माहिती")}
+              subtitle={T(
+                "What kind of work is it and who do you need?",
+                "किस तरह का काम है और आपको कैसे कामगार चाहिए?",
+                "कोणत्या प्रकारचे काम आहे आणि तुम्हाला कोणते कामगार हवे आहेत?",
+              )}
               badge={
                 <span className="text-[11.5px] font-medium text-brand bg-brand-light rounded-md px-2 py-0.5">
-                  Required
+                  {T("Required", "आवश्यक", "आवश्यक")}
                 </span>
               }
             >
               <fieldset disabled={locked} className="contents">
-                <span className={LABEL}>Select worker trade / category</span>
+                <span className={LABEL}>
+                  {T("Select worker trade / category", "कामगार का काम / श्रेणी चुनें", "कामगाराचे काम / श्रेणी निवडा")}
+                </span>
 
                 {/* Search all jobs */}
                 <div className="relative mb-3">
@@ -915,14 +1051,18 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") e.preventDefault();
                     }}
-                    placeholder="Search all jobs…"
+                    placeholder={T("Search all jobs…", "सभी काम खोजें…", "सर्व कामे शोधा…")}
                     className={`${INPUT} pl-10`}
-                    aria-label="Search jobs"
+                    aria-label={T("Search jobs", "काम खोजें", "कामे शोधा")}
                   />
                 </div>
 
                 {workerGroups.length > 1 && (
-                  <div className="flex flex-wrap gap-2 mb-3" role="group" aria-label="Worker categories">
+                  <div
+                    className="flex flex-wrap gap-2 mb-3"
+                    role="group"
+                    aria-label={T("Worker categories", "कामगार श्रेणियां", "कामगार श्रेणी")}
+                  >
                     {[{ name: "", items: jobCategories }, ...workerGroups].map((g) => {
                       const on = activeGroup === g.name;
                       return (
@@ -940,7 +1080,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                               : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                           }`}
                         >
-                          {g.name || "All"} <span className="opacity-60">{g.items.length}</span>
+                          {g.name
+                            ? localizedCategoryGroup(g.name, language)
+                            : T("All", "सभी", "सर्व")}{" "}
+                          <span className="opacity-60">{g.items.length}</span>
                         </button>
                       );
                     })}
@@ -949,8 +1092,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
                 <div className="mb-3 max-h-[300px] overflow-y-auto pr-1 space-y-4">
                   {visibleGroups.map((group) => (
-                    <section key={group.name} aria-label={group.name}>
-                      <h4 className="mb-2 text-[12.5px] font-semibold text-slate-700">{group.name}</h4>
+                    <section key={group.name} aria-label={localizedCategoryGroup(group.name, language)}>
+                      <h4 className="mb-2 text-[12.5px] font-semibold text-slate-700">
+                        {localizedCategoryGroup(group.name, language)}
+                      </h4>
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
                       {group.items.map((c) => {
                         const active = selected?.slug === c.slug;
@@ -967,7 +1112,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                               <FiBriefcase />
                             </span>
                             <span className="text-[12.5px] font-medium text-slate-800 leading-tight">
-                              {c.name}
+                              {localizedCategory(c.name, language)}
                             </span>
                           </Tile>
                         );
@@ -980,21 +1125,32 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                 {visibleGroups.length === 0 && (
                   <p className="text-[13px] text-slate-500 mb-3">
                     {!categoriesReady
-                      ? "Loading job categories…"
+                      ? T("Loading job categories…", "नौकरी श्रेणियां लोड हो रही हैं…", "नोकरी श्रेणी लोड होत आहेत…")
                       : jobCategories.length
-                        ? `No category matches "${jobSearch.trim()}".`
-                        : "No job categories are available right now."}
+                        ? T(
+                            `No category matches "${jobSearch.trim()}".`,
+                            `"${jobSearch.trim()}" से कोई श्रेणी नहीं मिली।`,
+                            `"${jobSearch.trim()}" शी जुळणारी कोणतीही श्रेणी नाही.`,
+                          )
+                        : T(
+                            "No job categories are available right now.",
+                            "अभी कोई नौकरी श्रेणी उपलब्ध नहीं है।",
+                            "सध्या कोणतीही नोकरी श्रेणी उपलब्ध नाही.",
+                          )}
                   </p>
                 )}
 
                 <p className="text-[12.5px] text-slate-500 mb-6">
-                  Selected job: <b className="text-slate-900">{trade || "—"}</b>
+                  {T("Selected job:", "चुना गया काम:", "निवडलेले काम:")}{" "}
+                  <b className="text-slate-900">
+                    {trade ? localizedCategory(trade, language) : "—"}
+                  </b>
                 </p>
               </fieldset>
 
               <div className="mb-4" id="field-jobTitle">
                 <label className={LABEL} htmlFor="jobTitle">
-                  Job title / primary task details *
+                  {T("Job title / primary task details *", "नौकरी का शीर्षक / मुख्य काम का विवरण *", "नोकरीचे शीर्षक / मुख्य कामाचा तपशील *")}
                 </label>
                 <div className="relative">
                   <input
@@ -1003,33 +1159,42 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     className={`${INPUT} pr-10${fe("jobTitle")} disabled:bg-slate-50 disabled:text-slate-500`}
                     value={jobTitle}
                     onChange={(e) => setJobTitle(e.target.value)}
-                    placeholder="e.g. Site helpers for shuttering & concrete pouring"
+                    placeholder={T(
+                      "e.g. Site helpers for shuttering & concrete pouring",
+                      "जैसे शटरिंग और कंक्रीट डालने के लिए साइट सहायक",
+                      "उदा. शटरिंग आणि काँक्रीटच्या कामासाठी साइट मदतनीस",
+                    )}
                     maxLength={150}
                   />
                   <FiEdit2 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 </div>
                 <FieldError message={errors.jobTitle} />
                 <p className="mt-2 text-[12px] text-brand flex items-center gap-1.5">
-                  <FiInfo /> Add the specific task for faster acceptances.
+                  <FiInfo />{" "}
+                  {T(
+                    "Add the specific task for faster acceptances.",
+                    "तेज़ी से स्वीकृति पाने के लिए स्पष्ट काम लिखें।",
+                    "लवकर अर्ज स्वीकारले जाण्यासाठी नेमके काम लिहा.",
+                  )}
                 </p>
               </div>
 
               <label className={LABEL} htmlFor="company">
-                Hiring entity / contractor name
+                {T("Hiring entity / contractor name", "कंपनी / ठेकेदार का नाम", "कंपनी / कंत्राटदाराचे नाव")}
               </label>
               <input
                 id="company"
                 className={`${INPUT}${fe("companyName")}`}
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
-                placeholder="Company or contractor name"
+                placeholder={T("Company or contractor name", "कंपनी या ठेकेदार का नाम", "कंपनी किंवा कंत्राटदाराचे नाव")}
               />
               <FieldError message={errors.companyName} />
 
               <div className="grid sm:grid-cols-2 gap-4 mt-4">
                 <div id="field-category">
                   <label className={LABEL} htmlFor="category">
-                    Job category
+                    {T("Job category", "नौकरी की श्रेणी", "नोकरीची श्रेणी")}
                   </label>
                   <select
                     id="category"
@@ -1040,56 +1205,76 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   >
                     {category === "" && <option value="">—</option>}
                     {workerGroups.map((g) => (
-                      <optgroup key={g.name} label={g.name}>
+                      <optgroup key={g.name} label={localizedCategoryGroup(g.name, language)}>
                         {g.items.map((c) => (
                           <option key={c.slug} value={c.name}>
-                            {c.name}
+                            {localizedCategory(c.name, language)}
                           </option>
                         ))}
                       </optgroup>
                     ))}
                     {/* A job keeps its category even if it was switched off after the job was posted. */}
-                    {isEdit && category !== "" && !selected && <option value={category}>{category} (current)</option>}
+                    {isEdit && category !== "" && !selected && (
+                      <option value={category}>
+                        {localizedCategory(category, language)} ({T("current", "वर्तमान", "सध्याचे")})
+                      </option>
+                    )}
                   </select>
                   <FieldError message={errors.category} />
                 </div>
                 <div>
                   <label className={LABEL} htmlFor="extraSkills">
-                    Required skills (besides the selected trade)
+                    {T(
+                      "Required skills (besides the selected trade)",
+                      "आवश्यक कौशल (चुने गए काम के अलावा)",
+                      "आवश्यक कौशल्ये (निवडलेल्या कामाव्यतिरिक्त)",
+                    )}
                   </label>
                   <input
                     id="extraSkills"
                     className={INPUT}
                     value={extraSkills}
                     onChange={(e) => setExtraSkills(e.target.value)}
-                    placeholder="e.g. Concrete mixing, reading drawings"
+                    placeholder={T(
+                      "e.g. Concrete mixing, reading drawings",
+                      "जैसे कंक्रीट मिलाना, ड्राइंग पढ़ना",
+                      "उदा. काँक्रीट मिक्सिंग, ड्रॉइंग वाचणे",
+                    )}
                     maxLength={200}
                   />
                 </div>
               </div>
               <div className="mt-4">
                 <label className={LABEL} htmlFor="experience">
-                  Experience requirements
+                  {T("Experience requirements", "अनुभव की आवश्यकता", "अनुभवाची आवश्यकता")}
                 </label>
                 <input
                   id="experience"
                   className={INPUT}
                   value={experience}
                   onChange={(e) => setExperience(e.target.value)}
-                  placeholder="e.g. 1+ year on construction sites"
+                  placeholder={T(
+                    "e.g. 1+ year on construction sites",
+                    "जैसे निर्माण साइट पर 1+ वर्ष का अनुभव",
+                    "उदा. बांधकाम साइटवर 1+ वर्षांचा अनुभव",
+                  )}
                   maxLength={200}
                 />
               </div>
               <div className="mt-4" id="field-summary">
                 <label className={LABEL} htmlFor="summary">
-                  Job description
+                  {T("Job description", "नौकरी का विवरण", "नोकरीचे वर्णन")}
                 </label>
                 <textarea
                   id="summary"
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
                   rows={3}
-                  placeholder="Describe the work, the site and what workers should expect."
+                  placeholder={T(
+                    "Describe the work, the site and what workers should expect.",
+                    "काम, कार्यस्थल और कामगारों से क्या अपेक्षा है, यह लिखें।",
+                    "काम, कामाचे ठिकाण आणि कामगारांकडून काय अपेक्षित आहे ते लिहा.",
+                  )}
                   className={`w-full rounded-lg border border-slate-200 p-3 text-[13.5px] placeholder:text-slate-400 outline-none resize-none focus:border-brand focus:ring-2 focus:ring-brand/15${fe("summary")}`}
                 />
                 <FieldError message={errors.summary} />
@@ -1098,14 +1283,18 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
             <SectionCard
               n={2}
-              title="Payment Information"
-              subtitle="Clear pricing attracts more workers"
+              title={T("Payment Information", "वेतन और भुगतान जानकारी", "वेतन आणि पेमेंट माहिती")}
+              subtitle={T(
+                "Clear pricing attracts more workers",
+                "स्पष्ट वेतन से अधिक कामगार आवेदन करते हैं",
+                "स्पष्ट वेतन दिल्यास अधिक कामगार अर्ज करतात",
+              )}
             >
               <fieldset disabled={locked} className="contents">
                 <div className="grid sm:grid-cols-3 gap-4 mb-5">
                   <div id="field-salary">
                     <label className={LABEL} htmlFor="wage">
-                      Pay amount per worker (₹) *
+                      {T("Pay amount per worker (₹) *", "प्रति कामगार वेतन (₹) *", "प्रति कामगार वेतन (₹) *")}
                     </label>
                     <div
                       className={`flex h-10 items-center rounded-lg border border-slate-200 px-3 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15${fe("salary")}`}
@@ -1122,14 +1311,17 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                         placeholder="850"
                       />
                       <span className="text-[12px] text-slate-400">
-                        / {PAY_UNITS.find((u) => u.value === salaryUnit)?.short}
+                        / {(() => {
+                          const u = PAY_UNITS.find((x) => x.value === salaryUnit);
+                          return u ? T(u.short[0], u.short[1], u.short[2]) : "";
+                        })()}
                       </span>
                     </div>
                     <FieldError message={errors.salary} />
                   </div>
                   <div>
                     <label className={LABEL} htmlFor="salaryUnit">
-                      Payment type *
+                      {T("Payment type *", "वेतन प्रकार *", "वेतन प्रकार *")}
                     </label>
                     <select
                       id="salaryUnit"
@@ -1141,14 +1333,14 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     >
                       {PAY_UNITS.map((u) => (
                         <option key={u.value} value={u.value}>
-                          {u.label}
+                          {T(u.label[0], u.label[1], u.label[2])}
                         </option>
                       ))}
                     </select>
                   </div>
                   <div>
                     <label className={LABEL} htmlFor="settle">
-                      Worker settlement method *
+                      {T("Worker settlement method *", "भुगतान का तरीका *", "पगार देण्याची पद्धत *")}
                     </label>
                     <select
                       id="settle"
@@ -1158,7 +1350,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     >
                       {SETTLEMENTS.map((s) => (
                         <option key={s.value} value={s.value}>
-                          {s.label}
+                          {T(s.label[0], s.label[1], s.label[2])}
                         </option>
                       ))}
                     </select>
@@ -1168,7 +1360,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
               <div className="mb-5">
                 <label className={LABEL} htmlFor="paymentDetails">
-                  Payment details
+                  {T("Payment details", "भुगतान का विवरण", "पेमेंट तपशील")}
                 </label>
                 <textarea
                   id="paymentDetails"
@@ -1176,29 +1368,37 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   onChange={(e) => setPaymentDetails(e.target.value)}
                   rows={2}
                   maxLength={500}
-                  placeholder="e.g. Paid by 7 PM at the site office. Bring a bank passbook for UPI payments."
+                  placeholder={T(
+                    "e.g. Paid by 7 PM at the site office. Bring a bank passbook for UPI payments.",
+                    "जैसे शाम 7 बजे साइट ऑफिस में भुगतान। UPI भुगतान के लिए पासबुक साथ लाएं।",
+                    "उदा. संध्याकाळी 7 वाजता साइट ऑफिसमध्ये पेमेंट. UPI पेमेंटसाठी बँक पासबुक आणा.",
+                  )}
                   className="w-full rounded-lg border border-slate-200 p-3 text-[13.5px] placeholder:text-slate-400 outline-none resize-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                 />
               </div>
 
               <span className={LABEL}>
-                On-site amenities &amp; perks provided
+                {T(
+                  "On-site amenities & perks provided",
+                  "कार्यस्थल पर दी जाने वाली सुविधाएं",
+                  "कामाच्या ठिकाणी दिल्या जाणाऱ्या सुविधा",
+                )}
               </span>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {PERKS.map((p) => (
                   <div
-                    key={p}
+                    key={p.value}
                     className="rounded-lg border border-slate-200 px-3 py-3"
                   >
                     <Check
-                      checked={perks.includes(p)}
+                      checked={perks.includes(p.value)}
                       onChange={(v) =>
                         setPerks((cur) =>
-                          v ? [...cur, p] : cur.filter((x) => x !== p),
+                          v ? [...cur, p.value] : cur.filter((x) => x !== p.value),
                         )
                       }
                     >
-                      {p}
+                      {T(p.label[0], p.label[1], p.label[2])}
                     </Check>
                   </div>
                 ))}
@@ -1207,13 +1407,17 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
             <SectionCard
               n={3}
-              title="Work Information"
-              subtitle="Type of work, how many workers, date, shift and instructions"
+              title={T("Work Information", "काम की जानकारी", "कामाची माहिती")}
+              subtitle={T(
+                "Type of work, how many workers, date, shift and instructions",
+                "काम का प्रकार, कामगारों की संख्या, तारीख, शिफ्ट और निर्देश",
+                "कामाचा प्रकार, कामगारांची संख्या, तारीख, शिफ्ट आणि सूचना",
+              )}
             >
               <div className="grid sm:grid-cols-2 gap-4 mb-5">
                 <div>
                   <label className={LABEL} htmlFor="jobType">
-                    Job type
+                    {T("Job type", "नौकरी का प्रकार", "नोकरीचा प्रकार")}
                   </label>
                   <select
                     id="jobType"
@@ -1227,13 +1431,15 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   >
                     {JOB_TYPES.map((t) => (
                       <option key={t.value} value={t.value}>
-                        {t.label}
+                        {T(t.label[0], t.label[1], t.label[2])}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div id="field-vacancies">
-                  <span className={LABEL}>Number of workers required *</span>
+                  <span className={LABEL}>
+                    {T("Number of workers required *", "आवश्यक कामगारों की संख्या *", "आवश्यक कामगारांची संख्या *")}
+                  </span>
                   <div
                     className={`flex h-11 rounded-lg border border-slate-200 overflow-hidden${fe("vacancies")}`}
                   >
@@ -1245,7 +1451,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                         )
                       }
                       className="w-11 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer"
-                      aria-label="Fewer workers"
+                      aria-label={T("Fewer workers", "कामगार घटाएं", "कामगार कमी करा")}
                     >
                       -
                     </button>
@@ -1263,13 +1469,13 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                         )
                       }
                       className="flex-1 min-w-0 text-center font-bold text-[15px] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-                      aria-label="Workers needed"
+                      aria-label={T("Workers needed", "आवश्यक कामगार", "आवश्यक कामगार")}
                     />
                     <button
                       type="button"
                       onClick={() => setWorkers((w) => Math.min(500, w + 1))}
                       className="w-11 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold cursor-pointer"
-                      aria-label="More workers"
+                      aria-label={T("More workers", "कामगार बढ़ाएं", "कामगार वाढवा")}
                     >
                       +
                     </button>
@@ -1277,14 +1483,18 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   <FieldError message={errors.vacancies} />
                   {isEdit && heldWorkers > 0 && (
                     <p className="mt-1.5 text-[12px] text-slate-500">
-                      {heldWorkers} already accepted or confirmed.
+                      {T(
+                        `${heldWorkers} already accepted or confirmed.`,
+                        `${heldWorkers} कामगार पहले से स्वीकृत या कन्फर्म हैं।`,
+                        `${heldWorkers} कामगार आधीच स्वीकारले किंवा निश्चित केले आहेत.`,
+                      )}
                     </p>
                   )}
                 </div>
               </div>
 
               <span className={LABEL} id="field-startDate">
-                Start date
+                {T("Start date", "शुरू होने की तारीख", "सुरुवातीची तारीख")}
               </span>
               <fieldset disabled={locked} className="contents">
                 <div className="grid grid-cols-3 gap-3 mb-3">
@@ -1296,10 +1506,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       className="py-3 px-2 text-center"
                     >
                       <span className="block text-[13px] font-bold text-slate-900">
-                        {d.title}
+                        {T(d.title[0], d.title[1], d.title[2])}
                       </span>
                       <span className="block text-[11.5px] text-slate-500 mt-0.5">
-                        {d.sub}
+                        {T(d.sub[0], d.sub[1], d.sub[2])}
                       </span>
                     </Tile>
                   ))}
@@ -1310,7 +1520,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     value={customDate}
                     onChange={(e) => setCustomDate(e.target.value)}
                     className={`${INPUT} max-w-[240px] mb-1${fe("startDate")}`}
-                    aria-label="Custom work date"
+                    aria-label={T("Custom work date", "काम की तारीख चुनें", "कामाची तारीख निवडा")}
                   />
                 )}
                 <FieldError message={errors.startDate} />
@@ -1328,7 +1538,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     >
                     <span className="flex items-start justify-between">
                       <span className="text-[13px] font-semibold text-slate-900">
-                        {s.title}
+                        {T(s.title[0], s.title[1], s.title[2])}
                       </span>
                       <span
                         className={
@@ -1339,10 +1549,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       </span>
                     </span>
                       <span className="block text-[12.5px] text-slate-700 mt-2">
-                        {s.time}
+                        {T(s.time[0], s.time[1], s.time[2])}
                       </span>
                       <span className="block text-[11.5px] text-slate-400 mt-1">
-                        {s.note}
+                        {T(s.note[0], s.note[1], s.note[2])}
                       </span>
                     </Tile>
                   ))}
@@ -1351,11 +1561,15 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
               <div className="flex flex-wrap items-center gap-2">
                 <Check checked={overtime} onChange={setOvertime}>
-                  Overtime paid extra beyond shift hours
+                  {T(
+                    "Overtime paid extra beyond shift hours",
+                    "शिफ्ट के घंटों के बाद ओवरटाइम अतिरिक्त दिया जाएगा",
+                    "शिफ्टच्या वेळेशिवाय ओव्हरटाइम अतिरिक्त दिला जाईल",
+                  )}
                 </Check>
                 {overtime && (
                   <span className="flex items-center gap-1 text-[13px] text-slate-700">
-                    at ₹
+                    {T("at ₹", "₹", "₹")}
                     <input
                       inputMode="numeric"
                       value={otRate}
@@ -1363,9 +1577,9 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                         setOtRate(e.target.value.replace(/\D/g, ""))
                       }
                       className="w-16 h-8 rounded-md border border-slate-200 px-2 text-[13px] outline-none focus:border-brand"
-                      aria-label="Overtime rate per hour"
+                      aria-label={T("Overtime rate per hour", "प्रति घंटे ओवरटाइम दर", "प्रति तास ओव्हरटाइम दर")}
                     />
-                    / hour
+                    {T("/ hour", "/ घंटा", "/ तास")}
                   </span>
                 )}
               </div>
@@ -1373,28 +1587,32 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               <div className="grid sm:grid-cols-2 gap-4 mt-5">
                 <div>
                   <label className={LABEL} htmlFor="duration">
-                    Duration
+                    {T("Duration", "अवधि", "कालावधी")}
                   </label>
                   <input
                     id="duration"
                     className={INPUT}
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
-                    placeholder="e.g. 3 days, 2 weeks, ongoing"
+                    placeholder={T("e.g. 3 days, 2 weeks, ongoing", "जैसे 3 दिन, 2 सप्ताह, लगातार", "उदा. 3 दिवस, 2 आठवडे, सतत")}
                     maxLength={100}
                   />
                 </div>
               </div>
               <div className="mt-4" id="field-workInstructions">
                 <label className={LABEL} htmlFor="note">
-                  Work instructions (optional)
+                  {T("Work instructions (optional)", "काम के निर्देश (वैकल्पिक)", "कामाच्या सूचना (ऐच्छिक)")}
                 </label>
                 <textarea
                   id="note"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   rows={3}
-                  placeholder="e.g. Please bring your own steel measuring tape if possible. Must carry a valid Aadhaar card."
+                  placeholder={T(
+                    "e.g. Please bring your own steel measuring tape if possible. Must carry a valid Aadhaar card.",
+                    "जैसे संभव हो तो अपना स्टील मापने का फीता लाएं। मान्य आधार कार्ड साथ रखें।",
+                    "उदा. शक्य असल्यास स्वतःचे मोजपट्टी आणणे. वैध आधार कार्ड सोबत ठेवा.",
+                  )}
                   className={`w-full rounded-lg border border-slate-200 p-3 text-[13.5px] placeholder:text-slate-400 outline-none resize-none focus:border-brand focus:ring-2 focus:ring-brand/15${fe("workInstructions")}`}
                 />
                 <FieldError message={errors.workInstructions} />
@@ -1403,16 +1621,20 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
             <SectionCard
               n={4}
-              title="Location Information"
-              subtitle="Workers navigate straight to the gate you mark"
+              title={T("Location Information", "स्थान की जानकारी", "ठिकाणाची माहिती")}
+              subtitle={T(
+                "Workers navigate straight to the gate you mark",
+                "कामगार सीधे आपके द्वारा चिह्नित गेट पर पहुंचेंगे",
+                "तुम्ही खूण केलेल्या गेटवर कामगार थेट पोहोचतील",
+              )}
               badge={
                 <span className="hidden sm:flex items-center gap-1.5 text-[11.5px] font-medium text-brand bg-brand-light rounded-md px-2 py-0.5">
-                  <FiCrosshair /> GPS Precision Pin
+                  <FiCrosshair /> {T("GPS Precision Pin", "GPS सटीक पिन", "GPS अचूक पिन")}
                 </span>
               }
             >
               <span className={LABEL} id="field-location">
-                Site address / chowk / landmark *
+                {T("Site address / chowk / landmark *", "साइट का पता / चौक / लैंडमार्क *", "कामाचे ठिकाण / चौक / खूण *")}
               </span>
               <div className="flex gap-2 mb-3">
                 <div className="relative flex-1 min-w-0">
@@ -1426,7 +1648,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       location.length >= 2 && setShowDropdown(true)
                     }
                     onBlur={() => setTimeout(() => setShowDropdown(false), 200)}
-                    placeholder="Type area, street, landmark, chowk…"
+                    placeholder={T("Type area, street, landmark, chowk…", "इलाका, सड़क, लैंडमार्क, चौक लिखें…", "परिसर, रस्ता, खूण, चौक टाइप करा…")}
                     autoComplete="off"
                   />
                   {searching && (
@@ -1488,7 +1710,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       <li className="py-2 px-4 text-[11px] text-slate-400 border-t border-slate-100 bg-slate-50 rounded-b-xl">
                         🗺️ OpenStreetMap
                         {suggestions.some((x) => x.source === "geoapify") &&
-                          " · Powered by Geoapify"}
+                          ` · ${T("Powered by Geoapify", "Geoapify द्वारा संचालित", "Geoapify द्वारे संचालित")}`}
                       </li>
                     </ul>
                   )}
@@ -1498,10 +1720,10 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     suggestions.length === 0 && (
                       <div className="absolute top-[calc(100%+4px)] left-0 right-0 z-[1000] bg-white border border-slate-200 rounded-xl shadow-lg p-4 text-center">
                         <div className="text-[13px] text-slate-600 font-semibold">
-                          No results found
+                          {T("No results found", "कोई परिणाम नहीं मिला", "कोणतेही परिणाम सापडले नाहीत")}
                         </div>
                         <div className="text-[12px] text-slate-500 mt-1">
-                          Try adding the city, e.g.{" "}
+                          {T("Try adding the city, e.g.", "शहर का नाम जोड़कर देखें, जैसे", "शहराचे नाव जोडून पहा, उदा.")}{" "}
                           <b>&quot;Sambhaji Chowk Nashik&quot;</b>
                         </div>
                       </div>
@@ -1513,20 +1735,30 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   disabled={detecting || locked}
                   className="h-10 shrink-0 rounded-lg border border-brand/25 bg-brand-light hover:bg-brand hover:text-white text-brand text-[13px] font-medium px-3.5 flex items-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
                 >
-                  <FiNavigation /> {detecting ? "Detecting…" : "Detect GPS"}
+                  <FiNavigation />{" "}
+                  {detecting
+                    ? T("Detecting…", "खोज रहे हैं…", "शोधत आहे…")
+                    : T("Detect GPS", "GPS से खोजें", "GPS ने शोधा")}
                 </button>
               </div>
 
               <FieldError message={errors.location} />
               {locked && (
                 <p className="rounded-lg border border-slate-200 bg-slate-50 text-slate-600 text-[12px] px-3 py-2 mb-3">
-                  The address and map pin cannot be changed while workers hold a
-                  position on this job.
+                  {T(
+                    "The address and map pin cannot be changed while workers hold a position on this job.",
+                    "जब इस नौकरी पर कामगार स्वीकृत हों, तो पता और मैप पिन बदला नहीं जा सकता।",
+                    "या नोकरीवर कामगार निश्चित असताना पत्ता आणि मॅप पिन बदलता येत नाही.",
+                  )}
                 </p>
               )}
               <p className="rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-[12px] px-3 py-2 mb-4">
-                <b>Pro Tip:</b> Always include the local chowk or labor naka
-                name so workers recognise the meeting spot immediately.
+                <b>{T("Pro Tip:", "सुझाव:", "महत्त्वाची टीप:")}</b>{" "}
+                {T(
+                  "Always include the local chowk or labor naka name so workers recognise the meeting spot immediately.",
+                  "हमेशा पास के चौक या लेबर नाका का नाम लिखें ताकि कामगार मिलने की जगह तुरंत पहचान सकें।",
+                  "नेहमी जवळच्या चौकाचे किंवा कामगार नाक्याचे नाव लिहा जेणेकरून कामगारांना भेटण्याचे ठिकाण लगेच ओळखता येईल.",
+                )}
               </p>
 
               {/* Map */}
@@ -1572,7 +1804,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                       }}
                     >
                       <Tooltip permanent direction="bottom" offset={[0, 4]}>
-                        Drag to move gate pin
+                        {T("Drag to move gate pin", "गेट पिन खिसकाने के लिए खींचें", "गेट पिन हलवण्यासाठी ड्रॅग करा")}
                       </Tooltip>
                     </Marker>
                   )}
@@ -1583,14 +1815,17 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     role="alert"
                     className="absolute top-3 left-3 right-3 z-[500] rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-900 shadow"
                   >
-                    Map images could not be loaded. Check your internet
-                    connection. You can still search the address.
+                    {T(
+                      "Map images could not be loaded. Check your internet connection. You can still search the address.",
+                      "नक्शा लोड नहीं हो सका। इंटरनेट जांचें। आप अभी भी पता खोज सकते हैं।",
+                      "नकाशा लोड होऊ शकला नाही. इंटरनेट तपासा. तुम्ही तरीही पत्ता शोधू शकता.",
+                    )}
                   </div>
                 )}
 
                 {!pinPos && (
                   <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[500] rounded-full bg-white/95 shadow px-3.5 py-1.5 text-[12px] font-semibold text-slate-700 pointer-events-none">
-                    Tap the map to drop the gate pin
+                    {T("Tap the map to drop the gate pin", "गेट पिन लगाने के लिए नक्शे पर टैप करें", "गेट पिन लावण्यासाठी नकाशावर टॅप करा")}
                   </div>
                 )}
 
@@ -1599,15 +1834,15 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     <FiMapPin className="text-brand shrink-0" />
                     <span className="truncate">
                       {pinPos
-                        ? `${pinPos.lat.toFixed(4)}° N, ${pinPos.lng.toFixed(4)}° E (exact entrance)`
-                        : "No pin yet"}
+                        ? `${pinPos.lat.toFixed(4)}° N, ${pinPos.lng.toFixed(4)}° E (${T("exact entrance", "सही प्रवेश द्वार", "अचूक प्रवेशद्वार")})`
+                        : T("No pin yet", "अभी कोई पिन नहीं", "अजून पिन नाही")}
                     </span>
                   </span>
                   {pinPos &&
                     !locked &&
                     (pinConfirmed ? (
                       <span className="shrink-0 flex items-center gap-1 font-medium text-emerald-600">
-                        <FiCheck /> Location confirmed
+                        <FiCheck /> {T("Location confirmed", "स्थान कन्फर्म हुआ", "ठिकाण निश्चित झाले")}
                       </span>
                     ) : (
                       <button
@@ -1615,7 +1850,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                         onClick={() => setPinConfirmed(true)}
                         className="shrink-0 rounded-md bg-emerald-600 px-2.5 py-1 font-medium text-white cursor-pointer hover:bg-emerald-700"
                       >
-                        Confirm location
+                        {T("Confirm location", "स्थान कन्फर्म करें", "ठिकाण निश्चित करा")}
                       </button>
                     ))}
                   <button
@@ -1624,7 +1859,9 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     className="shrink-0 flex items-center gap-1.5 text-brand font-medium cursor-pointer hover:text-brand-dark"
                   >
                     {satellite ? <FiLayers /> : <FiMaximize2 />}{" "}
-                    {satellite ? "Map View" : "Full Satellite View"}
+                    {satellite
+                      ? T("Map View", "नक्शा दृश्य", "नकाशा दृश्य")
+                      : T("Full Satellite View", "सैटेलाइट दृश्य", "सॅटेलाइट दृश्य")}
                   </button>
                 </div>
               </div>
@@ -1641,7 +1878,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               <div className="grid sm:grid-cols-3 gap-4 mt-5">
                 <div>
                   <label className={LABEL} htmlFor="city">
-                    City / area
+                    {T("City / area", "शहर / इलाका", "शहर / परिसर")}
                   </label>
                   <input
                     id="city"
@@ -1649,13 +1886,13 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     className={`${INPUT} disabled:bg-slate-50 disabled:text-slate-500`}
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    placeholder="e.g. Nashik"
+                    placeholder={T("e.g. Nashik", "जैसे नासिक", "उदा. नाशिक")}
                     maxLength={80}
                   />
                 </div>
                 <div>
                   <label className={LABEL} htmlFor="stateName">
-                    State
+                    {T("State", "राज्य", "राज्य")}
                   </label>
                   <input
                     id="stateName"
@@ -1663,13 +1900,13 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     className={`${INPUT} disabled:bg-slate-50 disabled:text-slate-500`}
                     value={stateName}
                     onChange={(e) => setStateName(e.target.value)}
-                    placeholder="e.g. Maharashtra"
+                    placeholder={T("e.g. Maharashtra", "जैसे महाराष्ट्र", "उदा. महाराष्ट्र")}
                     maxLength={80}
                   />
                 </div>
                 <div id="field-postalCode">
                   <label className={LABEL} htmlFor="postalCode">
-                    Postal code
+                    {T("Postal code", "पिन कोड", "पिन कोड")}
                   </label>
                   <input
                     id="postalCode"
@@ -1691,19 +1928,27 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               <div className="grid sm:grid-cols-2 gap-4 mt-5">
                 <div>
                   <label className={LABEL} htmlFor="gate">
-                    Specific gate instructions / landmark note
+                    {T(
+                      "Specific gate instructions / landmark note",
+                      "गेट निर्देश / लैंडमार्क नोट",
+                      "गेट सूचना / खूण टीप",
+                    )}
                   </label>
                   <input
                     id="gate"
                     className={INPUT}
                     value={gateNote}
                     onChange={(e) => setGateNote(e.target.value)}
-                    placeholder="e.g. Gate 3, opposite the metro pillar"
+                    placeholder={T(
+                      "e.g. Gate 3, opposite the metro pillar",
+                      "जैसे गेट 3, मेट्रो पिलर के सामने",
+                      "उदा. गेट 3, मेट्रो पिलरसमोर",
+                    )}
                   />
                 </div>
                 <div id="field-contactInfo">
                   <label className={LABEL} htmlFor="phone">
-                    On-site gate contact &amp; WhatsApp *
+                    {T("On-site gate contact & WhatsApp *", "साइट संपर्क और व्हाट्सएप नंबर *", "साइटवरील संपर्क व व्हॉट्सअ‍ॅप नंबर *")}
                   </label>
                   <div className="flex h-10 rounded-lg border border-slate-200 overflow-hidden focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15 transition-colors">
                     <span className="flex items-center gap-1.5 px-3 bg-slate-50 border-r border-slate-200 text-[13px] text-slate-600">
@@ -1733,11 +1978,18 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                 </span>
                 <div className="flex-1">
                   <h3 className="m-0 text-[14.5px] font-semibold text-slate-900">
-                    Activate Urgent Hiring Priority
+                    {T(
+                      "Activate Urgent Hiring Priority",
+                      "तत्काल भर्ती प्राथमिकता चालू करें",
+                      "तातडीची भरती प्राधान्य सुरू करा",
+                    )}
                   </h3>
                   <p className="m-0 text-[12.5px] text-slate-600 mt-0.5">
-                    Marks the job as urgent and pins it to the top of the worker
-                    feed so it gets seen first.
+                    {T(
+                      "Marks the job as urgent and pins it to the top of the worker feed so it gets seen first.",
+                      "इस नौकरी को अत्यावश्यक चिह्नित करता है और कामगार फ़ीड में सबसे ऊपर दिखाता है।",
+                      "ही नोकरी तातडीची म्हणून दाखवते आणि कामगारांच्या यादीत सर्वात वर ठेवते.",
+                    )}
                   </p>
                 </div>
                 <button
@@ -1760,36 +2012,43 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               <div className="bg-slate-50/70 border-b border-slate-200 p-5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
-                    ESTIMATED SUMMARY
+                    {T("ESTIMATED SUMMARY", "अनुमानित सारांश", "अंदाजित सारांश")}
                   </span>
                   <span
                     className={`text-[11px] font-medium rounded-md px-2 py-0.5 ${urgent ? "bg-amber-50 text-amber-700 border border-amber-200/80" : "bg-emerald-50 text-emerald-700 border border-emerald-200/80"}`}
                   >
-                    {urgent ? "URGENT" : "STANDARD"}
+                    {urgent
+                      ? T("URGENT", "तत्काल", "तातडीचे")
+                      : T("STANDARD", "सामान्य", "सामान्य")}
                   </span>
                 </div>
                 <h3 className="m-0 text-[18px] font-semibold text-slate-900 mt-2">
-                  {isEdit ? "Job Budget" : "Daily Gig Budget"}
+                  {isEdit
+                    ? T("Job Budget", "नौकरी बजट", "नोकरीचे बजेट")
+                    : T("Daily Gig Budget", "दैनिक काम बजट", "दैनिक कामाचे बजेट")}
                 </h3>
                 <p className="m-0 text-[12.5px] text-slate-500 mt-0.5">
-                  Live calculation for this booking
+                  {T("Live calculation for this booking", "इस बुकिंग की लाइव गणना", "या बुकिंगची थेट गणना")}
                 </p>
               </div>
 
               <div className="p-5">
                 {locked && (
                   <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 text-[12.5px] p-3">
-                    {heldWorkers} worker{heldWorkers > 1 ? "s hold" : " holds"}{" "}
-                    a position on this job. The title, category, pay, location,
-                    date, schedule and job type are locked so existing offers
-                    stay valid. You can still change the description,
-                    instructions, contact and number of workers (not below{" "}
-                    {heldWorkers}).
+                    {T(
+                      `${heldWorkers} worker${heldWorkers > 1 ? "s hold" : " holds"} a position on this job. The title, category, pay, location, date, schedule and job type are locked so existing offers stay valid. You can still change the description, instructions, contact and number of workers (not below ${heldWorkers}).`,
+                      `${heldWorkers} कामगार इस नौकरी पर स्वीकृत हैं। मौजूदा ऑफर मान्य रखने के लिए शीर्षक, श्रेणी, वेतन, स्थान, तारीख, शिफ्ट और प्रकार लॉक हैं। आप विवरण, निर्देश, संपर्क और कामगारों की संख्या (${heldWorkers} से कम नहीं) बदल सकते हैं।`,
+                      `${heldWorkers} कामगार या नोकरीवर निश्चित आहेत. सध्याचे ऑफर वैध राहण्यासाठी शीर्षक, श्रेणी, वेतन, ठिकाण, तारीख, शिफ्ट आणि प्रकार लॉक आहेत. तुम्ही वर्णन, सूचना, संपर्क आणि कामगारांची संख्या (${heldWorkers} पेक्षा कमी नाही) बदलू शकता.`,
+                    )}
                   </div>
                 )}
                 {posted && (
                   <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-[13px] p-3">
-                    <b>{isEdit ? "Changes saved ✅" : "Job posted ✅"}</b>
+                    <b>
+                      {isEdit
+                        ? T("Changes saved ✅", "बदलाव सहेजे गए ✅", "बदल जतन झाले ✅")
+                        : T("Job posted ✅", "नौकरी पोस्ट हो गई ✅", "नोकरी पोस्ट झाली ✅")}
+                    </b>
                     <div className="mt-1">
                       <Link
                         href={
@@ -1799,7 +2058,9 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                         }
                         className="text-emerald-700 font-semibold underline"
                       >
-                        {isEdit ? "View job details" : "View in My Jobs"}
+                        {isEdit
+                          ? T("View job details", "नौकरी का विवरण देखें", "नोकरीचा तपशील पहा")
+                          : T("View in My Jobs", "मेरी नौकरियों में देखें", "माझ्या नोकऱ्यांमध्ये पहा")}
                       </Link>
                     </div>
                   </div>
@@ -1808,14 +2069,20 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                 <dl className="text-[13.5px] text-slate-600 space-y-3">
                   <div className="flex justify-between gap-3">
                     <dt>
-                      Worker pay (
+                      {T("Worker pay", "कामगार वेतन", "कामगार वेतन")} (
                       <b className="text-slate-800">
-                        {workers} worker{workers > 1 ? "s" : ""}
+                        {workers}{" "}
+                        {T(
+                          workers > 1 ? "workers" : "worker",
+                          "कामगार",
+                          "कामगार",
+                        )}
                       </b>{" "}
                       × ₹{wageNum.toLocaleString("en-IN")} /{" "}
-                      {PAY_UNITS.find(
-                        (u) => u.value === salaryUnit,
-                      )?.short.toLowerCase()}
+                      {(() => {
+                        const u = PAY_UNITS.find((x) => x.value === salaryUnit);
+                        return u ? T(u.short[0], u.short[1], u.short[2]).toLowerCase() : "";
+                      })()}
                       )
                     </dt>
                     <dd className="font-semibold text-slate-900 whitespace-nowrap">
@@ -1823,37 +2090,44 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt>Shift</dt>
+                    <dt>{T("Shift", "शिफ्ट", "शिफ्ट")}</dt>
                     <dd className="text-slate-900 text-right">
-                      {shiftInfo.title}
+                      {T(shiftInfo.title[0], shiftInfo.title[1], shiftInfo.title[2])}
                     </dd>
                   </div>
                   {overtime && Number(otRate) > 0 && (
                     <div className="flex justify-between gap-3">
-                      <dt>Overtime (per worker)</dt>
+                      <dt>{T("Overtime (per worker)", "ओवरटाइम (प्रति कामगार)", "ओव्हरटाइम (प्रति कामगार)")}</dt>
                       <dd className="text-slate-900">
-                        ₹{Number(otRate)} / hour
+                        ₹{Number(otRate)} {T("/ hour", "/ घंटा", "/ तास")}
                       </dd>
                     </div>
                   )}
                   <div className="flex justify-between gap-3">
-                    <dt>Payment</dt>
+                    <dt>{T("Payment", "भुगतान", "पेमेंट")}</dt>
                     <dd className="text-slate-900 text-right">
-                      {SETTLEMENTS.find((s) => s.value === settlement)?.label}
+                      {(() => {
+                        const s = SETTLEMENTS.find((x) => x.value === settlement);
+                        return s ? T(s.label[0], s.label[1], s.label[2]) : "";
+                      })()}
                     </dd>
                   </div>
                 </dl>
 
                 <div className="border-t border-slate-100 mt-4 pt-4 flex items-end justify-between gap-3">
                   <span className="text-[14px] font-semibold text-slate-900">
-                    Total wage budget
+                    {T("Total wage budget", "कुल वेतन बजट", "एकूण वेतन बजेट")}
                   </span>
                   <span className="text-[24px] font-semibold text-slate-900 tracking-tight leading-none tabular-nums">
                     {fmt(total).replace(/\.00$/, "")}
                   </span>
                 </div>
                 <p className="text-right text-[11.5px] text-slate-400 mt-1.5">
-                  Excludes overtime and any perks you provide
+                  {T(
+                    "Excludes overtime and any perks you provide",
+                    "इसमें ओवरटाइम और अन्य सुविधाएं शामिल नहीं हैं",
+                    "यामध्ये ओव्हरटाइम आणि इतर सुविधांचा समावेश नाही",
+                  )}
                 </p>
 
                 {error && (
@@ -1873,13 +2147,13 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   <FiSend />{" "}
                   {isEdit
                     ? loading
-                      ? "Saving…"
-                      : "Save Changes"
+                      ? T("Saving…", "सहेजा जा रहा है…", "जतन करत आहे…")
+                      : T("Save Changes", "बदलाव सेव करें", "बदल सेव्ह करा")
                     : loading
-                      ? "Publishing…"
+                      ? T("Publishing…", "पोस्ट हो रहा है…", "पोस्ट होत आहे…")
                       : urgent
-                        ? "Publish & Dispatch Urgently"
-                        : "Publish Job"}
+                        ? T("Publish & Dispatch Urgently", "तुरंत पोस्ट और डिस्पैच करें", "तातडीने पोस्ट आणि पाठवा")
+                        : T("Publish Job", "नौकरी पोस्ट करें", "नोकरी पोस्ट करा")}
                 </button>
                 <Link
                   href={
@@ -1889,7 +2163,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                   }
                   className="mt-2.5 w-full h-10 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium text-[13px] flex items-center justify-center no-underline transition-colors"
                 >
-                  Cancel
+                  {T("Cancel", "रद्द करें", "रद्द करा")}
                 </Link>
               </div>
             </div>
@@ -1902,8 +2176,12 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               HM
             </span>
             <span>
-              <b className="text-slate-700 font-semibold">HireMate</b> — On-demand daily wage
-              work
+              <b className="text-slate-700 font-semibold">HireMate</b> —{" "}
+              {T(
+                "On-demand daily wage work",
+                "मांग पर दैनिक मजदूरी का काम",
+                "मागणीवर आधारित दैनिक मजुरीचे काम",
+              )}
             </span>
           </div>
         </footer>
