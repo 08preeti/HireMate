@@ -70,3 +70,16 @@ test("ttsService: generates speech with NeerjaNeural for English, Hindi, and Mar
     );
   }
 });
+
+test("ttsService: escapes XML special characters so titles like 'Door & Window Fitter' synthesize cleanly", async () => {
+  const prepared = prepareTextForNeerja("Door & Window Fitter <urgent>");
+  assert.equal(prepared, "Door &amp; Window Fitter &lt;urgent&gt;");
+
+  const res = await generateSpeech({
+    text: "मुझे आपके लिए काम मिले हैं: Door & Window Fitter (₹470) - Dwarka, Nashik।",
+    language: "hi",
+  });
+  assert.equal(res.success, true, `Failed with '&' in text: ${res.error}`);
+  const buffer = getAudioBuffer(res.audioId);
+  assert.ok(buffer && buffer.length > 1000);
+});

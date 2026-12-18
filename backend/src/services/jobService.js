@@ -11,8 +11,21 @@ import { resolvePhotos } from "./jobPhotos.js";
 import { resolveNewJobCategory, attachCategoryMediaToJob, attachCategoryMediaToJobs } from "./platformSettings.js";
 import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
 import { createReport } from "./reportService.js";
+import {
+  ADMIN_ONLY_JOB_FIELDS,
+  isJobPublic,
+  publicJobFilter,
+} from "../utils/jobModeration.js";
+import { autoApproveJobsEnabled } from "./jobModerationPolicy.js";
 
 const everyLanguage = (value) => ({ en: value, hi: value, mr: value });
+
+function stripAdminModerationFields(jobObj) {
+  delete jobObj.moderationReason;
+  delete jobObj.moderatedBy;
+  delete jobObj.moderatedAt;
+  return jobObj;
+}
 
 export async function createJob(employerId, fields) {
   await assertEmployerCanPostJobs(employerId);
@@ -28,6 +41,10 @@ export async function createJob(employerId, fields) {
     vacancies,
     description: _legacy,
     photos: photoInput,
+    moderationStatus: _ignoredModerationStatus,
+    moderationReason: _ignoredModerationReason,
+    moderatedBy: _ignoredModeratedBy,
+    moderatedAt: _ignoredModeratedAt,
     ...rest
   } = fields;
   const photos = photoInput?.length ? resolvePhotos(photoInput) : undefined;
@@ -36,6 +53,9 @@ export async function createJob(employerId, fields) {
     rest.category !== undefined
       ? await resolveNewJobCategory(rest.category)
       : undefined;
+  const moderationStatus = (await autoApproveJobsEnabled())
+    ? "approved"
+    : "pending";
   const job = await Job.create({
     ...rest,
     ...(category !== undefined && { category }),
@@ -49,15 +69,16 @@ export async function createJob(employerId, fields) {
     ...(photos && { photos, photoCount: photos.length }),
     employer: employerId,
     status: "active",
+    moderationStatus,
   });
-  notifyMatchingWorkers(job);
+  if (moderationStatus === "approved") notifyMatchingWorkers(job);
   const { photos: _bytes, ...plain } = withVacancyCounts(job);
   return attachCategoryMediaToJob(plain);
 }
 
 export async function listActiveJobs() {
-  const jobs = await Job.find({ status: "active" })
-    .select("-contactInfo")
+  const jobs = await Job.find({ status: "active", ...publicJobFilter() })
+    .select(`-contactInfo ${ADMIN_ONLY_JOB_FIELDS}`)
     .sort({ createdAt: -1 });
   const counted = await withVacancyCountsFor(jobs);
   return attachCategoryMediaToJobs(counted);
@@ -66,13 +87,25 @@ export async function listActiveJobs() {
 export async function getPublicJob(id, auth) {
   const job = await Job.findById(id).select("-contactInfo");
   if (!job) throw new HttpError(404, "Job not found");
+  const isOwner =
+    auth?.role === ROLES.EMPLOYER &&
+    String(job.employer) === String(auth.id);
+
   if (auth?.role !== ROLES.WORKER) {
+    if (!isJobPublic(job) && !isOwner)
+      throw new HttpError(404, "Job not found");
     const [counted] = await withVacancyCountsFor([job]);
+    if (!isOwner) stripAdminModerationFields(counted);
     return attachCategoryMediaToJob(counted);
   }
 
   const mine = [{ worker: auth.id }];
   if (auth.phone) mine.push({ applicantContact: auth.phone });
+  if (!isJobPublic(job)) {
+    const hasApplied = await Application.exists({ job: job._id, $or: mine });
+    if (!hasApplied) throw new HttpError(404, "Job not found");
+  }
+
   const accepted = await Application.exists({
     job: job._id,
     $or: mine,
@@ -82,12 +115,14 @@ export async function getPublicJob(id, auth) {
   });
   if (!accepted) {
     const [counted] = await withVacancyCountsFor([job]);
+    stripAdminModerationFields(counted);
     return attachCategoryMediaToJob(counted);
   }
 
   const [withContact] = await withVacancyCountsFor([job]);
   withContact.contactInfo =
     (await Job.findById(id).select("contactInfo").lean())?.contactInfo || "";
+  stripAdminModerationFields(withContact);
   return attachCategoryMediaToJob(withContact);
 }
 
@@ -125,6 +160,8 @@ export async function getJobPhoto(id, index) {
   if (!mongoose.isValidObjectId(id) || !Number.isInteger(i) || i < 0)
     throw new HttpError(404, "Photo not found");
   const job = await Job.findById(id).select("+photos");
+  if (!job || job.moderationStatus === "rejected" || job.moderationStatus === "suspended")
+    throw new HttpError(404, "Photo not found");
   const photo = job?.photos?.[i];
   if (!photo) throw new HttpError(404, "Photo not found");
   return { contentType: photo.contentType, data: photo.data };

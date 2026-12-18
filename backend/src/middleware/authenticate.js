@@ -19,7 +19,9 @@ export async function resolveIdentity(token) {
       ? {
           auth: { id: employer._id.toString(), role },
           user: employer,
-          suspended: employer.status === "suspended" && isAccountBlocked(employer),
+          suspended:
+            (employer.status === "suspended" || employer.status === "disabled") &&
+            isAccountBlocked(employer),
         }
       : null;
   }
@@ -31,7 +33,9 @@ export async function resolveIdentity(token) {
       ? {
           auth: { id: worker._id.toString(), role, phone: worker.phone },
           user: worker,
-          suspended: worker.status === "suspended" && isAccountBlocked(worker),
+          suspended:
+            (worker.status === "suspended" || worker.status === "disabled") &&
+            isAccountBlocked(worker),
         }
       : null;
   }

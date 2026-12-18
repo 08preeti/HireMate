@@ -32,6 +32,7 @@ import { resolvePhotos } from "./jobPhotos.js";
 import { getJobCategories } from "./platformSettings.js";
 import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
 import { resolveJobCategoryMedia } from "../utils/jobCategories.js";
+import { isJobPublic } from "../utils/jobModeration.js";
 
 const everyLanguage = (value) => ({ en: value, hi: value, mr: value });
 const entry = (event, by) => ({ event, by, at: new Date() });
@@ -70,9 +71,12 @@ async function statsByJob(employerId, jobIds) {
 function shape(job, stats = emptyStats(), categories = []) {
   const counted = withVacancyCounts(job);
   const media = resolveJobCategoryMedia(categories, counted.category);
+  const moderationStatus = counted.moderationStatus || "approved";
   return {
     ...counted,
     ...media,
+    moderationStatus,
+    moderationReason: isJobPublic(counted) ? "" : counted.moderationReason || "",
     applicationCount: stats.total,
     stats: {
       ...stats,
@@ -91,6 +95,9 @@ export function summarize(jobs) {
     filledJobs: 0,
     closedJobs: 0,
     completedJobs: 0,
+    pendingReviewJobs: 0,
+    rejectedJobs: 0,
+    suspendedJobs: 0,
     totalApplications: 0,
     pendingApplications: 0,
     confirmedWorkers: 0,
@@ -100,11 +107,14 @@ export function summarize(jobs) {
   };
   for (const job of jobs) {
     summary[`${job.status}Jobs`] += 1;
+    if (job.moderationStatus === "pending") summary.pendingReviewJobs += 1;
+    else if (job.moderationStatus === "rejected") summary.rejectedJobs += 1;
+    else if (job.moderationStatus === "suspended") summary.suspendedJobs += 1;
     summary.totalApplications += job.stats.total;
     summary.pendingApplications += job.stats.pending;
     summary.confirmedWorkers += job.stats.confirmedWorkers;
     summary.reservedVacancies += job.stats.reserved;
-    if (job.status === "active") {
+    if (job.status === "active" && isJobPublic(job)) {
       summary.totalVacancies += job.stats.totalVacancies;
       summary.availableVacancies += job.stats.availableVacancies;
     }

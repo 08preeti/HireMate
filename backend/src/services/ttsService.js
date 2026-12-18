@@ -228,6 +228,14 @@ function transliterateDevanagariWord(word) {
   return out;
 }
 
+function escapeSsmlText(text) {
+  return text
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 export function prepareTextForNeerja(text) {
   let normalized = String(text || "")
     .replace(/₹\s*(\d[\d,]*)/g, "$1 rupees")
@@ -241,7 +249,7 @@ export function prepareTextForNeerja(text) {
     );
   }
 
-  return normalized.replace(/\s+/g, " ").trim();
+  return escapeSsmlText(normalized.replace(/\s+/g, " ").trim());
 }
 
 /**
@@ -308,8 +316,9 @@ export async function generateSpeech({ text, language = "en" }) {
     }
   } catch (e) {}
 
+  let tts;
   try {
-    const tts = new MsEdgeTTS();
+    tts = new MsEdgeTTS();
     await tts.setMetadata(
       ALISHA_VOICE_CONFIG.id,
       OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3,
@@ -368,6 +377,10 @@ export async function generateSpeech({ text, language = "en" }) {
       voiceId: ALISHA_VOICE_CONFIG.id,
       voiceName: voiceConfig.name,
     };
+  } finally {
+    try {
+      tts?.close();
+    } catch {}
   }
 }
 

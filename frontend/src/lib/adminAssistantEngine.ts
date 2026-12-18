@@ -9,7 +9,7 @@
 // changes only when the admin presses Confirm (through the same Admin API calls and audit log as the
 // Workers / Employers screens). Approving, rejecting and everything else stays on the real admin screens.
 import { AdminApiError } from "@/services/adminApi";
-import { portalBadgesApi, portalDashboardApi, portalEmployersApi, portalWorkersApi } from "@/services/adminPortalApi";
+import { portalBadgesApi, portalDashboardApi, portalEmployersApi, portalJobsApi, portalWorkersApi } from "@/services/adminPortalApi";
 import {
   ADMIN_PAGES,
   HOW_TO,
@@ -28,7 +28,7 @@ import {
 } from "@/lib/adminAssistantKnowledge";
 import type { AdminUser } from "@/types/admin";
 import type { AssistantLink } from "@/types/assistant";
-import type { PortalBadges, PortalDashboard, PortalEmployerSummary, PortalWorkerSummary } from "@/types/adminPortal";
+import type { PortalBadges, PortalDashboard, PortalEmployerSummary, PortalJobSummary, PortalWorkerSummary } from "@/types/adminPortal";
 
 /** A card the admin must confirm. Same shape the shared JARVIS HUD already renders for Worker / Employer. */
 export interface AdminConfirmation {
@@ -50,10 +50,19 @@ export interface AdminReply {
   cancelsConfirmation?: boolean;
 }
 
+export interface AdminPortalDeps {
+  dashboard?: Pick<typeof portalDashboardApi, "overview">;
+  badges?: Pick<typeof portalBadgesApi, "get">;
+  workers?: Pick<typeof portalWorkersApi, "list">;
+  employers?: Pick<typeof portalEmployersApi, "list">;
+  jobs?: Pick<typeof portalJobsApi, "list" | "get">;
+}
+
 export interface AdminEngineContext {
   /** The signed-in admin, or null on the sign-in / recovery screens (signed-out help only). */
   admin: AdminUser | null;
   pathname: string;
+  api?: AdminPortalDeps;
 }
 
 const DASHBOARD_TTL_MS = 60_000;
@@ -65,11 +74,21 @@ const pageByKey = (key: string): AdminPage => ADMIN_PAGES.find((p) => p.key === 
 // ── Live-data cache (per admin; wiped on sign-out / a different admin) ─────────
 
 let dashboardCache: { adminId: string; at: number; data: PortalDashboard } | null = null;
+let lastAdminJobs: { adminId: string; jobs: PortalJobSummary[] } | null = null;
+let selectedAdminJob: { adminId: string; job: PortalJobSummary } | null = null;
 
 export function resetAdminAssistantCache(): void {
   dashboardCache = null;
   accountDraft = null;
   lastAccount = null;
+  lastAdminJobs = null;
+  selectedAdminJob = null;
+}
+
+function isHindiInput(text: string): boolean {
+  return /[\u0900-\u097F]|\b(aaj|kitne|kitni|kitna|hain|hai|dikhao|batao|saare|sirf|kis|kaun|employers\s+kitne|workers\s+registered)\b/i.test(
+    text,
+  );
 }
 
 // ── Account actions: who "him" is, and a half-finished request (asked for a reason / which one) ──
@@ -105,16 +124,19 @@ let accountDraft: AccountDraft | null = null;
 let lastAccount: { adminId: string; ref: AccountRef } | null = null;
 
 
-async function getDashboard(admin: AdminUser): Promise<PortalDashboard> {
-  if (dashboardCache && dashboardCache.adminId === admin.id && Date.now() - dashboardCache.at < DASHBOARD_TTL_MS) {
+async function getDashboard(admin: AdminUser, api?: AdminPortalDeps): Promise<PortalDashboard> {
+  if (!api?.dashboard && dashboardCache && dashboardCache.adminId === admin.id && Date.now() - dashboardCache.at < DASHBOARD_TTL_MS) {
     return dashboardCache.data;
   }
-  const response = await portalDashboardApi.overview(30);
-  dashboardCache = { adminId: admin.id, at: Date.now(), data: response.data };
+  const response = await (api?.dashboard ?? portalDashboardApi).overview(30);
+  if (!api?.dashboard) {
+    dashboardCache = { adminId: admin.id, at: Date.now(), data: response.data };
+  }
   return response.data;
 }
 
-const getBadges = async (): Promise<PortalBadges> => (await portalBadgesApi.get()).data ?? {};
+const getBadges = async (api?: AdminPortalDeps): Promise<PortalBadges> =>
+  (await (api?.badges ?? portalBadgesApi).get()).data ?? {};
 
 
 // ── Suspend / reactivate: find the account, ask for a reason, prepare the card ─────────────────
@@ -403,14 +425,14 @@ function guestReply(): AdminReply {
 }
 
 export async function greetAdmin(ctx: AdminEngineContext): Promise<AdminReply> {
-  const { admin } = ctx;
+  const { admin, api } = ctx;
   if (!admin) return guestReply();
   const first = admin.name.trim().split(/\s+/)[0] || "there";
   let line = `${greetingWord(periodOf(new Date()))}, ${first}. I'm JARVIS, your HireMate Admin Assistant. You're signed in as ${adminRoleLabel(admin)}.`;
   const links: AssistantLink[] = [];
   let bullets: string[] | undefined;
   try {
-    const attention = attentionLines(await getBadges());
+    const attention = attentionLines(await getBadges(api));
     if (attention.any) {
       if (attention.total === 0) {
         line += " Your review queues are clear.";
@@ -450,7 +472,9 @@ function guestAnswer(intent: AdminIntent): AdminReply {
 
 /** Answers one admin message. Never throws: failures become a short, polite reply. */
 export async function respondToAdmin(rawText: string, ctx: AdminEngineContext): Promise<AdminReply> {
-  const { admin, pathname } = ctx;
+  const { admin, pathname, api } = ctx;
+  const hi = isHindiInput(rawText);
+  const jobsApi = api?.jobs ?? portalJobsApi;
   const intent = detectIntent(rawText.trim().slice(0, 300));
   if (!admin) return guestAnswer(intent);
 
@@ -556,7 +580,7 @@ export async function respondToAdmin(rawText: string, ctx: AdminEngineContext): 
 
     case "pending":
       try {
-        const attention = attentionLines(await getBadges());
+        const attention = attentionLines(await getBadges(api));
         if (!attention.any) {
           return { text: "Your account has no review queues (reports, employer verification or job moderation), so there is nothing to action from here." };
         }
@@ -571,9 +595,9 @@ export async function respondToAdmin(rawText: string, ctx: AdminEngineContext): 
 
     case "platform_stats":
       return guarded("dashboard", async () => {
-        const { stats } = await getDashboard(admin);
+        const { stats } = await getDashboard(admin, api);
         return {
-          text: "Platform snapshot (live):",
+          text: hi ? "प्लेटफ़ॉर्म का लाइव ओवरव्यू:" : "Platform snapshot (live):",
           bullets: [
             `${plural(stats.totalWorkers, "worker")} and ${plural(stats.totalEmployers, "employer")}`,
             `${plural(stats.totalJobs, "job")} - ${fmt(stats.activeJobs)} active, ${fmt(stats.pendingJobs)} waiting for moderation`,
@@ -585,16 +609,240 @@ export async function respondToAdmin(rawText: string, ctx: AdminEngineContext): 
         };
       });
 
+    case "workers_count":
+      return guarded("dashboard", async () => {
+        const { stats } = await getDashboard(admin, api);
+        if (typeof stats.totalWorkers !== "number") {
+          return { text: "Registered worker count is currently unavailable from the backend." };
+        }
+        return {
+          text: hi
+            ? `प्लेटफ़ॉर्म पर कुल ${fmt(stats.totalWorkers)} कामगार (workers) पंजीकृत हैं।`
+            : `There are ${plural(stats.totalWorkers, "registered worker")} on the platform.`,
+          links: can("workers") ? [link(pageByKey("workers"))] : [link(pageByKey("dashboard"))],
+        };
+      });
+
+    case "employers_count":
+      return guarded("dashboard", async () => {
+        const { stats } = await getDashboard(admin, api);
+        if (typeof stats.totalEmployers !== "number") {
+          return { text: "Registered employer count is currently unavailable from the backend." };
+        }
+        return {
+          text: hi
+            ? `प्लेटफ़ॉर्म पर कुल ${fmt(stats.totalEmployers)} नियोक्ता (employers) पंजीकृत हैं।`
+            : `There are ${plural(stats.totalEmployers, "registered employer")} on the platform.`,
+          links: can("employers") ? [link(pageByKey("employers"))] : [link(pageByKey("dashboard"))],
+        };
+      });
+
+    case "users_count":
+      return guarded("dashboard", async () => {
+        const { stats } = await getDashboard(admin, api);
+        if (typeof stats.totalWorkers !== "number" || typeof stats.totalEmployers !== "number") {
+          return { text: "Total registered user count is currently unavailable from the backend." };
+        }
+        const total = stats.totalWorkers + stats.totalEmployers;
+        return {
+          text: hi
+            ? `कुल ${fmt(total)} पंजीकृत उपयोगकर्ता हैं (${fmt(stats.totalWorkers)} कामगार और ${fmt(stats.totalEmployers)} नियोक्ता)।`
+            : `There are ${fmt(total)} total registered users (${plural(stats.totalWorkers, "worker")} and ${plural(stats.totalEmployers, "employer")}).`,
+          links: [link(pageByKey("dashboard"))],
+        };
+      });
+
+    case "jobs_count":
+      return guarded("dashboard", async () => {
+        const { stats } = await getDashboard(admin, api);
+        if (intent.filter === "active") {
+          if (typeof stats.activeJobs !== "number") {
+            return { text: "Active job count is currently unavailable from the backend." };
+          }
+          return {
+            text: hi
+              ? `अभी प्लेटफ़ॉर्म पर कुल ${fmt(stats.activeJobs)} सक्रिय (active) काम हैं।`
+              : `There ${stats.activeJobs === 1 ? "is" : "are"} currently ${plural(stats.activeJobs, "active job")} on the platform.`,
+            links: can("jobs") ? [link(pageByKey("jobs"))] : [link(pageByKey("dashboard"))],
+          };
+        }
+        if (intent.filter === "inactive") {
+          if (typeof stats.totalJobs === "number" && typeof stats.activeJobs === "number") {
+            const inactiveCount = Math.max(0, stats.totalJobs - stats.activeJobs);
+            return {
+              text: hi
+                ? `अभी ${fmt(inactiveCount)} निष्क्रिय (inactive/closed) काम हैं।`
+                : `There ${inactiveCount === 1 ? "is" : "are"} ${plural(inactiveCount, "inactive job")} out of ${fmt(stats.totalJobs)} total.`,
+              links: can("jobs") ? [link(pageByKey("jobs"))] : [link(pageByKey("dashboard"))],
+            };
+          }
+          if (!can("jobs")) return noAccess(pageByKey("jobs"));
+          const res = await jobsApi.list({ limit: 50 });
+          const inactive = (res.data || []).filter(
+            (j) => j.lifecycleStatus !== "open" || j.moderationStatus === "rejected" || j.moderationStatus === "suspended",
+          );
+          return {
+            text: `There ${inactive.length === 1 ? "is" : "are"} ${plural(inactive.length, "inactive job")}.`,
+            links: [link(pageByKey("jobs"))],
+          };
+        }
+        if (typeof stats.totalJobs !== "number") {
+          return { text: "Total job count is currently unavailable from the backend." };
+        }
+        return {
+          text: hi
+            ? `कुल ${fmt(stats.totalJobs)} जॉब्स दर्ज हैं (${fmt(stats.activeJobs ?? 0)} सक्रिय)।`
+            : `There are ${plural(stats.totalJobs, "total job")} (${fmt(stats.activeJobs ?? 0)} active).`,
+          links: can("jobs") ? [link(pageByKey("jobs"))] : [link(pageByKey("dashboard"))],
+        };
+      });
+
+    case "applications_count":
+      return guarded("dashboard", async () => {
+        const { stats } = await getDashboard(admin, api);
+        if (intent.filter === "pending") {
+          if (typeof stats.pendingApplications !== "number") {
+            return { text: "Pending application count is currently unavailable from the backend." };
+          }
+          return {
+            text: hi
+              ? `अभी ${fmt(stats.pendingApplications)} आवेदन पेंडिंग (pending) हैं।`
+              : `There ${stats.pendingApplications === 1 ? "is" : "are"} ${plural(stats.pendingApplications, "pending application")} waiting with employers.`,
+            links: can("applications") ? [link(pageByKey("applications"))] : [link(pageByKey("dashboard"))],
+          };
+        }
+        if (typeof stats.totalApplications !== "number") {
+          return { text: "Total application count is currently unavailable from the backend." };
+        }
+        return {
+          text: hi
+            ? `प्लेटफ़ॉर्म पर कुल ${fmt(stats.totalApplications)} आवेदन हैं (${fmt(stats.pendingApplications ?? 0)} पेंडिंग)।`
+            : `There are ${plural(stats.totalApplications, "total application")} (${fmt(stats.pendingApplications ?? 0)} pending).`,
+          links: can("applications") ? [link(pageByKey("applications"))] : [link(pageByKey("dashboard"))],
+        };
+      });
+
+    case "jobs_list":
+      return guarded("jobs", async () => {
+        const res = await jobsApi.list({ limit: 25 });
+        let jobs = res.data || [];
+        if (intent.filter === "inactive") {
+          jobs = jobs.filter(
+            (j) => j.lifecycleStatus !== "open" || j.moderationStatus === "rejected" || j.moderationStatus === "suspended",
+          );
+        } else if (intent.filter === "active") {
+          jobs = jobs.filter((j) => j.lifecycleStatus === "open" && j.moderationStatus === "approved");
+        }
+        lastAdminJobs = { adminId: admin.id, jobs };
+        selectedAdminJob = jobs.length === 1 ? { adminId: admin.id, job: jobs[0] } : null;
+        if (!jobs.length) {
+          return {
+            text: hi
+              ? `फिलहाल कोई ${intent.filter === "inactive" ? "निष्क्रिय (inactive) " : intent.filter === "active" ? "सक्रिय (active) " : ""}जॉब नहीं मिली।`
+              : `No ${intent.filter === "all" ? "" : `${intent.filter} `}jobs were found right now.`,
+            links: [link(pageByKey("jobs"))],
+          };
+        }
+        const label = intent.filter === "inactive" ? "Inactive" : intent.filter === "active" ? "Active" : "Listed";
+        return {
+          text: hi
+            ? `कुल ${fmt(jobs.length)} ${intent.filter === "inactive" ? "निष्क्रिय (inactive)" : intent.filter === "active" ? "सक्रिय" : ""} जॉब्स मिली हैं:`
+            : `${label} jobs (${fmt(jobs.length)}):`,
+          bullets: jobs.slice(0, 6).map(
+            (j) =>
+              `${j.title} — ${j.location || "No location"}, ₹${fmt(j.salaryMin)}${j.salaryMax && j.salaryMax !== j.salaryMin ? `–₹${fmt(j.salaryMax)}` : ""} (${j.lifecycleStatus}, moderation: ${j.moderationStatus})`,
+          ),
+          links: [link(pageByKey("jobs"))],
+        };
+      });
+
+    case "job_employers":
+      return guarded("jobs", async () => {
+        if (!can("employers")) return noAccess(pageByKey("employers"));
+        let jobs = lastAdminJobs?.adminId === admin.id ? lastAdminJobs.jobs : [];
+        if (!jobs.length) {
+          const res = await jobsApi.list({ limit: 15 });
+          jobs = res.data || [];
+          lastAdminJobs = { adminId: admin.id, jobs };
+        }
+        if (!jobs.length) {
+          return { text: "There are no listed jobs to look up employers for." };
+        }
+        const bullets = jobs.slice(0, 6).map((j) => {
+          const empName = j.employer?.companyName || j.employer?.contactName || "Employer details unavailable";
+          const place = j.employer?.city ? ` (${j.employer.city})` : "";
+          return `${j.title}: posted by ${empName}${place}`;
+        });
+        return {
+          text: hi ? "इन जॉब्स को इन नियोक्ताओं ने पोस्ट किया है:" : "Employers associated with these jobs:",
+          bullets,
+          links: [link(pageByKey("employers")), link(pageByKey("jobs"))],
+        };
+      });
+
+    case "job_detail":
+      return guarded("jobs", async () => {
+        const cachedList = lastAdminJobs?.adminId === admin.id ? lastAdminJobs.jobs : [];
+        let target: PortalJobSummary | null = null;
+        if (intent.ordinal !== undefined && cachedList[intent.ordinal]) {
+          target = cachedList[intent.ordinal];
+        } else if (selectedAdminJob?.adminId === admin.id) {
+          target = selectedAdminJob.job;
+        } else if (cachedList.length === 1) {
+          target = cachedList[0];
+        } else if (cachedList.length > 1) {
+          return {
+            text: hi
+              ? `किस जॉब की जानकारी देखनी है? (${cachedList.slice(0, 4).map((j, i) => `${i + 1}) ${j.title}`).join(", ")})`
+              : `Which job would you like details for? (${cachedList.slice(0, 4).map((j, i) => `${i + 1}) ${j.title}`).join(", ")})`,
+          };
+        } else {
+          const res = await jobsApi.list({ limit: 10 });
+          const fetched = res.data || [];
+          lastAdminJobs = { adminId: admin.id, jobs: fetched };
+          if (fetched.length === 1) target = fetched[0];
+          else if (fetched.length > 1) {
+            return {
+              text: `Which job would you like details for? (${fetched.slice(0, 4).map((j, i) => `${i + 1}) ${j.title}`).join(", ")})`,
+            };
+          }
+        }
+        if (!target) {
+          return { text: "No matching job record is available to inspect." };
+        }
+        try {
+          const detailRes = await jobsApi.get(target.id);
+          if (detailRes?.data) target = detailRes.data;
+        } catch {
+          /* fall back to cached summary if single-item lookup isn't wired */
+        }
+        selectedAdminJob = { adminId: admin.id, job: target };
+        const empName = can("employers")
+          ? target.employer?.companyName || target.employer?.contactName || "Unavailable"
+          : "Restricted";
+        return {
+          text: `${target.title} (${target.category}) — ${target.location || "Location not set"}:`,
+          bullets: [
+            `Pay: ₹${fmt(target.salaryMin)}${target.salaryMax && target.salaryMax !== target.salaryMin ? `–₹${fmt(target.salaryMax)}` : ""} (${target.salaryPeriod || "daily"})`,
+            `Status: lifecycle ${target.lifecycleStatus}, moderation ${target.moderationStatus}`,
+            `Vacancies: ${target.vacancies}, Applications: ${target.applicationCount}`,
+            `Employer: ${empName}`,
+            ...(target.description ? [`Description: ${target.description}`] : []),
+          ],
+          links: [link(pageByKey("jobs"))],
+        };
+      });
+
     case "suspended":
       return guarded("dashboard", async () => {
-        const { stats } = await getDashboard(admin);
+        const { stats } = await getDashboard(admin, api);
         let bullets: string[] | undefined;
         if (stats.suspendedAccounts) {
           try {
             const query = { status: "suspended", page: 1, limit: 5 };
             const [workers, employers] = await Promise.all([
-              can("workers") ? allowed(async () => (await portalWorkersApi.list(query)).data.map(workerRef)) : [],
-              can("employers") ? allowed(async () => (await portalEmployersApi.list(query)).data.map(employerRef)) : [],
+              can("workers") ? allowed(async () => (await (api?.workers ?? portalWorkersApi).list(query)).data.map(workerRef)) : [],
+              can("employers") ? allowed(async () => (await (api?.employers ?? portalEmployersApi).list(query)).data.map(employerRef)) : [],
             ]);
             const rows = [...employers, ...workers].map((r) => `${cap(r.kind)}: ${r.name}${r.place ? `, ${r.place}` : ""}`);
             if (rows.length) bullets = rows;
@@ -613,7 +861,7 @@ export async function respondToAdmin(rawText: string, ctx: AdminEngineContext): 
 
     case "work_stats":
       return guarded("dashboard", async () => {
-        const { stats, workBreakdown } = await getDashboard(admin);
+        const { stats, workBreakdown } = await getDashboard(admin, api);
         return {
           text: `${fmt(stats.activeWork)} work ${stats.activeWork === 1 ? "record is" : "records are"} active and ${fmt(stats.completedWork)} completed.`,
           bullets: workBreakdown.filter((row) => row.value > 0).map((row) => `${row.name}: ${fmt(row.value)}`),
@@ -623,7 +871,7 @@ export async function respondToAdmin(rawText: string, ctx: AdminEngineContext): 
 
     case "growth":
       return guarded("dashboard", async () => {
-        const data = await getDashboard(admin);
+        const data = await getDashboard(admin, api);
         const sum = (points: { value: number }[]) => points.reduce((total, p) => total + p.value, 0);
         return {
           text: `New in the last ${data.rangeDays} days:`,
@@ -639,7 +887,7 @@ export async function respondToAdmin(rawText: string, ctx: AdminEngineContext): 
 
     case "categories":
       return guarded("dashboard", async () => {
-        const { categories } = await getDashboard(admin);
+        const { categories } = await getDashboard(admin, api);
         if (!categories.length) return { text: "There is no job category data yet." };
         return {
           text: "Top job categories:",
@@ -650,7 +898,7 @@ export async function respondToAdmin(rawText: string, ctx: AdminEngineContext): 
 
     case "locations":
       return guarded("dashboard", async () => {
-        const { topLocations } = await getDashboard(admin);
+        const { topLocations } = await getDashboard(admin, api);
         if (!topLocations.length) return { text: "There is no location data yet." };
         return {
           text: "Busiest locations:",
@@ -661,13 +909,13 @@ export async function respondToAdmin(rawText: string, ctx: AdminEngineContext): 
 
     case "recent":
       return guarded("dashboard", async () => {
-        const { recent } = await getDashboard(admin);
+        const { recent } = await getDashboard(admin, api);
         const want = intent.entity;
         const bullets: string[] = [];
         // Names and titles only - no phone numbers, emails or IDs are repeated in chat.
-        if (want === "any" || want === "workers")
+        if (want === "any" || want === "workers" || want === "users")
           recent.workers.slice(0, 3).forEach((w) => bullets.push(`Worker: ${w.fullName}${w.city ? `, ${w.city}` : ""}`));
-        if (want === "any" || want === "employers")
+        if (want === "any" || want === "employers" || want === "users")
           recent.employers.slice(0, 3).forEach((e) => bullets.push(`Employer: ${e.companyName}${e.verified ? "" : " (not yet verified)"}`));
         if (want === "any" || want === "jobs")
           recent.jobs.slice(0, 3).forEach((j) => bullets.push(`Job: ${j.title}${j.location ? ` in ${j.location}` : ""}`));
@@ -677,7 +925,7 @@ export async function respondToAdmin(rawText: string, ctx: AdminEngineContext): 
         return {
           text: "Most recent activity:",
           bullets,
-          links: want === "any" ? [link(pageByKey("dashboard"))] : can(want) ? [link(pageByKey(want))] : undefined,
+          links: want === "any" || want === "users" ? [link(pageByKey("dashboard"))] : can(want) ? [link(pageByKey(want))] : undefined,
         };
       });
 

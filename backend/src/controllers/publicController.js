@@ -22,9 +22,10 @@ export async function publicJobCategories(req, res, next) {
     noStore(res);
     const categories = await getActiveJobCategories();
     res.json({
-      categories: categories.map(({ name, slug, imageUrl, imageVersion }) => ({
+      categories: categories.map(({ name, slug, type, imageUrl, imageVersion }) => ({
         name,
         slug,
+        type: type || "",
         imageUrl: imageUrl || null,
         ...(imageVersion ? { imageVersion } : {}),
       })),

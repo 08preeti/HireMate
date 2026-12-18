@@ -14,6 +14,7 @@ import {
 import { resolveJobModeration } from "../utils/adminPortalGuards.js";
 import { applicationSummary, jobSummary } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
+import { applyJobModerationEffects } from "./jobModerationEffects.js";
 
 const LIFECYCLE_DB = {
   open: ["active"],
@@ -84,14 +85,26 @@ export function buildJobFilter(rawQuery = {}) {
 
 export const JOB_SORTS = SORTS;
 
+export async function moderationCounts() {
+  const rows = await Job.aggregate([
+    { $group: { _id: { $ifNull: ["$moderationStatus", "approved"] }, count: { $sum: 1 } } },
+  ]);
+  const counts = { pending: 0, approved: 0, rejected: 0, suspended: 0 };
+  for (const row of rows) {
+    if (Object.hasOwn(counts, row._id)) counts[row._id] += row.count;
+  }
+  return counts;
+}
+
 export async function listJobs(rawQuery = {}) {
   const { page, limit, skip } = parsePagination(rawQuery);
   const filter = buildJobFilter(rawQuery);
 
   const sort = SORTS[rawQuery.sort] || SORTS.newest;
-  const [rows, total] = await Promise.all([
+  const [rows, total, counts] = await Promise.all([
     Job.find(filter).sort(sort).skip(skip).limit(limit).lean(),
     Job.countDocuments(filter),
+    moderationCounts(),
   ]);
 
   const employerIds = [...new Set(rows.map((job) => job.employer).filter(Boolean).map(String))];
@@ -107,17 +120,20 @@ export async function listJobs(rawQuery = {}) {
   const employerById = mapById(employers);
   const countById = new Map(applicationCounts.map((row) => [String(row._id), row.count]));
 
-  return paginated(
-    rows.map((job) =>
-      jobSummary(job, {
-        employer: employerById.get(String(job.employer)),
-        applicationCount: countById.get(String(job._id)) || 0,
-      }),
+  return {
+    ...paginated(
+      rows.map((job) =>
+        jobSummary(job, {
+          employer: employerById.get(String(job.employer)),
+          applicationCount: countById.get(String(job._id)) || 0,
+        }),
+      ),
+      total,
+      page,
+      limit,
     ),
-    total,
-    page,
-    limit,
-  );
+    counts,
+  };
 }
 
 export async function getJobDetail(id) {
@@ -167,6 +183,8 @@ export async function moderateJob(req) {
   job.moderatedAt = new Date();
   await job.save();
 
+  const applications = await applyJobModerationEffects(job, previous);
+
   await auditFromRequest(req, {
     action: `job.${action}`,
     module: "jobs",
@@ -178,8 +196,9 @@ export async function moderateJob(req) {
       moderationStatus: next,
       reason,
       lifecycleStatusUnchanged: job.status,
+      applications,
     },
   });
 
-  return { moderationStatus: next, lifecycleStatus: job.status };
+  return { moderationStatus: next, lifecycleStatus: job.status, applications };
 }

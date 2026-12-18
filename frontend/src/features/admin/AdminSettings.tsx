@@ -21,6 +21,7 @@ import WakeWordsSection from "@/features/admin/WakeWordsSection";
 import { useAsyncData } from "@/hooks/usePortalData";
 import { readCategoryImageFile, resolveMediaUrl } from "@/lib/jobPhotos";
 import { PLATFORM_REFRESH_EVENT } from "@/lib/platformEvents";
+import { DEFAULT_TYPES, workerGroupOf } from "@/lib/workerGroups";
 import { portalSettingsApi } from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
 import type { PortalSettings, PortalReportPriority } from "@/types/adminPortal";
@@ -55,6 +56,7 @@ function toForm(settings: PortalSettings): SettingsForm {
     ...copy,
     jobCategories: (copy.jobCategories || []).map((cat) => ({
       ...cat,
+      type: cat.type?.trim() || workerGroupOf(cat.slug),
       _rowKey: nextRowKey(),
     })),
   };
@@ -63,9 +65,10 @@ function toForm(settings: PortalSettings): SettingsForm {
 function comparableSnapshot(form: SettingsForm): string {
   return JSON.stringify({
     ...form,
-    jobCategories: form.jobCategories.map(({ name, slug, active }) => ({
+    jobCategories: form.jobCategories.map(({ name, slug, type, active }) => ({
       name,
       slug,
+      type,
       active,
     })),
   });
@@ -132,18 +135,18 @@ export default function AdminSettings() {
     setForm((current) =>
       current
         ? {
-            ...current,
-            moderation: {
-              ...current.moderation,
-              reportDeadlineHours: {
-                critical: current.moderation.reportDeadlineHours?.critical ?? 24,
-                high: current.moderation.reportDeadlineHours?.high ?? 48,
-                medium: current.moderation.reportDeadlineHours?.medium ?? 72,
-                low: current.moderation.reportDeadlineHours?.low ?? 168,
-                [priority]: hours,
-              },
+          ...current,
+          moderation: {
+            ...current.moderation,
+            reportDeadlineHours: {
+              critical: current.moderation.reportDeadlineHours?.critical ?? 24,
+              high: current.moderation.reportDeadlineHours?.high ?? 48,
+              medium: current.moderation.reportDeadlineHours?.medium ?? 72,
+              low: current.moderation.reportDeadlineHours?.low ?? 168,
+              [priority]: hours,
             },
-          }
+          },
+        }
         : current,
     );
 
@@ -158,9 +161,10 @@ export default function AdminSettings() {
   // which also blocked saving an image on a different row, so they are left out of every save.
   const cleanCategoriesPayload = (rows: CategoryRow[]) =>
     rows
-      .map(({ name, slug, active }) => ({
+      .map(({ name, slug, type, active }) => ({
         name: name.trim(),
         slug: slug.trim(),
+        type: (type || "").trim(),
         active: active !== false,
       }))
       .filter((row) => row.name !== "" || row.slug !== "");
@@ -263,12 +267,12 @@ export default function AdminSettings() {
         const updatedRows = current.jobCategories.map((item, pos) =>
           (item._rowKey || `idx-${pos}`) === rowKey
             ? {
-                ...item,
-                name: cleanName,
-                slug: cleanSlug,
-                imageUrl: result.imageUrl || null,
-                imageVersion: result.imageVersion ?? null,
-              }
+              ...item,
+              name: cleanName,
+              slug: cleanSlug,
+              imageUrl: result.imageUrl || null,
+              imageVersion: result.imageVersion ?? null,
+            }
             : item,
         );
         return { ...current, jobCategories: updatedRows };
@@ -382,7 +386,7 @@ export default function AdminSettings() {
   const addCategory = () =>
     patch("jobCategories", [
       ...form.jobCategories,
-      { name: "", slug: "", active: true, imageUrl: null, _rowKey: nextRowKey() },
+      { name: "", slug: "", type: "", active: true, imageUrl: null, _rowKey: nextRowKey() },
     ]);
 
   const updateCategory = (index: number, value: Partial<CategoryRow>) =>
@@ -456,7 +460,7 @@ export default function AdminSettings() {
 
         <SectionCard
           title="Job categories"
-          description="Category suggestions and card cover images used across the platform (JPG, PNG, or WebP, max 5 MB)"
+          description="Each category has a type it is listed under when employers post a job. Cover images: JPG, PNG, or WebP, max 5 MB."
           actions={
             <Button size="sm" variant="secondary" icon={<FiPlus size={13} />} onClick={addCategory}>
               Add category
@@ -465,6 +469,13 @@ export default function AdminSettings() {
         >
           {form.jobCategories.length ? (
             <div className="space-y-3">
+              <datalist id="category-type-options">
+                {Array.from(
+                  new Set([...DEFAULT_TYPES, ...form.jobCategories.map((c) => (c.type || "").trim()).filter(Boolean)]),
+                ).map((t) => (
+                  <option key={t} value={t} />
+                ))}
+              </datalist>
               {form.jobCategories.map((category, index) => {
                 const rowKey = category._rowKey || `idx-${index}`;
                 const draft = imageDrafts[rowKey];
@@ -505,7 +516,7 @@ export default function AdminSettings() {
                         )}
                       </div>
 
-                      <div className="grid flex-1 gap-2 sm:grid-cols-2">
+                      <div className="grid flex-1 gap-2 sm:grid-cols-3">
                         <Input
                           value={category.name}
                           placeholder="Display name"
@@ -515,6 +526,13 @@ export default function AdminSettings() {
                           value={category.slug}
                           placeholder="slug-with-dashes"
                           onChange={(event) => updateCategory(index, { slug: event.target.value })}
+                        />
+                        <Input
+                          value={category.type || ""}
+                          list="category-type-options"
+                          placeholder="Type (choose or type new)"
+                          aria-label={`Type for ${category.name || "category"}`}
+                          onChange={(event) => updateCategory(index, { type: event.target.value })}
                         />
                       </div>
 

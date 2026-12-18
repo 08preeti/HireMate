@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { ROLES } from "../constants/roles.js";
 import { getUnreadCount } from "./notificationService.js";
 import { getWeatherAndAirQuality } from "./weatherService.js";
@@ -45,9 +46,13 @@ export async function generatePersonalizedGreeting(
     weather = await getWeatherAndAirQuality({ latitude, longitude });
   } catch (err) {}
 
+  const dbReady = mongoose.connection.readyState === 1;
+
   let unreadCount = 0;
   try {
-    unreadCount = await getUnreadCount(auth);
+    if (dbReady) {
+      unreadCount = await getUnreadCount(auth);
+    }
   } catch {
     unreadCount = 0;
   }
@@ -58,7 +63,7 @@ export async function generatePersonalizedGreeting(
   if (role === ROLES.EMPLOYER) {
     let pendingApps = 0;
     try {
-      if (auth?.id) {
+      if (dbReady && auth?.id) {
         pendingApps = await Application.countDocuments({
           employer: auth.id,
           status: "pending",
@@ -93,7 +98,7 @@ export async function generatePersonalizedGreeting(
   } else {
     let acceptedOfferCount = 0;
     try {
-      if (auth?.id) {
+      if (dbReady && auth?.id) {
         acceptedOfferCount = await Application.countDocuments({
           $or: [
             { worker: auth.id },

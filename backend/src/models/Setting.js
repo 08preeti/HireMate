@@ -30,6 +30,7 @@ const settingSchema = new mongoose.Schema(
           _id: false,
           name: { type: String, required: true },
           slug: { type: String, required: true },
+          type: { type: String, default: "", trim: true, maxlength: 60 },
           active: { type: Boolean, default: true },
         },
       ],

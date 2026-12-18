@@ -636,6 +636,93 @@ export async function notifyJobUpdated(job, labels, applications) {
   }
 }
 
+const MODERATED_COPY = {
+  rejected: {
+    title: "Your job was rejected",
+    message: (name, reason) =>
+      `${name} was rejected. Workers can no longer see it.${reason ? ` Reason: ${reason}` : ""}`,
+  },
+  suspended: {
+    title: "Your job was suspended",
+    message: (name, reason) =>
+      `${name} was suspended. Workers can no longer see it.${reason ? ` Reason: ${reason}` : ""}`,
+  },
+  approved: {
+    title: "Your job is live",
+    message: (name, reason) =>
+      `${name} was approved and is now live for workers.${reason ? ` Note: ${reason}` : ""}`,
+  },
+};
+
+export async function notifyJobModerated(job, { status, reason = "" } = {}) {
+  try {
+    const copy = MODERATED_COPY[status];
+    if (!copy || !job?.employer) return;
+    const cleanReason = String(reason || "").trim();
+    const stamp = new Date(job.moderatedAt || Date.now()).getTime();
+    await createMany(
+      [
+        {
+          recipient: job.employer,
+          role: ROLES.EMPLOYER,
+          type: "job_moderated",
+          title: copy.title,
+          message: copy.message(jobName(job), cleanReason),
+          job: job._id,
+          meta: { moderationStatus: status, reason: cleanReason },
+          dedupeKey: `job_moderated:${job._id}:${status}:${stamp}`,
+        },
+      ],
+      "job_moderated",
+    );
+  } catch (err) {
+    console.error(
+      "[notifications] job_moderated FAILED:",
+      err.stack || err.message,
+    );
+  }
+}
+
+const UNAVAILABLE_COPY = {
+  declined: (name) =>
+    `${name} was removed by HireMate moderation, so your application was closed. You can apply again if the job comes back.`,
+  cancelled: (name) =>
+    `${name} was removed by HireMate moderation, so your job offer was cancelled.`,
+  held: (name) =>
+    `${name} was removed by HireMate moderation. Your confirmed work was not cancelled automatically. Please check with the employer or contact HireMate support before you go.`,
+};
+
+export async function notifyJobUnavailable(job, _moderationStatus, affected = []) {
+  try {
+    if (!affected.length) return;
+    const name = jobName(job);
+    const docs = [];
+    for (const { application, outcome } of affected) {
+      const builder = UNAVAILABLE_COPY[outcome];
+      if (!builder || !application) continue;
+      const recipient = await workerIdOf(application);
+      if (!recipient) continue;
+      docs.push({
+        recipient,
+        role: ROLES.WORKER,
+        type: "job_unavailable",
+        title: "Job no longer available",
+        message: builder(name),
+        job: job._id,
+        application: application._id,
+        meta: { outcome },
+        dedupeKey: `job_unavailable:${application._id}:${job._id}`,
+      });
+    }
+    await createMany(docs, "job_unavailable");
+  } catch (err) {
+    console.error(
+      "[notifications] job_unavailable FAILED:",
+      err.stack || err.message,
+    );
+  }
+}
+
 const scope = (auth) => ({ recipient: auth.id, role: auth.role });
 
 function assertId(id) {

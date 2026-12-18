@@ -69,12 +69,23 @@ export async function sendMessage(req, res, next) {
     if (response.nextPendingContext !== undefined) {
       conv.pendingContext = { ...response.nextPendingContext };
     } else if (response.action?.requiresConfirmation) {
-      conv.pendingContext = { awaitingConfirmation: response.action };
+      conv.pendingContext = {
+        ...(conv.pendingContext || {}),
+        awaitingConfirmation: response.action,
+      };
     } else if (
       response.action?.type === "search_jobs" &&
-      response.action?.data?.jobs
+      response.action?.data?.jobs?.length
     ) {
-      conv.pendingContext = { lastJobs: response.action.data.jobs };
+      conv.pendingContext = {
+        ...(conv.pendingContext || {}),
+        lastJobs: response.action.data.jobs,
+        awaitingConfirmation: undefined,
+      };
+    } else if (conv.pendingContext && Object.keys(conv.pendingContext).length) {
+      const preserved = { ...conv.pendingContext };
+      delete preserved.awaitingConfirmation;
+      conv.pendingContext = preserved;
     } else {
       conv.pendingContext = {};
     }
@@ -82,6 +93,8 @@ export async function sendMessage(req, res, next) {
     if (preferredLanguage) {
       conv.pendingContext.preferredLanguage = preferredLanguage;
     }
+
+    conv.markModified("pendingContext");
 
     observedLanguage =
       preferredLanguage || conv.preferredLanguage || observedLanguage;
@@ -172,6 +185,32 @@ export async function executeAction(req, res, next) {
     const result = await executeTool(targetTool, targetParams, req.auth, {
       isConfirmed: true,
     });
+    const conv = await AssistantConversation.findOne({
+      userId: req.auth.id,
+      userRole: req.auth.role,
+    });
+    if (conv && conv.pendingContext) {
+      const updatedCtx = { ...conv.pendingContext };
+      delete updatedCtx.awaitingConfirmation;
+      if (targetTool === "decide_application" && targetParams.applicationId) {
+        if (updatedCtx.selectedApplicant?.applicationId === targetParams.applicationId) {
+          updatedCtx.selectedApplicant = {
+            ...updatedCtx.selectedApplicant,
+            status: targetParams.decision || result?.status || updatedCtx.selectedApplicant.status,
+          };
+        }
+        if (Array.isArray(updatedCtx.lastApplicants)) {
+          updatedCtx.lastApplicants = updatedCtx.lastApplicants.map((a) =>
+            a.applicationId === targetParams.applicationId
+              ? { ...a, status: targetParams.decision || result?.status || a.status }
+              : a,
+          );
+        }
+      }
+      conv.pendingContext = updatedCtx;
+      conv.markModified("pendingContext");
+      await conv.save();
+    }
     return res.json({ success: true, result });
   } catch (err) {
     return next(err);
@@ -242,7 +281,7 @@ export async function clearHistory(req, res, next) {
   try {
     await AssistantConversation.findOneAndUpdate(
       { userId: req.auth.id, userRole: req.auth.role },
-      { $set: { history: [] } },
+      { $set: { history: [], pendingContext: {} } },
     );
     return res.json({
       success: true,
