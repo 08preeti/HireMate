@@ -30,7 +30,10 @@ export async function updateAccount(req) {
   const normalizedEmail = normalizeEmail(nextEmail);
   if (normalizedEmail !== admin.email) {
     if (await Admin.exists({ email: normalizedEmail, _id: { $ne: admin._id } }))
-      throw new HttpError(409, "An administrator with that email already exists.");
+      throw new HttpError(
+        409,
+        "An administrator with that email already exists.",
+      );
   }
 
   const previous = { name: admin.name, email: admin.email };
@@ -62,14 +65,23 @@ export async function changePassword(req) {
   const ok = await bcrypt.compare(currentPassword, admin.passwordHash);
   if (!ok) throw new HttpError(400, "Your current password is incorrect.");
   if (currentPassword === newPassword)
-    throw new HttpError(400, "Choose a password you have not used in this session.");
+    throw new HttpError(
+      400,
+      "Choose a password you have not used in this session.",
+    );
   const policy = await getSecurityPolicy();
-  validateAdminPassword(newPassword, { email: admin.email, minLength: policy.passwordMinLength });
+  validateAdminPassword(newPassword, {
+    email: admin.email,
+    minLength: policy.passwordMinLength,
+  });
 
   admin.passwordHash = await bcrypt.hash(newPassword, 12);
   admin.tokenVersion += 1;
   await admin.save();
-  await revokeAllSessions(admin._id, { ip: req.ip, userAgent: req.get("user-agent") });
+  await revokeAllSessions(admin._id, {
+    ip: req.ip,
+    userAgent: req.get("user-agent"),
+  });
 
   await auditFromRequest(req, {
     action: "account.password_changed",
