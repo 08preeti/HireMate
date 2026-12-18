@@ -254,10 +254,16 @@ function Kpi({
   link,
 }: KpiProps) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col">
-      <div className="flex items-center justify-between gap-2">
+    <div
+      className="relative overflow-hidden rounded-xl border border-white/10 p-4 sm:p-5 flex flex-col shadow-[0_6px_18px_rgba(0,70,110,0.25)]"
+      style={{
+        background:
+          "linear-gradient(135deg, #0a5a8c 0%, #006491 45%, #04406a 100%)",
+      }}
+    >
+      <div className="relative flex items-center justify-between gap-2">
         <span
-          className={`w-9 h-9 rounded-lg text-[16px] flex items-center justify-center ${tile}`}
+          className={`w-9 h-9 rounded-lg text-[16px] flex items-center justify-center shadow-sm ${tile}`}
         >
           {icon}
         </span>
@@ -267,17 +273,19 @@ function Kpi({
           {badge}
         </span>
       </div>
-      <div className="mt-3.5 text-[26px] font-semibold text-slate-900 leading-none tracking-tight tabular-nums">
+      <div className="relative mt-3.5 text-[26px] font-semibold text-white leading-none tracking-tight tabular-nums">
         {value}
       </div>
-      <div className="mt-1.5 text-[13px] font-medium text-slate-500">{label}</div>
-      <div className="mt-3 h-1 rounded-full bg-slate-100 overflow-hidden">
+      <div className="relative mt-1.5 text-[13px] font-medium text-white">
+        {label}
+      </div>
+      <div className="relative mt-3 h-1 rounded-full bg-white/25 overflow-hidden">
         <div
           className={`h-full rounded-full ${bar}`}
           style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
         />
       </div>
-      <div className="mt-2.5 flex items-center justify-between gap-2 text-[12px] text-slate-500">
+      <div className="relative mt-2.5 flex items-center justify-between gap-2 text-[12px] text-blue-100">
         <span className="min-w-0 truncate">{foot}</span>
         {link && (
           <Link
@@ -443,8 +451,7 @@ export default function EmployerDashboard() {
             <div className="py-3.5 px-5 flex justify-between items-center border-b border-slate-200">
               <div>
                 <div className="font-semibold text-[15px] text-slate-900 flex items-center gap-2">
-                  <FiMapPin className="text-brand" />{" "}
-                  {tr("liveWorkerLocation")}
+                  <FiMapPin className="text-brand" /> {tr("liveWorkerLocation")}
                 </div>
                 <div className="text-[12.5px] text-slate-500">
                   {selectedApp.worker?.name} · {loc(selectedApp.job?.jobTitle)}
@@ -629,10 +636,10 @@ export default function EmployerDashboard() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <Kpi
               icon={<FiUsers />}
-              tile="bg-brand-light text-brand"
-              bar="bg-brand"
+              tile="bg-sky-400/40 text-white ring-1 ring-white/30"
+              bar="bg-cyan-300"
               badge={tr("kpi_onSite", { n: onSite })}
-              badgeTone="bg-emerald-50 text-emerald-700"
+              badgeTone="bg-white/15 text-white"
               value={liveApps.length}
               label={tr("kpi_activeWorkers")}
               pct={liveApps.length ? (onSite / liveApps.length) * 100 : 0}
@@ -644,10 +651,10 @@ export default function EmployerDashboard() {
             />
             <Kpi
               icon={<FiCalendar />}
-              tile="bg-slate-100 text-slate-700"
-              bar="bg-brand"
+              tile="bg-sky-400/40 text-white ring-1 ring-white/30"
+              bar="bg-cyan-300"
               badge={tr("kpi_closed", { n: closedJobs })}
-              badgeTone="bg-slate-100 text-slate-600"
+              badgeTone="bg-white/15 text-white"
               value={activeJobs}
               label={tr("kpi_activeJobs")}
               pct={jobs.length ? (activeJobs / jobs.length) * 100 : 0}
@@ -655,15 +662,15 @@ export default function EmployerDashboard() {
               link={{
                 href: "#jobs",
                 text: tr("kpi_viewAll"),
-                tone: "text-brand hover:text-brand-dark",
+                tone: "text-white hover:text-blue-100",
               }}
             />
             <Kpi
               icon={<FiFileText />}
-              tile="bg-amber-50 text-amber-700"
-              bar="bg-amber-500"
+              tile="bg-sky-400/40 text-white ring-1 ring-white/30"
+              bar="bg-cyan-300"
               badge={tr("kpi_applicants")}
-              badgeTone="bg-amber-50 text-amber-700"
+              badgeTone="bg-white/15 text-white"
               value={totalApps}
               label={tr("kpi_totalApplicants")}
               pct={totalApps ? 100 : 0}
@@ -671,15 +678,15 @@ export default function EmployerDashboard() {
               link={{
                 href: "/applications",
                 text: tr("kpi_review"),
-                tone: "text-brand hover:text-brand-dark",
+                tone: "text-white hover:text-blue-100",
               }}
             />
             <Kpi
               icon={<FiCheckCircle />}
-              tile="bg-emerald-50 text-emerald-700"
-              bar="bg-emerald-500"
+              tile="bg-sky-400/40 text-white ring-1 ring-white/30"
+              bar="bg-cyan-300"
               badge={tr("kpi_today")}
-              badgeTone="bg-emerald-50 text-emerald-700"
+              badgeTone="bg-white/15 text-white"
               value={completed}
               label={tr("kpi_jobsCompleted")}
               pct={liveApps.length ? (completed / liveApps.length) * 100 : 0}

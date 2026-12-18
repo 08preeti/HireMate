@@ -32,4 +32,5 @@ export const SHELL_PATHS: string[] = [
   "/employer-completed-work",
   "/employer-notifications",
   "/employer-profile",
+  "/employer-reports",
 ];

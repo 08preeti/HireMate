@@ -130,15 +130,15 @@ export default function EmployerSidebar({ onNavigate }: EmployerSidebarProps) {
   const badges: Record<BadgeKey, { count: number; tone: string }> = {
     pending: {
       count: pendingCount,
-      tone: "bg-red-50 text-red-700 border border-red-200/80",
+      tone: "bg-red-500 text-white border border-red-300/60",
     },
     active: {
       count: stageCounts.active + stageCounts.confirmed,
-      tone: "bg-emerald-50 text-emerald-700 border border-emerald-200/80",
+      tone: "bg-emerald-400 text-emerald-950 border border-emerald-200/60",
     },
     notifications: {
       count: unreadNotifications,
-      tone: "bg-red-50 text-red-700 border border-red-200/80",
+      tone: "bg-red-500 text-white border border-red-300/60",
     },
   };
 
@@ -147,7 +147,7 @@ export default function EmployerSidebar({ onNavigate }: EmployerSidebarProps) {
       {GROUPS.map((group, i) => (
         <div
           key={i}
-          className={`flex flex-col gap-1 ${i > 0 ? "border-t border-slate-100 pt-3" : ""}`}
+          className={`flex flex-col gap-1 ${i > 0 ? "border-t border-white/15 pt-3" : ""}`}
         >
           {group.map((item) => {
             const active = item.isActive(pathname, tab);
@@ -161,12 +161,12 @@ export default function EmployerSidebar({ onNavigate }: EmployerSidebarProps) {
                 aria-current={active ? "page" : undefined}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] no-underline transition-colors ${
                   active
-                    ? "bg-brand-light text-brand font-semibold"
-                    : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-sky-400/90 text-white font-semibold shadow-sm"
+                    : "font-medium text-blue-50 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <Icon
-                  className={`text-[17px] shrink-0 ${active ? "text-brand" : "text-slate-400"}`}
+                  className={`text-[17px] shrink-0 ${active ? "text-white" : "text-blue-200"}`}
                 />
                 <span className="truncate">{tr(item.label)}</span>
                 {badge && badge.count > 0 && (
