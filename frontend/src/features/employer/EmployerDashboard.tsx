@@ -167,8 +167,8 @@ function RatingModal({
     }
   };
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-[9999] flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl border border-slate-200 p-6 w-full max-w-[400px] shadow-xl">
+    <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+      <div className="hm-glass-strong rounded-2xl p-6 w-full max-w-[400px] shadow-2xl">
         <div className="w-10 h-10 mx-auto mb-3 rounded-full bg-amber-50 text-amber-500 text-[18px] flex items-center justify-center">
           <FaStar />
         </div>
@@ -234,6 +234,8 @@ interface KpiProps {
   bar: string;
   badge: string;
   badgeTone: string;
+  gradient: string;
+  glow: string;
   value: ReactNode;
   label: string;
   pct: number;
@@ -247,6 +249,8 @@ function Kpi({
   bar,
   badge,
   badgeTone,
+  gradient,
+  glow,
   value,
   label,
   pct,
@@ -255,37 +259,38 @@ function Kpi({
 }: KpiProps) {
   return (
     <div
-      className="relative overflow-hidden rounded-xl border border-white/10 p-4 sm:p-5 flex flex-col shadow-[0_6px_18px_rgba(0,70,110,0.25)]"
-      style={{
-        background:
-          "linear-gradient(135deg, #0a5a8c 0%, #006491 45%, #04406a 100%)",
-      }}
+      className="hm-glass-kpi relative overflow-hidden rounded-2xl p-4 sm:p-5 flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
+      style={{ background: gradient }}
     >
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full blur-2xl opacity-50 ${glow}`}
+      />
       <div className="relative flex items-center justify-between gap-2">
         <span
-          className={`w-9 h-9 rounded-lg text-[16px] flex items-center justify-center shadow-sm ${tile}`}
+          className={`w-9 h-9 rounded-xl text-[16px] flex items-center justify-center shadow-sm backdrop-blur-sm ${tile}`}
         >
           {icon}
         </span>
         <span
-          className={`text-[11px] font-medium rounded-full px-2 py-0.5 ${badgeTone}`}
+          className={`text-[11px] font-medium rounded-full px-2.5 py-0.5 backdrop-blur-sm ${badgeTone}`}
         >
           {badge}
         </span>
       </div>
-      <div className="relative mt-3.5 text-[26px] font-semibold text-white leading-none tracking-tight tabular-nums">
+      <div className="relative mt-3.5 text-[27px] font-semibold text-white leading-none tracking-tight tabular-nums">
         {value}
       </div>
-      <div className="relative mt-1.5 text-[13px] font-medium text-white">
+      <div className="relative mt-1.5 text-[13px] font-medium text-white/95">
         {label}
       </div>
-      <div className="relative mt-3 h-1 rounded-full bg-white/25 overflow-hidden">
+      <div className="relative mt-3 h-1.5 rounded-full bg-white/20 overflow-hidden">
         <div
           className={`h-full rounded-full ${bar}`}
           style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
         />
       </div>
-      <div className="relative mt-2.5 flex items-center justify-between gap-2 text-[12px] text-blue-100">
+      <div className="relative mt-2.5 flex items-center justify-between gap-2 text-[12px] text-sky-100/95">
         <span className="min-w-0 truncate">{foot}</span>
         {link && (
           <Link
@@ -446,8 +451,8 @@ export default function EmployerDashboard() {
 
       {/* Worker tracking modal */}
       {selectedApp && (
-        <div className="fixed inset-0 z-[8888] bg-slate-900/40 backdrop-blur-[1px] flex items-end sm:items-center sm:justify-center sm:p-4">
-          <div className="bg-white w-full sm:max-w-[780px] rounded-t-2xl sm:rounded-xl border border-slate-200 shadow-xl overflow-hidden h-[85vh] sm:h-[80vh] flex flex-col">
+        <div className="fixed inset-0 z-[8888] bg-slate-900/45 backdrop-blur-sm flex items-end sm:items-center sm:justify-center sm:p-4">
+          <div className="hm-glass-strong w-full sm:max-w-[780px] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden h-[85vh] sm:h-[80vh] flex flex-col">
             <div className="py-3.5 px-5 flex justify-between items-center border-b border-slate-200">
               <div>
                 <div className="font-semibold text-[15px] text-slate-900 flex items-center gap-2">
@@ -592,8 +597,12 @@ export default function EmployerDashboard() {
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
           <EmployerStatusBanner account={account} />
           {/* Welcome banner */}
-          <div className="rounded-xl bg-white border border-slate-200 px-5 py-5 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="min-w-0">
+          <div className="hm-glass relative overflow-hidden rounded-2xl px-5 py-5 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-sky-300/25 blur-2xl"
+            />
+            <div className="relative min-w-0">
               <h1 className="m-0 text-[20px] sm:text-[22px] font-semibold text-slate-900 tracking-tight flex items-center gap-2 flex-wrap">
                 {greeting}
                 {name ? `, ${name}` : ""}
@@ -616,16 +625,16 @@ export default function EmployerDashboard() {
                 </p>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="relative flex flex-wrap items-center gap-2.5 shrink-0">
               <Link
                 href="/applications"
-                className="inline-flex items-center gap-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 no-underline rounded-lg px-4 py-2 font-medium text-[13px] transition-colors"
+                className="hm-glass-subtle inline-flex items-center gap-2 hover:bg-white/90 text-slate-700 no-underline rounded-xl px-4 py-2 font-medium text-[13px] transition-colors"
               >
-                <FiFileText className="text-slate-500" /> {tr("applications")}
+                <FiFileText className="text-brand" /> {tr("applications")}
               </Link>
               <Link
                 href="/post-job"
-                className="inline-flex items-center gap-2 bg-brand hover:bg-brand-dark text-white no-underline rounded-lg px-4 py-2 font-medium text-[13px] transition-colors"
+                className="inline-flex items-center gap-2 bg-[linear-gradient(135deg,#0284c7_0%,#006491_100%)] hover:brightness-105 text-white no-underline rounded-xl px-4 py-2 font-medium text-[13px] shadow-[0_6px_18px_-4px_rgba(0,100,145,0.45)] ring-1 ring-white/25 transition-all"
               >
                 <FiPlus /> {tr("postNewJob")}
               </Link>
@@ -636,10 +645,12 @@ export default function EmployerDashboard() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <Kpi
               icon={<FiUsers />}
-              tile="bg-sky-400/40 text-white ring-1 ring-white/30"
+              tile="bg-white/18 text-white ring-1 ring-white/30"
               bar="bg-cyan-300"
               badge={tr("kpi_onSite", { n: onSite })}
-              badgeTone="bg-white/15 text-white"
+              badgeTone="bg-white/18 text-white ring-1 ring-white/20"
+              gradient="linear-gradient(135deg, rgba(10, 92, 146, 0.9) 0%, rgba(2, 132, 199, 0.84) 55%, rgba(6, 72, 118, 0.94) 100%)"
+              glow="bg-cyan-300"
               value={liveApps.length}
               label={tr("kpi_activeWorkers")}
               pct={liveApps.length ? (onSite / liveApps.length) * 100 : 0}
@@ -651,10 +662,12 @@ export default function EmployerDashboard() {
             />
             <Kpi
               icon={<FiCalendar />}
-              tile="bg-sky-400/40 text-white ring-1 ring-white/30"
-              bar="bg-cyan-300"
+              tile="bg-white/18 text-white ring-1 ring-white/30"
+              bar="bg-indigo-200"
               badge={tr("kpi_closed", { n: closedJobs })}
-              badgeTone="bg-white/15 text-white"
+              badgeTone="bg-white/18 text-white ring-1 ring-white/20"
+              gradient="linear-gradient(135deg, rgba(15, 76, 129, 0.92) 0%, rgba(37, 99, 235, 0.82) 55%, rgba(29, 58, 122, 0.94) 100%)"
+              glow="bg-indigo-300"
               value={activeJobs}
               label={tr("kpi_activeJobs")}
               pct={jobs.length ? (activeJobs / jobs.length) * 100 : 0}
@@ -662,15 +675,17 @@ export default function EmployerDashboard() {
               link={{
                 href: "#jobs",
                 text: tr("kpi_viewAll"),
-                tone: "text-white hover:text-blue-100",
+                tone: "text-white hover:text-sky-100",
               }}
             />
             <Kpi
               icon={<FiFileText />}
-              tile="bg-sky-400/40 text-white ring-1 ring-white/30"
-              bar="bg-cyan-300"
+              tile="bg-white/18 text-white ring-1 ring-white/30"
+              bar="bg-sky-200"
               badge={tr("kpi_applicants")}
-              badgeTone="bg-white/15 text-white"
+              badgeTone="bg-white/18 text-white ring-1 ring-white/20"
+              gradient="linear-gradient(135deg, rgba(12, 74, 110, 0.92) 0%, rgba(14, 116, 144, 0.85) 55%, rgba(8, 51, 68, 0.94) 100%)"
+              glow="bg-teal-300"
               value={totalApps}
               label={tr("kpi_totalApplicants")}
               pct={totalApps ? 100 : 0}
@@ -678,15 +693,17 @@ export default function EmployerDashboard() {
               link={{
                 href: "/applications",
                 text: tr("kpi_review"),
-                tone: "text-white hover:text-blue-100",
+                tone: "text-white hover:text-sky-100",
               }}
             />
             <Kpi
               icon={<FiCheckCircle />}
-              tile="bg-sky-400/40 text-white ring-1 ring-white/30"
-              bar="bg-cyan-300"
+              tile="bg-white/18 text-white ring-1 ring-white/30"
+              bar="bg-emerald-300"
               badge={tr("kpi_today")}
-              badgeTone="bg-white/15 text-white"
+              badgeTone="bg-white/18 text-white ring-1 ring-white/20"
+              gradient="linear-gradient(135deg, rgba(6, 78, 92, 0.92) 0%, rgba(5, 122, 110, 0.84) 55%, rgba(4, 59, 64, 0.94) 100%)"
+              glow="bg-emerald-300"
               value={completed}
               label={tr("kpi_jobsCompleted")}
               pct={liveApps.length ? (completed / liveApps.length) * 100 : 0}
@@ -758,7 +775,7 @@ export default function EmployerDashboard() {
                 <Link
                   key={t.label}
                   href={t.href}
-                  className="bg-white rounded-xl border border-slate-200 hover:border-slate-300 px-3.5 py-3 no-underline transition-colors"
+                  className="hm-glass rounded-xl hover:-translate-y-0.5 hover:bg-white/85 px-3.5 py-3 no-underline transition-all"
                 >
                   <span className="block text-[20px] font-semibold text-slate-900 leading-none tabular-nums">
                     {t.value}
@@ -772,7 +789,7 @@ export default function EmployerDashboard() {
           )}
 
           {/* Quick worker request */}
-          <div className="bg-white rounded-xl border border-slate-200 px-5 py-3.5 flex flex-col lg:flex-row lg:items-center gap-3.5">
+          <div className="hm-glass rounded-2xl px-5 py-3.5 flex flex-col lg:flex-row lg:items-center gap-3.5">
             <div className="flex items-center gap-2.5 shrink-0">
               <span className="w-8 h-8 rounded-lg bg-brand-light text-brand flex items-center justify-center text-[15px]">
                 <FiZap />
@@ -786,7 +803,7 @@ export default function EmployerDashboard() {
                 <Link
                   key={t.skill}
                   href={`/post-job?skill=${encodeURIComponent(t.skill)}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-brand-light hover:border-brand/30 hover:text-brand text-slate-700 no-underline px-3 py-1.5 text-[12.5px] font-medium transition-colors"
+                  className="hm-glass-subtle inline-flex items-center gap-1.5 rounded-lg hover:bg-brand-light/85 hover:border-brand/30 hover:text-brand text-slate-700 no-underline px-3 py-1.5 text-[12.5px] font-medium transition-colors"
                 >
                   <span className="text-slate-400">{t.icon}</span>{" "}
                   {tr(`trade_${t.skill}` as EmployerKey)}
@@ -794,7 +811,7 @@ export default function EmployerDashboard() {
               ))}
               <Link
                 href="/post-job"
-                className="inline-flex items-center rounded-lg bg-brand-light text-brand hover:bg-brand hover:text-white no-underline px-3.5 py-1.5 text-[12.5px] font-medium lg:ml-auto transition-colors"
+                className="inline-flex items-center rounded-lg bg-brand-light/90 text-brand hover:bg-brand hover:text-white no-underline px-3.5 py-1.5 text-[12.5px] font-medium lg:ml-auto transition-colors"
               >
                 {tr("customSpec")}
               </Link>
@@ -810,11 +827,11 @@ export default function EmployerDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="m-0 text-[16px] font-semibold text-slate-900 flex items-center gap-2.5">
                   {tr("yourJobs")}
-                  <span className="text-[11px] font-medium rounded-full bg-slate-100 text-slate-600 px-2.5 py-0.5">
+                  <span className="text-[11px] font-medium rounded-full bg-white/80 border border-slate-200/80 text-slate-700 px-2.5 py-0.5 backdrop-blur-sm">
                     {tr("activeCount", { n: activeJobs })}
                   </span>
                 </h2>
-                <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] text-slate-700">
+                <label className="hm-glass-subtle flex items-center gap-2 rounded-lg px-3 py-1.5 text-[12.5px] text-slate-700">
                   <FiFilter className="text-slate-400" />
                   <select
                     value={tab}
@@ -835,7 +852,7 @@ export default function EmployerDashboard() {
               </div>
 
               {jobs.length === 0 ? (
-                <div className="rounded-xl bg-white border border-dashed border-slate-300 p-10 text-center">
+                <div className="hm-glass rounded-2xl border-dashed border-slate-300/80 p-10 text-center">
                   <span className="w-11 h-11 mx-auto mb-3 rounded-lg bg-brand-light text-brand text-[20px] flex items-center justify-center">
                     <FiBriefcase />
                   </span>
@@ -853,7 +870,7 @@ export default function EmployerDashboard() {
                   </Link>
                 </div>
               ) : visibleJobs.length === 0 ? (
-                <div className="rounded-xl bg-white border border-slate-200 p-8 text-center text-[13px] text-slate-500">
+                <div className="hm-glass rounded-2xl p-8 text-center text-[13px] text-slate-500">
                   {tr("noMatch")}
                 </div>
               ) : (
@@ -861,7 +878,7 @@ export default function EmployerDashboard() {
                   return (
                     <div
                       key={job._id}
-                      className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="hm-glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:bg-white/85"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
@@ -930,8 +947,8 @@ export default function EmployerDashboard() {
               )}
 
               {/* More hands CTA */}
-              <div className="bg-white rounded-xl border border-slate-200 px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3.5">
-                <span className="w-9 h-9 rounded-lg bg-slate-100 text-slate-500 text-[16px] flex items-center justify-center shrink-0">
+              <div className="hm-glass rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3.5">
+                <span className="w-9 h-9 rounded-lg bg-brand-light text-brand text-[16px] flex items-center justify-center shrink-0">
                   <FiPlus />
                 </span>
                 <div className="flex-1">
@@ -944,7 +961,7 @@ export default function EmployerDashboard() {
                 </div>
                 <Link
                   href="/post-job"
-                  className="rounded-lg bg-brand-light text-brand hover:bg-brand hover:text-white no-underline px-4 py-2 text-[12.5px] font-medium text-center transition-colors"
+                  className="rounded-lg bg-brand-light/90 text-brand hover:bg-brand hover:text-white no-underline px-4 py-2 text-[12.5px] font-medium text-center transition-colors"
                 >
                   {tr("postAJob")}
                 </Link>
@@ -955,9 +972,9 @@ export default function EmployerDashboard() {
             <aside className="flex flex-col gap-4">
               <section
                 id="workers"
-                className="bg-white rounded-xl border border-slate-200 overflow-hidden scroll-mt-20"
+                className="hm-glass rounded-2xl overflow-hidden scroll-mt-20"
               >
-                <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100">
+                <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200/60">
                   <h2 className="m-0 text-[14.5px] font-semibold text-slate-900 flex items-center gap-2">
                     {tr("liveRollCall")}{" "}
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -971,7 +988,7 @@ export default function EmployerDashboard() {
                     {tr("rollEmpty")}
                   </p>
                 ) : (
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-slate-200/60">
                     {liveApps.map((app) => {
                       const st =
                         app.status && STATUS_CONFIG[app.status]
@@ -987,9 +1004,9 @@ export default function EmployerDashboard() {
                         <button
                           key={app._id}
                           onClick={() => setSelectedApp(app)}
-                          className="w-full text-left flex items-center gap-3 px-5 py-3 cursor-pointer hover:bg-slate-50 transition-colors"
+                          className="w-full text-left flex items-center gap-3 px-5 py-3 cursor-pointer hover:bg-white/60 transition-colors"
                         >
-                          <span className="relative w-9 h-9 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[12px] font-semibold flex items-center justify-center shrink-0">
+                          <span className="relative w-9 h-9 rounded-full bg-white/80 border border-slate-200/80 text-slate-700 text-[12px] font-semibold flex items-center justify-center shrink-0">
                             {initialsOf(wname)}
                             <span
                               className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${live ? "bg-emerald-500" : "bg-slate-300"}`}
@@ -1021,10 +1038,10 @@ export default function EmployerDashboard() {
                 )}
               </section>
 
-              <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-slate-100">
+              <section className="hm-glass rounded-2xl overflow-hidden">
+                <div className="px-5 py-3.5 border-b border-slate-200/60">
                   <h2 className="m-0 text-[14.5px] font-semibold text-slate-900 flex items-center gap-2">
-                    <FiBell className="text-slate-400" /> {tr("recentActivity")}
+                    <FiBell className="text-brand" /> {tr("recentActivity")}
                   </h2>
                 </div>
                 {notifications.length === 0 ? (
@@ -1036,7 +1053,7 @@ export default function EmployerDashboard() {
                     {notifications.map((n) => (
                       <div
                         key={n.id}
-                        className="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-start gap-2.5"
+                        className="hm-glass-subtle rounded-xl px-3.5 py-2.5 flex items-start gap-2.5"
                       >
                         <span className={`text-[15px] mt-0.5 ${n.cfg.text}`}>
                           {STATUS_ICON[n.status]}

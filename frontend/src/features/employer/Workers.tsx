@@ -272,7 +272,7 @@ export default function Workers() {
           {statCards.map((c) => (
             <div
               key={c.key}
-              className="bg-white rounded-xl border border-slate-200 px-4 py-3.5 flex items-center gap-3"
+              className="hm-glass rounded-2xl px-4 py-3.5 flex items-center gap-3"
             >
               <span
                 className={`w-9 h-9 rounded-lg text-[16px] flex items-center justify-center shrink-0 ${c.tone}`}
@@ -291,7 +291,7 @@ export default function Workers() {
           ))}
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col gap-3">
+        <div className="hm-glass rounded-2xl p-4 flex flex-col gap-3">
           <div className="flex flex-col md:flex-row gap-2.5">
             <label className="flex-1 flex items-center gap-2 h-10 rounded-lg border border-slate-200 px-3 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15 transition-colors">
               <FiSearch className="text-slate-400 shrink-0" />
@@ -396,7 +396,7 @@ export default function Workers() {
                         openWorker(w, e.currentTarget);
                       }
                     }}
-                    className={`cursor-pointer transition-colors hover:border-slate-300 bg-white rounded-xl border p-4 sm:p-5 flex flex-col gap-3 ${fresh ? "border-emerald-300 ring-2 ring-emerald-100" : "border-slate-200"}`}
+                    className={`hm-glass cursor-pointer transition-all hover:-translate-y-0.5 hover:bg-white/85 rounded-2xl p-4 sm:p-5 flex flex-col gap-3 ${fresh ? "border-emerald-300 ring-2 ring-emerald-100" : ""}`}
                   >
                     <div className="flex items-start gap-3">
                       <span className="w-11 h-11 rounded-lg bg-slate-100 border border-slate-200/70 text-slate-700 text-[14px] font-semibold flex items-center justify-center shrink-0">

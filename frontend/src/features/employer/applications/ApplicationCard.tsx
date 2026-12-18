@@ -39,7 +39,7 @@ export default function ApplicationCard({
   return (
     <article
       id={`app-${a._id}`}
-      className="rounded-xl border border-slate-200 bg-white p-4 flex flex-col gap-3 hover:border-slate-300 transition-colors"
+      className="hm-glass rounded-2xl p-4 flex flex-col gap-3 hover:bg-white/85 transition-all"
     >
       <div className="flex items-start gap-3">
         <WorkerAvatar name={nameOf(a)} />

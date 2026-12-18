@@ -262,10 +262,10 @@ function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+    <section className="hm-glass rounded-2xl p-5 sm:p-6">
+      <div className="flex items-start justify-between gap-3 pb-4 mb-5 border-b border-slate-200/60">
         <div className="flex items-start gap-3">
-          <span className="w-7 h-7 shrink-0 rounded-lg bg-brand-light text-brand font-semibold text-[13px] flex items-center justify-center mt-0.5">
+          <span className="w-7 h-7 shrink-0 rounded-lg bg-brand-light text-brand font-semibold text-[13px] flex items-center justify-center mt-0.5 shadow-sm">
             {n}
           </span>
           <div>
@@ -966,7 +966,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
   return (
     <EmployerShell>
       <div className="flex flex-col text-slate-900">
-        <div className="bg-white border-b border-slate-200">
+        <div className="hm-glass-strong border-b border-white/80">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5">
             <div className="flex items-center gap-1.5 text-[12px] text-slate-500 mb-2">
               <Link
@@ -1971,8 +1971,8 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
               </div>
             </SectionCard>
 
-            <section className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5">
-              <div className="rounded-lg border border-amber-200/80 bg-amber-50/50 p-4 flex items-center gap-3.5">
+            <section className="hm-glass rounded-2xl p-4 sm:p-5">
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 backdrop-blur-sm p-4 flex items-center gap-3.5">
                 <span className="w-10 h-10 shrink-0 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-[18px]">
                   <FiZap />
                 </span>
@@ -2008,8 +2008,8 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
           </div>
 
           <aside className="lg:sticky lg:top-24">
-            <div className="rounded-xl overflow-hidden bg-white border border-slate-200">
-              <div className="bg-slate-50/70 border-b border-slate-200 p-5">
+            <div className="hm-glass-strong rounded-2xl overflow-hidden">
+              <div className="bg-gradient-to-br from-sky-50/80 via-white/60 to-indigo-50/70 border-b border-slate-200/60 p-5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
                     {T("ESTIMATED SUMMARY", "अनुमानित सारांश", "अंदाजित सारांश")}
@@ -2142,7 +2142,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="mt-5 w-full h-10 rounded-lg bg-brand hover:bg-brand-dark text-white font-medium text-[13.5px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
+                  className="mt-5 w-full h-10 rounded-xl bg-[linear-gradient(135deg,#0284c7_0%,#006491_100%)] hover:brightness-105 text-white font-medium text-[13.5px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 shadow-[0_6px_18px_-4px_rgba(0,100,145,0.45)] transition-all"
                 >
                   <FiSend />{" "}
                   {isEdit
@@ -2170,7 +2170,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
           </aside>
         </form>
 
-        <footer className="border-t border-slate-200 bg-white">
+        <footer className="hm-glass-subtle border-t border-white/70">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-4 flex items-center gap-2.5 text-[12.5px] text-slate-500">
             <span className="bg-brand text-white font-bold text-[10px] rounded px-1.5 py-0.5">
               HM

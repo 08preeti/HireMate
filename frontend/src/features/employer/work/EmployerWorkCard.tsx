@@ -83,7 +83,7 @@ export default function EmployerWorkCard({
   return (
     <article
       id={`app-${app._id}`}
-      className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+      className="hm-glass flex min-w-0 flex-col gap-3 rounded-2xl p-4 sm:p-5 transition-all hover:bg-white/85"
     >
       <div className="flex items-start gap-3">
         <WorkerAvatar name={name} />

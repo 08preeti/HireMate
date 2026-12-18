@@ -159,14 +159,14 @@ export default function EmployerSidebar({ onNavigate }: EmployerSidebarProps) {
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] no-underline transition-colors ${
+                className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] no-underline transition-all ${
                   active
-                    ? "bg-sky-400/90 text-white font-semibold shadow-sm"
-                    : "font-medium text-blue-50 hover:bg-white/10 hover:text-white"
+                    ? "bg-white/20 text-white font-semibold backdrop-blur-md ring-1 ring-white/30 shadow-[0_4px_14px_rgba(2,132,199,0.28)]"
+                    : "font-medium text-sky-50/90 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 <Icon
-                  className={`text-[17px] shrink-0 ${active ? "text-white" : "text-blue-200"}`}
+                  className={`text-[17px] shrink-0 ${active ? "text-cyan-200" : "text-sky-200/80"}`}
                 />
                 <span className="truncate">{tr(item.label)}</span>
                 {badge && badge.count > 0 && (
