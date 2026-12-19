@@ -162,11 +162,11 @@ export default function WorkerNotifications() {
                   setFilter(t.key);
                 }
               }}
-              className={`cursor-pointer rounded-lg px-4 py-1.5 text-[13.5px] font-semibold transition-all ${filter === t.key ? "bg-white/92 text-[#4e54e8] shadow-sm" : "text-[#666b8f] hover:text-[#1b1a3f]"}`}
+              className={`cursor-pointer rounded-lg px-4 py-1.5 text-[13.5px] font-semibold transition-colors ${filter === t.key ? "bg-[var(--w-surface)] text-[var(--w-accent-text)] shadow-sm" : "text-[var(--w-text-muted)] hover:text-[var(--w-text)]"}`}
             >
               {t.label}
               {t.key === "unread" && unread > 0 && (
-                <span className="ml-1.5 text-[#585ff0]">{unread}</span>
+                <span className="ml-1.5 text-[var(--w-accent-text)]">{unread}</span>
               )}
             </button>
           ))}
@@ -175,7 +175,7 @@ export default function WorkerNotifications() {
           type="button"
           onClick={markAll}
           disabled={unread === 0}
-          className="flex cursor-pointer items-center gap-1.5 text-[13.5px] font-semibold text-[#4338ca] hover:underline disabled:cursor-default disabled:text-[#b8c2d6] disabled:no-underline"
+          className="flex cursor-pointer items-center gap-1.5 text-[13.5px] font-semibold text-[var(--w-accent-text)] hover:underline disabled:cursor-default disabled:text-[var(--w-text-dim)] disabled:no-underline"
         >
           <FiCheck aria-hidden="true" />{" "}
           {L(
@@ -189,10 +189,10 @@ export default function WorkerNotifications() {
       {jobMatches !== null && (
         <div className={`${CARD} flex items-center justify-between gap-4 p-4`}>
           <div className="min-w-0">
-            <div className="text-[14px] font-semibold text-[#1b1a3f]">
+            <div className="text-[14px] font-semibold text-[var(--w-text)]">
               {L("New job alerts", "नए काम की सूचना", "नवीन कामाच्या सूचना")}
             </div>
-            <p className="m-0 mt-0.5 text-[12.5px] text-[#666b8f]">
+            <p className="m-0 mt-0.5 text-[12.5px] text-[var(--w-text-muted)]">
               {L(
                 "Get told when a job matching your skills is posted. Updates about your applications, offers and work are always on.",
                 "आपके हुनर से मिलता काम आने पर सूचना पाएं। आपके आवेदन, ऑफ़र और काम की जानकारी हमेशा चालू रहती है।",
@@ -210,7 +210,7 @@ export default function WorkerNotifications() {
               "नवीन कामाच्या सूचना",
             )}
             onClick={toggleJobMatches}
-            className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${jobMatches ? "bg-[#6366f1]" : "bg-slate-300"}`}
+            className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${jobMatches ? "bg-[var(--w-accent)]" : "bg-[var(--w-track)]"}`}
           >
             <span
               className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${jobMatches ? "left-[22px]" : "left-0.5"}`}
@@ -259,13 +259,14 @@ export default function WorkerNotifications() {
         />
       ) : (
         <div className={`${CARD} overflow-hidden`}>
-          <ul className="m-0 list-none divide-y divide-[#eeeffa] p-0">
+          <ul className="m-0 list-none divide-y divide-[var(--w-divider)] p-0">
             {items.map((n) => (
               <NotificationItem
                 key={n._id}
                 notification={n}
                 dismissLabel={L("Dismiss", "हटाएं", "काढा")}
                 markReadLabel={L("Mark as read", "पढ़ा हुआ", "वाचले")}
+                themed
                 onOpen={open}
                 onDismiss={dismiss}
                 onMarkRead={markRead}
@@ -277,7 +278,7 @@ export default function WorkerNotifications() {
               type="button"
               onClick={() => void load(filter, page + 1)}
               disabled={loading}
-              className="w-full cursor-pointer border-t border-[#eeeffa] bg-white py-3 text-[13.5px] font-semibold text-[#4338ca] hover:bg-[#f7f7fe] disabled:opacity-60"
+              className="w-full cursor-pointer border-t border-[var(--w-divider)] bg-[var(--w-surface)] py-3 text-[13.5px] font-semibold text-[var(--w-accent-text)] hover:bg-[var(--w-surface-subtle)] disabled:opacity-60"
             >
               {loading ? "…" : L("Load more", "और देखें", "आणखी पहा")}
             </button>

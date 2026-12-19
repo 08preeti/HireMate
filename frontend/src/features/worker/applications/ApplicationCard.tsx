@@ -41,13 +41,13 @@ export default function ApplicationCard({ app, actions, onOpen }: Props) {
   return (
     <article
       id={`app-${app._id}`}
-      className="hm-worker-glass overflow-hidden rounded-2xl transition-all hover:bg-white/90"
+      className="hm-worker-glass overflow-hidden rounded-2xl transition-colors hover:border-[var(--w-border-strong)]"
     >
       <div className={`h-[4px] w-full ${style.bar}`} />
       <div className="p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="m-0 text-[19px] font-semibold text-[#1b1a3f]">
+            <h3 className="m-0 text-[19px] font-semibold text-[var(--w-text)]">
               {title || L("Job removed", "काम हटाया गया", "काम काढले")}
             </h3>
             <span
@@ -58,22 +58,22 @@ export default function ApplicationCard({ app, actions, onOpen }: Props) {
             </span>
           </div>
           <div className="text-right">
-            <div className="text-[24px] font-bold leading-none text-[#1b1a3f]">
+            <div className="text-[24px] font-bold leading-none text-[var(--w-text)]">
               {inr(salaryOf(app))}
             </div>
             {method && (
-              <div className="mt-1.5 text-[12.5px] text-[#666b8f]">
+              <div className="mt-1.5 text-[12.5px] text-[var(--w-text-muted)]">
                 {paymentMethodLabel(method, language)}
               </div>
             )}
           </div>
         </div>
 
-        <dl className="mb-0 mt-4 grid gap-x-6 gap-y-2 text-[14px] text-[#3b3e66] sm:grid-cols-2">
+        <dl className="mb-0 mt-4 grid gap-x-6 gap-y-2 text-[14px] text-[var(--w-text-secondary)] sm:grid-cols-2">
           <div className="flex items-center gap-2">
             <FiUser
               size={15}
-              className="shrink-0 text-[#666b8f]"
+              className="shrink-0 text-[var(--w-text-muted)]"
               aria-hidden="true"
             />
             <dt className="sr-only">{L("Employer", "नियोक्ता", "मालक")}</dt>
@@ -91,7 +91,7 @@ export default function ApplicationCard({ app, actions, onOpen }: Props) {
           <div className="flex items-center gap-2">
             <FiCreditCard
               size={15}
-              className="shrink-0 text-[#666b8f]"
+              className="shrink-0 text-[var(--w-text-muted)]"
               aria-hidden="true"
             />
             <dt className="sr-only">{L("Payment", "भुगतान", "पेमेंट")}</dt>
@@ -103,7 +103,7 @@ export default function ApplicationCard({ app, actions, onOpen }: Props) {
           <div className="flex items-center gap-2">
             <FiCalendar
               size={15}
-              className="shrink-0 text-[#666b8f]"
+              className="shrink-0 text-[var(--w-text-muted)]"
               aria-hidden="true"
             />
             <dt className="sr-only">
@@ -116,13 +116,13 @@ export default function ApplicationCard({ app, actions, onOpen }: Props) {
           </div>
         </dl>
 
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-[#eeeffa] pt-4">
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-[var(--w-divider)] pt-4">
           {canWithdraw(app) && group !== "offers" && (
             <button
               type="button"
               onClick={() => actions.withdraw(app)}
               disabled={busy}
-              className="cursor-pointer bg-transparent px-2 py-2 text-[14px] font-medium text-[#3b3e66] hover:text-[#d6203a] disabled:opacity-50"
+              className="cursor-pointer bg-transparent px-2 py-2 text-[14px] font-medium text-[var(--w-text-secondary)] hover:text-[var(--w-danger-text)] disabled:opacity-50"
             >
               {L("Withdraw", "वापस लें", "मागे घ्या")}
             </button>
@@ -133,7 +133,7 @@ export default function ApplicationCard({ app, actions, onOpen }: Props) {
                 type="button"
                 onClick={() => actions.rejectOffer(app)}
                 disabled={busy}
-                className="cursor-pointer rounded-lg border border-[#f0b4be] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#d6203a] hover:bg-[#fff1f3] disabled:cursor-not-allowed disabled:opacity-50"
+                className="cursor-pointer rounded-lg border border-[var(--w-danger-border)] bg-[var(--w-danger-bg)] px-4 py-2.5 text-[14px] font-semibold text-[var(--w-danger-text)] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {L("Reject offer", "ऑफर अस्वीकार करें", "ऑफर नाकारा")}
               </button>
@@ -150,7 +150,7 @@ export default function ApplicationCard({ app, actions, onOpen }: Props) {
           {app.job?._id && !isCompleted(app) && (
             <Link
               href={`/jobs/${app.job._id}`}
-              className="hm-worker-glass-subtle rounded-lg border border-[#dfe0f4] px-4 py-2.5 text-[14px] font-medium text-[#1b1a3f] no-underline hover:bg-white/90"
+              className="hm-worker-glass-subtle rounded-lg px-4 py-2.5 text-[14px] font-medium text-[var(--w-text)] no-underline hover:bg-[var(--w-surface-hover)]"
             >
               {L("View job", "काम देखें", "काम पहा")}
             </Link>

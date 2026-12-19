@@ -90,7 +90,7 @@ export default function MyApplications() {
         action={
           <Link
             href="/jobs"
-            className="rounded-xl bg-[#6366f1] px-4 py-2.5 text-[14px] font-semibold text-white no-underline hover:bg-[#4f46e5]"
+            className="hm-worker-btn-primary rounded-xl px-4 py-2.5 text-[14px] font-semibold text-white no-underline"
           >
             {L("Find jobs", "काम खोजें", "कामे शोधा")}
           </Link>
@@ -110,7 +110,7 @@ export default function MyApplications() {
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e9eaf8]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--w-divider)]">
             <div role="tablist" className="-mb-px flex flex-wrap gap-1">
               {TAB_ORDER.map((key) => (
                 <button
@@ -119,16 +119,16 @@ export default function MyApplications() {
                   role="tab"
                   aria-selected={tab === key}
                   onClick={() => setTab(key)}
-                  className={`cursor-pointer rounded-t-lg px-4 py-3 text-[14.5px] ${tab === key ? "bg-[#e6efff] font-semibold text-[#4338ca]" : "font-medium text-[#3b3e66] hover:text-[#4338ca]"}`}
+                  className={`cursor-pointer rounded-t-lg px-4 py-3 text-[14.5px] ${tab === key ? "bg-[var(--w-accent-soft)] font-semibold text-[var(--w-accent-text)]" : "font-medium text-[var(--w-text-muted)] hover:text-[var(--w-accent-text)]"}`}
                 >
                   {tabs[key]} ({counts[key]})
                 </button>
               ))}
             </div>
-            <label className="hm-worker-glass-subtle mb-2 flex items-center gap-2 rounded-xl px-3 py-2 focus-within:border-[#6366f1]">
+            <label className="hm-worker-glass-subtle mb-2 flex items-center gap-2 rounded-xl px-3 py-2 focus-within:border-[var(--w-accent)]">
               <FiSearch
                 size={15}
-                className="text-[#8f93b5]"
+                className="text-[var(--w-text-dim)]"
                 aria-hidden="true"
               />
               <input
@@ -144,7 +144,7 @@ export default function MyApplications() {
                   "आवेदन खोजें",
                   "अर्ज शोधा",
                 )}
-                className="w-[200px] bg-transparent text-[14px] outline-none placeholder:text-[#8f93b5]"
+                className="w-[200px] bg-transparent text-[14px] text-[var(--w-text)] outline-none placeholder:text-[var(--w-text-dim)]"
               />
             </label>
           </div>

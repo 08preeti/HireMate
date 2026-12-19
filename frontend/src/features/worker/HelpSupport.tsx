@@ -91,13 +91,13 @@ export default function HelpSupport() {
           "नेहमी विचारले जाणारे प्रश्न",
         )}
       >
-        <div className="divide-y divide-[#eeeffa]">
+        <div className="divide-y divide-[var(--w-divider)]">
           {faqs.map((f) => (
             <details key={f.q} className="group py-3">
-              <summary className="cursor-pointer list-none text-[15px] font-semibold text-[#1b1a3f] marker:hidden">
+              <summary className="cursor-pointer list-none text-[15px] font-semibold text-[var(--w-text)] marker:hidden">
                 {f.q}
               </summary>
-              <p className="mb-0 mt-2 text-[14.5px] leading-relaxed text-[#666b8f]">
+              <p className="mb-0 mt-2 text-[14.5px] leading-relaxed text-[var(--w-text-muted)]">
                 {f.a}
               </p>
             </details>
@@ -107,7 +107,7 @@ export default function HelpSupport() {
       <SectionCard
         title={L("Still need help?", "अब भी मदद चाहिए?", "अजूनही मदत हवी?")}
       >
-        <p className="m-0 text-[14.5px] text-[#666b8f]">
+        <p className="m-0 text-[14.5px] text-[var(--w-text-muted)]">
           {L(
             "Ask the HireMate Assistant for job matches and career tips.",
             "नौकरी मैच और करियर टिप्स के लिए हायरमेट असिस्टेंट से पूछें।",

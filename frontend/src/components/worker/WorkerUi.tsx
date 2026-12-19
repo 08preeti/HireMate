@@ -19,11 +19,11 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="m-0 text-[22px] font-semibold tracking-tight text-[#1b1a3f] sm:text-[26px]">
+        <h1 className="m-0 text-[22px] font-semibold tracking-tight text-[var(--w-text)] sm:text-[26px]">
           {title}
         </h1>
         {subtitle && (
-          <p className="mb-0 mt-1.5 text-[14px] text-[#666b8f]">{subtitle}</p>
+          <p className="mb-0 mt-1.5 text-[14px] text-[var(--w-text-muted)]">{subtitle}</p>
         )}
       </div>
       {action}
@@ -50,9 +50,9 @@ export function LoadingCards({ count = 3 }: { count?: number }) {
     >
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className={`${CARD} animate-pulse p-6`}>
-          <div className="h-5 w-1/3 rounded bg-[#ecedf9]" />
-          <div className="mt-3 h-4 w-1/2 rounded bg-[#f0f0fa]" />
-          <div className="mt-5 h-10 rounded-xl bg-[#f2f2fd]" />
+          <div className="h-5 w-1/3 rounded bg-[var(--w-skeleton)]" />
+          <div className="mt-3 h-4 w-1/2 rounded bg-[var(--w-skeleton)]" />
+          <div className="mt-5 h-10 rounded-xl bg-[var(--w-skeleton)]" />
         </div>
       ))}
     </div>
@@ -72,8 +72,8 @@ export function ErrorPanel({
       role="alert"
       className={`${CARD} flex flex-col items-center gap-3 p-10 text-center`}
     >
-      <FiAlertCircle size={32} className="text-[#d6203a]" aria-hidden="true" />
-      <p className="m-0 text-[15px] font-semibold text-[#1b1a3f]">{message}</p>
+      <FiAlertCircle size={32} className="text-[var(--w-danger-text)]" aria-hidden="true" />
+      <p className="m-0 text-[15px] font-semibold text-[var(--w-text)]">{message}</p>
       {onRetry && (
         <button
           type="button"
@@ -99,12 +99,12 @@ export function EmptyPanel({
   actionLabel?: string;
 }) {
   return (
-    <div className="hm-worker-glass flex flex-col items-center gap-2 rounded-2xl border-dashed border-[#c9cef2] p-10 text-center">
-      <FiInbox size={30} className="text-[#8f93b5]" aria-hidden="true" />
-      <p className="m-0 text-[15.5px] font-semibold text-[#1b1a3f]">
+    <div className="hm-worker-glass flex flex-col items-center gap-2 rounded-2xl border-dashed border-[var(--w-border-dashed)] p-10 text-center">
+      <FiInbox size={30} className="text-[var(--w-text-dim)]" aria-hidden="true" />
+      <p className="m-0 text-[15.5px] font-semibold text-[var(--w-text)]">
         {message}
       </p>
-      {hint && <p className="m-0 text-[13.5px] text-[#666b8f]">{hint}</p>}
+      {hint && <p className="m-0 text-[13.5px] text-[var(--w-text-muted)]">{hint}</p>}
       {actionHref && actionLabel && (
         <Link
           href={actionHref}
@@ -131,13 +131,13 @@ export function SectionCard({
   return (
     <section className={`${CARD} p-5 sm:p-6`}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="m-0 text-[16px] font-semibold text-[#1b1a3f]">
+        <h2 className="m-0 text-[16px] font-semibold text-[var(--w-text)]">
           {title}
         </h2>
         {href && linkLabel && (
           <Link
             href={href}
-            className="text-[13.5px] font-semibold text-[#585ff0] no-underline hover:underline"
+            className="text-[13.5px] font-semibold text-[var(--w-accent-text)] no-underline hover:underline"
           >
             {linkLabel}
           </Link>
@@ -161,7 +161,7 @@ export function Stars({ value, size = 16 }: { value: number; size?: number }) {
           className={
             n <= Math.round(value)
               ? "fill-[#f5b301] text-[#f5b301]"
-              : "fill-none text-[#dcddf0]"
+              : "fill-none text-[var(--w-track)]"
           }
           stroke="currentColor"
           strokeWidth="2"

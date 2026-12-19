@@ -382,17 +382,24 @@ interface SuggestionCardProps {
 
 function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
   const [open, setOpen] = useState(false);
-  const rank = RANK_STYLES[Math.min(index, RANK_STYLES.length - 1)];
+  const { ribbon, border } = [
+    {
+      ribbon: "bg-[#10b981]",
+      border: "border-[#10b981]/50",
+    },
+    { ribbon: "bg-[#9d7147]", border: "border-[var(--w-accent-soft-border)]" },
+    { ribbon: "bg-[#7d5836]", border: "border-[var(--w-border)]" },
+  ][Math.min(index, 2)];
   const pct = Math.min(100, Math.max(0, Math.round((s.matchScore || 0) * 10)));
   const daily = dailyEquivalent(s.salary);
   const hasPay = !!s.salary && s.salary !== "Negotiable";
 
   return (
     <div
-      className={`relative hm-worker-glass rounded-2xl border ${rank.border} overflow-hidden transition-all hover:bg-white/90`}
+      className={`relative hm-worker-glass rounded-2xl border ${border} overflow-hidden transition-colors hover:border-[var(--w-accent)]`}
     >
       <div
-        className={`absolute top-0 right-0 ${rank.ribbon} text-white text-[10px] font-extrabold tracking-wide rounded-bl-lg px-3 py-1`}
+        className={`absolute top-0 right-0 ${ribbon} text-white text-[10px] font-extrabold tracking-wide rounded-bl-lg px-3 py-1`}
       >
         {pct}% {t.match}
         {s.isUrgent ? ` • ${t.urgent}` : ""}
@@ -401,30 +408,30 @@ function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
       <div className="p-4 pt-7 sm:p-5 sm:pt-6 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
-            <span className="font-semibold rounded-md px-2 py-0.5 bg-indigo-50 text-indigo-700">
+            <span className="font-semibold rounded-md px-2 py-0.5 border border-[var(--w-accent-soft-border)] bg-[var(--w-accent-soft)] text-[var(--w-accent-text)]">
               {skill}
             </span>
             {s.paymentMethod && (
-              <span className="font-semibold rounded-md px-2 py-0.5 bg-slate-100 text-slate-600">
+              <span className="font-semibold rounded-md px-2 py-0.5 bg-[var(--w-surface-subtle)] border border-[var(--w-border)] text-[var(--w-text-muted)]">
                 {s.paymentMethod}
               </span>
             )}
             {s.isUrgent && (
-              <span className="font-semibold rounded-md px-2 py-0.5 bg-red-50 text-red-600">
+              <span className="font-semibold rounded-md px-2 py-0.5 bg-[var(--w-danger-bg)] border border-[var(--w-danger-border)] text-[var(--w-danger-text)]">
                 {t.urgentNote}
               </span>
             )}
           </div>
-          <h3 className="mt-2 mb-0 text-[17px] font-extrabold text-slate-900 leading-snug">
+          <h3 className="mt-2 mb-0 text-[17px] font-extrabold text-[var(--w-text)] leading-snug">
             {s.title}
           </h3>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-600">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--w-text-muted)]">
             <span className="flex items-center gap-1.5 font-semibold">
-              <FiMapPin className="text-slate-400" /> {s.location}
+              <FiMapPin className="text-[var(--w-text-dim)]" /> {s.location}
             </span>
             {daily !== null && (
               <span
-                className={`flex items-center gap-1 font-semibold ${daily >= minDaily ? "text-emerald-600" : "text-slate-400"}`}
+                className={`flex items-center gap-1 font-semibold ${daily >= minDaily ? "text-[var(--w-success-text)]" : "text-[var(--w-text-dim)]"}`}
               >
                 {daily >= minDaily ? <FiCheck /> : <FiClock />}{" "}
                 {daily >= minDaily ? t.meetsRate : t.belowRate}
@@ -436,12 +443,12 @@ function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
         <div className="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
           {hasPay && (
             <div className="sm:text-right">
-              <div className="text-[11px] text-slate-400">{t.pay}</div>
-              <div className="text-[22px] font-extrabold text-slate-900 leading-tight">
+              <div className="text-[11px] text-[var(--w-text-dim)]">{t.pay}</div>
+              <div className="text-[22px] font-extrabold text-[var(--w-text)] leading-tight">
                 {formatPay(s.salary)}
               </div>
               {s.paymentMethod && (
-                <div className="text-[11px] font-semibold text-emerald-600">
+                <div className="text-[11px] font-semibold text-[var(--w-success-text)]">
                   {s.paymentMethod}
                 </div>
               )}
@@ -459,10 +466,10 @@ function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
       </div>
 
       {(s.reason || s.tip) && (
-        <div className="border-t border-[#7a81ff]/15">
+        <div className="border-t border-[var(--w-divider)]">
           <button
             onClick={() => setOpen((v) => !v)}
-            className="w-full flex items-center justify-between px-5 py-2.5 text-[12px] font-semibold text-[#4e54e8] cursor-pointer"
+            className="w-full flex items-center justify-between px-5 py-2.5 text-[12px] font-semibold text-[var(--w-accent-text)] cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <FaRobot /> {t.whyMatch}
@@ -474,12 +481,12 @@ function SuggestionCard({ s, index, t, skill, minDaily }: SuggestionCardProps) {
           {open && (
             <div className="px-5 pb-4 flex flex-col gap-2.5">
               {s.reason && (
-                <p className="hm-worker-glass-subtle m-0 text-[13px] text-[#3b3f66] leading-relaxed rounded-xl px-3.5 py-3">
+                <p className="hm-worker-glass-subtle m-0 text-[13px] text-[var(--w-text-secondary)] leading-relaxed rounded-xl px-3.5 py-3">
                   {s.reason}
                 </p>
               )}
               {s.tip && (
-                <p className="m-0 text-[13px] text-emerald-800 leading-relaxed bg-emerald-50 rounded-xl px-3.5 py-3 flex gap-2">
+                <p className="m-0 text-[13px] text-[var(--w-success-text)] leading-relaxed border border-[var(--w-success-border)] bg-[var(--w-success-bg)] rounded-xl px-3.5 py-3 flex gap-2">
                   <FiInfo className="mt-0.5 shrink-0" />{" "}
                   <span>
                     <b>{t.applicationTip}: </b>
@@ -634,22 +641,22 @@ export default function AISuggestions() {
     : 0;
 
   const label =
-    "block mb-2 text-[11px] font-extrabold tracking-wider text-[#3b3f66] uppercase";
+    "block mb-2 text-[11px] font-extrabold tracking-wider text-[var(--w-text-secondary)] uppercase";
   const input =
-    "w-full h-12 px-4 rounded-xl hm-worker-glass-subtle text-[14px] text-[#1b1a3f] outline-none focus:border-[#7a81ff] box-border";
+    "w-full h-12 px-4 rounded-xl hm-worker-glass-subtle text-[14px] text-[var(--w-text)] outline-none placeholder:text-[var(--w-text-dim)] focus:border-[var(--w-accent)] box-border";
 
   return (
     <>
-      <div className="max-w-[920px] mx-auto px-4 sm:px-6 py-6 pb-28 flex flex-col gap-5 text-[#1b1a3f]">
-        <div className="flex items-center gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/85 backdrop-blur-md px-4 py-3 shadow-[0_6px_20px_-6px_rgba(245,158,11,0.2)]">
+      <div className="max-w-[920px] mx-auto px-4 sm:px-6 py-6 pb-28 flex flex-col gap-5 text-[var(--w-text)]">
+        <div className="flex items-center gap-3 rounded-2xl border border-[var(--w-warn-border)] bg-[var(--w-warn-bg)] px-4 py-3">
           <span className="w-10 h-10 rounded-xl bg-amber-400 text-slate-900 text-[18px] flex items-center justify-center shrink-0">
             <FiVolume2 />
           </span>
           <div className="flex-1 min-w-0">
-            <span className="inline-block bg-amber-300 text-amber-950 text-[10px] font-extrabold tracking-wide rounded px-2 py-0.5">
+            <span className="inline-block bg-amber-400 text-slate-950 text-[10px] font-extrabold tracking-wide rounded px-2 py-0.5">
               {t.voiceGuide}
             </span>
-            <p className="m-0 mt-1 text-[12px] text-amber-950">
+            <p className="m-0 mt-1 text-[12px] text-[var(--w-warn-text)]">
               {heard ? `${t.heard} “${heard}”` : t.voiceGuideText}
             </p>
           </div>
@@ -676,33 +683,33 @@ export default function AISuggestions() {
                 <FaRobot />
               </span>
               <div>
-                <h1 className="m-0 text-[22px] font-semibold leading-tight text-[#1b1a3f]">
+                <h1 className="m-0 text-[22px] font-semibold leading-tight text-[var(--w-text)]">
                   {t.title}
                 </h1>
-                <div className="text-[12px] font-semibold text-[#4e54e8]">{t.badge}</div>
+                <div className="text-[12px] font-semibold text-[var(--w-accent-text)]">{t.badge}</div>
               </div>
             </div>
-            <p className="mt-4 mb-0 text-[14px] text-[#5b618a] leading-relaxed">
+            <p className="mt-4 mb-0 text-[14px] text-[var(--w-text-muted)] leading-relaxed">
               {t.subtitle}
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">
-              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 hm-worker-glass-subtle text-[#3b3f66]">
-                <FiCheck className="text-[#4e54e8]" /> {t.free}
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 hm-worker-glass-subtle text-[var(--w-text-secondary)]">
+                <FiCheck className="text-[var(--w-accent-text)]" /> {t.free}
               </span>
-              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 hm-worker-glass-subtle text-[#3b3f66]">
-                <FiZap className="text-[#4e54e8]" /> {t.instant}
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 hm-worker-glass-subtle text-[var(--w-text-secondary)]">
+                <FiZap className="text-[var(--w-accent-text)]" /> {t.instant}
               </span>
-              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 hm-worker-glass-subtle text-[#3b3f66]">
-                <FiMapPin className="text-[#4e54e8]" /> {t.location}
+              <span className="flex items-center gap-1.5 rounded-full px-3 py-1 hm-worker-glass-subtle text-[var(--w-text-secondary)]">
+                <FiMapPin className="text-[var(--w-accent-text)]" /> {t.location}
               </span>
             </div>
           </div>
           {activeJobs !== null && (
             <div className="md:w-[210px] shrink-0 rounded-xl hm-worker-glass-subtle px-5 py-5 text-center">
-              <div className="text-[28px] font-semibold text-[#4e54e8] leading-none">
+              <div className="text-[28px] font-semibold text-[var(--w-accent-text)] leading-none">
                 {activeJobs}
               </div>
-              <div className="mt-1.5 text-[12px] text-[#5b618a]">
+              <div className="mt-1.5 text-[12px] text-[var(--w-text-muted)]">
                 {t.activeJobs}
               </div>
             </div>
@@ -710,14 +717,14 @@ export default function AISuggestions() {
         </div>
 
         <div className="rounded-2xl hm-worker-glass p-5 sm:p-6">
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#7a81ff]/30 bg-[#eef0ff]/75 backdrop-blur-sm px-4 py-2.5 mb-6 text-[12px] text-[#1b1a3f]">
-            <FiMic className="text-[#4e54e8] shrink-0" />
+          <div className="flex items-center gap-2.5 rounded-xl border border-[var(--w-accent-soft-border)] bg-[var(--w-accent-soft)] px-4 py-2.5 mb-6 text-[12px] text-[var(--w-text)]">
+            <FiMic className="text-[var(--w-accent-text)] shrink-0" />
             <span className="flex-1 min-w-0">
               <b>{t.quickPrompt}</b> “{t.promptText}”
             </span>
             <button
               onClick={tryPrompt}
-              className="text-[#4e54e8] font-bold cursor-pointer shrink-0"
+              className="text-[var(--w-accent-text)] font-bold cursor-pointer shrink-0"
             >
               {t.tryPrompt}
             </button>
@@ -741,7 +748,7 @@ export default function AISuggestions() {
                     setSkills(c.value);
                     setError("");
                   }}
-                  className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] font-semibold cursor-pointer transition-all ${active ? "hm-worker-btn-primary text-white" : "hm-worker-glass-subtle text-[#3b3f66] hover:bg-white/85"}`}
+                  className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-[13px] font-semibold cursor-pointer transition-colors ${active ? "hm-worker-btn-primary text-white" : "hm-worker-glass-subtle text-[var(--w-text-secondary)] hover:bg-[var(--w-surface-hover)]"}`}
                 >
                   <span className="text-[13px]">{c.icon}</span>{" "}
                   {getChipLabel(c)} {active && <FiCheck />}
@@ -776,7 +783,7 @@ export default function AISuggestions() {
                 <button
                   onClick={detectLocation}
                   disabled={gpsBusy}
-                  className="mb-2 flex items-center gap-1 text-[11px] font-bold text-indigo-600 cursor-pointer"
+                  className="mb-2 flex items-center gap-1 text-[11px] font-bold text-[var(--w-accent-text)] cursor-pointer"
                 >
                   {gpsBusy ? (
                     <FiLoader className="animate-spin" />
@@ -816,20 +823,20 @@ export default function AISuggestions() {
                   <button
                     key={w.id}
                     onClick={() => setWageId(w.id)}
-                    className={`flex items-center gap-2.5 h-12 rounded-xl border px-3.5 text-[13px] font-semibold cursor-pointer text-left transition-all ${on ? "border-[#7a81ff] bg-[#eef0ff]/85 text-[#1b1a3f] shadow-sm" : "hm-worker-glass-subtle text-[#5b618a] hover:bg-white/85"}`}
+                    className={`flex items-center gap-2.5 h-12 rounded-xl border px-3.5 text-[13px] font-semibold cursor-pointer text-left transition-colors ${on ? "border-[var(--w-accent)] bg-[var(--w-accent-soft)] text-[var(--w-text)]" : "hm-worker-glass-subtle text-[var(--w-text-muted)] hover:bg-[var(--w-surface-hover)]"}`}
                   >
                     <span
-                      className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${on ? "border-[#7a81ff]" : "border-slate-300"}`}
+                      className={`w-4 h-4 rounded-full border-2 shrink-0 flex items-center justify-center ${on ? "border-[var(--w-accent)]" : "border-[var(--w-border-strong)]"}`}
                     >
                       {on && (
-                        <span className="w-2 h-2 rounded-full bg-[#7a81ff]" />
+                        <span className="w-2 h-2 rounded-full bg-[var(--w-accent)]" />
                       )}
                     </span>
                     <span className="flex-1">
                       {w.label[language] ?? w.label.en}
                     </span>
                     {"popular" in w && w.popular && (
-                      <span className="text-[10px] font-bold rounded bg-indigo-100 text-indigo-700 px-1.5 py-0.5">
+                      <span className="text-[10px] font-bold rounded bg-[var(--w-accent-soft)] text-[var(--w-accent-text)] border border-[var(--w-accent-soft-border)] px-1.5 py-0.5">
                         {t.popular}
                       </span>
                     )}
@@ -865,9 +872,9 @@ export default function AISuggestions() {
         {!loading && searched && (
           <>
             {summary && (
-              <div className="flex gap-3 rounded-2xl border border-indigo-200/80 bg-indigo-50/80 backdrop-blur-md px-5 py-4">
-                <FiTrendingUp className="text-[#4338ca] text-[20px] shrink-0 mt-0.5" />
-                <p className="m-0 text-[14px] text-[#1b1a3f] leading-relaxed font-medium">
+              <div className="flex gap-3 rounded-2xl border border-[var(--w-accent-soft-border)] bg-[var(--w-accent-soft)] px-5 py-4">
+                <FiTrendingUp className="text-[var(--w-accent-text)] text-[20px] shrink-0 mt-0.5" />
+                <p className="m-0 text-[14px] text-[var(--w-text)] leading-relaxed font-medium">
                   {summary}
                 </p>
               </div>
@@ -875,16 +882,16 @@ export default function AISuggestions() {
 
             {tips.length > 0 && (
               <div className="rounded-2xl hm-worker-glass p-5">
-                <div className="flex items-center gap-2 font-extrabold text-[15px] mb-4 text-[#1b1a3f]">
+                <div className="flex items-center gap-2 font-extrabold text-[15px] mb-4 text-[var(--w-text)]">
                   <FiInfo className="text-amber-500" /> {t.careerTips}
                 </div>
                 <div className="flex flex-col gap-3">
                   {tips.map((tip, i) => (
                     <div key={i} className="flex gap-3">
-                      <span className="w-6 h-6 rounded-full bg-indigo-50 text-[#4338ca] text-[12px] font-bold flex items-center justify-center shrink-0">
+                      <span className="w-6 h-6 rounded-full bg-[var(--w-accent-soft)] text-[var(--w-accent-text)] text-[12px] font-bold flex items-center justify-center shrink-0">
                         {i + 1}
                       </span>
-                      <p className="m-0 text-[13px] text-[#3b3f66] leading-relaxed">
+                      <p className="m-0 text-[13px] text-[var(--w-text-secondary)] leading-relaxed">
                         {tip}
                       </p>
                     </div>
@@ -895,11 +902,11 @@ export default function AISuggestions() {
 
             {suggestions.length === 0 ? (
               <div className="rounded-2xl hm-worker-glass p-8 text-center">
-                <FiHelpCircle className="mx-auto text-[40px] text-slate-300 mb-3" />
-                <div className="font-extrabold text-[18px] mb-1.5 text-[#1b1a3f]">
+                <FiHelpCircle className="mx-auto text-[40px] text-[var(--w-text-dim)] mb-3" />
+                <div className="font-extrabold text-[18px] mb-1.5 text-[var(--w-text)]">
                   {t.noJobs}
                 </div>
-                <div className="text-[#5b618a] text-[14px] mb-5">
+                <div className="text-[var(--w-text-muted)] text-[14px] mb-5">
                   {t.noJobsDesc}
                 </div>
                 <Link
@@ -912,20 +919,20 @@ export default function AISuggestions() {
             ) : (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
-                  <h2 className="m-0 flex flex-wrap items-center gap-2.5 text-[16px] font-extrabold text-[#1b1a3f]">
-                    <FaRobot className="text-[#585ff0]" />
+                  <h2 className="m-0 flex flex-wrap items-center gap-2.5 text-[16px] font-extrabold text-[var(--w-text)]">
+                    <FaRobot className="text-[var(--w-accent-text)]" />
                     {language === "en"
                       ? `${t.topMatches} ${firstName}`
                       : `${firstName} ${t.topMatches}`}
-                    <span className="text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300 px-2.5 py-0.5">
+                    <span className="text-[11px] font-bold rounded-full bg-[var(--w-success-bg)] text-[var(--w-success-text)] border border-[var(--w-success-border)] px-2.5 py-0.5">
                       {bestPct}% {t.matchRate}
                     </span>
                   </h2>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-[var(--w-text-muted)]">
                     {t.sortedBy}
                   </span>
                 </div>
-                <div className="text-[12px] text-slate-500 -mt-2.5">
+                <div className="text-[12px] text-[var(--w-text-muted)] -mt-2.5">
                   {suggestions.length} {t.found} <b>{searchedSkill}</b> {t.in}{" "}
                   <b>{location}</b>
                 </div>
@@ -944,7 +951,7 @@ export default function AISuggestions() {
                 <div className="text-center mt-1">
                   <Link
                     href="/jobs"
-                    className="inline-flex items-center gap-2 rounded-full hm-worker-glass px-6 py-2.5 text-[13px] font-bold text-[#1b1a3f] no-underline hover:bg-white/90"
+                    className="inline-flex items-center gap-2 rounded-full hm-worker-glass px-6 py-2.5 text-[13px] font-bold text-[var(--w-text)] no-underline hover:bg-[var(--w-surface-hover)]"
                   >
                     {t.browseAll} <FiChevronRight />
                   </Link>

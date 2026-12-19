@@ -160,9 +160,9 @@ export default function ProfileDocuments({ worker }: { worker: Worker }) {
     items: { doc: StoredDoc; index: number }[],
     slot: Slot,
   ) => (
-    <div className="rounded-xl border border-[#e9eaf8] p-4">
+    <div className="rounded-xl border border-[var(--w-border)] bg-[var(--w-surface-subtle)] p-4">
       <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-[14.5px] font-semibold text-[#1b1a3f]">
+        <span className="flex items-center gap-2 text-[14.5px] font-semibold text-[var(--w-text)]">
           <FiFileText size={16} aria-hidden="true" />
           {title}
         </span>
@@ -171,7 +171,7 @@ export default function ProfileDocuments({ worker }: { worker: Worker }) {
             type="button"
             onClick={() => pick(slot)}
             disabled={busy}
-            className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#eceefe] px-3 py-1.5 text-[13px] font-semibold text-[#4338ca] hover:bg-[#d9e8ff] disabled:opacity-50"
+            className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--w-accent-soft-border)] bg-[var(--w-accent-soft)] px-3 py-1.5 text-[13px] font-semibold text-[var(--w-accent-text)] hover:brightness-105 disabled:opacity-50"
           >
             <FiUpload size={14} aria-hidden="true" />{" "}
             {L("Upload", "अपलोड", "अपलोड")}
@@ -179,7 +179,7 @@ export default function ProfileDocuments({ worker }: { worker: Worker }) {
         )}
       </div>
       {items.length === 0 ? (
-        <p className="mb-0 mt-2 text-[13px] text-[#8f93b5]">
+        <p className="mb-0 mt-2 text-[13px] text-[var(--w-text-dim)]">
           {L("Not added", "जोड़ा नहीं", "जोडलेले नाही")}
         </p>
       ) : (
@@ -192,7 +192,7 @@ export default function ProfileDocuments({ worker }: { worker: Worker }) {
               <button
                 type="button"
                 onClick={() => view(doc)}
-                className="min-w-0 cursor-pointer truncate bg-transparent p-0 text-left font-medium text-[#4338ca] hover:underline"
+                className="min-w-0 cursor-pointer truncate bg-transparent p-0 text-left font-medium text-[var(--w-accent-text)] hover:underline"
               >
                 {doc.name}
               </button>
@@ -204,7 +204,7 @@ export default function ProfileDocuments({ worker }: { worker: Worker }) {
                   "दस्तावेज़ हटाएँ",
                   "कागदपत्र काढा",
                 )}
-                className="cursor-pointer rounded-md p-1.5 text-[#8f93b5] hover:bg-[#fff1f3] hover:text-[#d6203a]"
+                className="cursor-pointer rounded-md p-1.5 text-[var(--w-text-dim)] hover:bg-[var(--w-danger-bg)] hover:text-[var(--w-danger-text)]"
               >
                 <FiTrash2 size={15} aria-hidden="true" />
               </button>
@@ -219,7 +219,7 @@ export default function ProfileDocuments({ worker }: { worker: Worker }) {
     <SectionCard
       title={L("ID & documents", "पहचान और दस्तावेज़", "ओळख आणि कागदपत्रे")}
     >
-      <p className="mb-4 mt-0 text-[13px] text-[#666b8f]">
+      <p className="mb-4 mt-0 text-[13px] text-[var(--w-text-muted)]">
         {L(
           "Files are saved on this device only and are never shown to employers. Photo or PDF under 1 MB.",
           "फ़ाइलें केवल इस डिवाइस पर सेव रहती हैं और नियोक्ताओं को नहीं दिखतीं। फोटो या 1 MB से छोटी PDF।",

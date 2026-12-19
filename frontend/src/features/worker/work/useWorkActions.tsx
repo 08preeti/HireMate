@@ -119,6 +119,7 @@ export function useWorkActions(reload: () => void): WorkActions {
     <ConfirmDialog
       open={dialogState !== null}
       danger={isCancel}
+      themed
       busy={busyId !== null}
       title={
         isCancel
@@ -159,7 +160,7 @@ export function useWorkActions(reload: () => void): WorkActions {
         <div className="mt-4">
           <label
             htmlFor="cancel-reason"
-            className="block text-[13.5px] font-semibold text-[#3b3e66]"
+            className="block text-[13.5px] font-semibold text-[var(--w-text-secondary)]"
           >
             {reasonNeeded(dialogState.app)
               ? L(
@@ -178,12 +179,12 @@ export function useWorkActions(reload: () => void): WorkActions {
             }}
             rows={3}
             maxLength={300}
-            className="mt-1.5 w-full resize-none rounded-lg border border-[#dfe0f4] p-3 text-[14px] outline-none focus:border-[#6366f1]"
+            className="mt-1.5 w-full resize-none rounded-lg border border-[var(--w-border)] bg-[var(--w-surface-subtle)] p-3 text-[14px] text-[var(--w-text)] outline-none focus:border-[var(--w-accent)]"
           />
           {reasonError && (
             <p
               role="alert"
-              className="m-0 mt-1 text-[13px] font-medium text-[#d6203a]"
+              className="m-0 mt-1 text-[13px] font-medium text-[var(--w-danger-text)]"
             >
               {reasonError}
             </p>

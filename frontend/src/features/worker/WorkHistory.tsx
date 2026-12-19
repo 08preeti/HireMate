@@ -124,14 +124,14 @@ export default function WorkHistory() {
                 role="tab"
                 aria-selected={filter === f.key}
                 onClick={() => setFilter(f.key)}
-                className={`cursor-pointer rounded-full border px-4 py-2 text-[13.5px] font-medium transition-all ${filter === f.key ? "border-[#7a81ff] bg-[linear-gradient(135deg,#7a81ff_0%,#585ff0_100%)] text-white shadow-[0_4px_14px_-4px_rgba(122,129,255,0.5)]" : "hm-worker-glass-subtle text-[#3b3e66] hover:bg-white/85"}`}
+                className={`cursor-pointer rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors ${filter === f.key ? "border-[var(--w-accent)] bg-[var(--w-btn-primary)] text-white shadow-[var(--w-btn-shadow)]" : "hm-worker-glass-subtle text-[var(--w-text-secondary)] hover:bg-[var(--w-surface-hover)]"}`}
               >
                 {f.label}
               </button>
             ))}
           </div>
           {visible.length === 0 ? (
-            <div className="hm-worker-glass rounded-2xl border-dashed border-[#c9cef2] px-6 py-10 text-center text-[14.5px] text-[#666b8f]">
+            <div className="hm-worker-glass rounded-2xl border-dashed border-[var(--w-border-dashed)] px-6 py-10 text-center text-[14.5px] text-[var(--w-text-muted)]">
               {L(
                 "No records in this group.",
                 "इस समूह में कोई रिकॉर्ड नहीं।",
@@ -146,15 +146,15 @@ export default function WorkHistory() {
                 return (
                   <article
                     key={a._id}
-                    className="hm-worker-glass rounded-2xl p-5 sm:p-6 transition-all hover:bg-white/90"
+                    className="hm-worker-glass rounded-2xl p-5 sm:p-6 transition-colors hover:border-[var(--w-border-strong)]"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="m-0 text-[19px] font-semibold text-[#1b1a3f]">
+                        <h3 className="m-0 text-[19px] font-semibold text-[var(--w-text)]">
                           {jobTitleOf(a, language)}
                         </h3>
                         <span
-                          className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-medium ${done ? "border-[#a7e8c8] bg-[#ecfdf5] text-[#047857]" : "border-[#dcddf0] bg-[#f2f2fb] text-[#666b8f]"}`}
+                          className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-medium ${done ? "border-[var(--w-success-border)] bg-[var(--w-success-bg)] text-[var(--w-success-text)]" : "border-[var(--w-border)] bg-[var(--w-surface-subtle)] text-[var(--w-text-muted)]"}`}
                         >
                           {done ? (
                             <FiCheckCircle size={13} aria-hidden="true" />
@@ -165,22 +165,22 @@ export default function WorkHistory() {
                         </span>
                       </div>
                       <div className="text-right">
-                        <div className="text-[24px] font-bold leading-none text-[#1b1a3f]">
+                        <div className="text-[24px] font-bold leading-none text-[var(--w-text)]">
                           {inr(salaryOf(a))}
                         </div>
                         {a.job?.paymentMethod && (
-                          <div className="mt-1.5 text-[12.5px] text-[#666b8f]">
+                          <div className="mt-1.5 text-[12.5px] text-[var(--w-text-muted)]">
                             {paymentMethodLabel(a.job.paymentMethod, language)}
                           </div>
                         )}
                       </div>
                     </div>
 
-                    <div className="mt-4 grid gap-x-6 gap-y-2 text-[14px] text-[#3b3e66] sm:grid-cols-2">
+                    <div className="mt-4 grid gap-x-6 gap-y-2 text-[14px] text-[var(--w-text-secondary)] sm:grid-cols-2">
                       <div className="flex items-center gap-2">
                         <FiUser
                           size={15}
-                          className="shrink-0 text-[#666b8f]"
+                          className="shrink-0 text-[var(--w-text-muted)]"
                           aria-hidden="true"
                         />
                         <span className="truncate">
@@ -200,7 +200,7 @@ export default function WorkHistory() {
                       <div className="flex items-center gap-2">
                         <FiCalendar
                           size={15}
-                          className="shrink-0 text-[#666b8f]"
+                          className="shrink-0 text-[var(--w-text-muted)]"
                           aria-hidden="true"
                         />
                         <span>
@@ -211,7 +211,7 @@ export default function WorkHistory() {
                       <div className="flex items-center gap-2">
                         <FiCreditCard
                           size={15}
-                          className="shrink-0 text-[#666b8f]"
+                          className="shrink-0 text-[var(--w-text-muted)]"
                           aria-hidden="true"
                         />
                         <span>
@@ -222,7 +222,7 @@ export default function WorkHistory() {
                         <div className="flex items-center gap-2">
                           <FiClock
                             size={15}
-                            className="shrink-0 text-[#666b8f]"
+                            className="shrink-0 text-[var(--w-text-muted)]"
                             aria-hidden="true"
                           />
                           <span>
@@ -241,7 +241,7 @@ export default function WorkHistory() {
 
                     {done ? (
                       <div className="hm-worker-glass-subtle mt-4 rounded-xl px-5 py-4">
-                        <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-[#666b8f]">
+                        <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-[var(--w-text-muted)]">
                           {L(
                             "Rating you received",
                             "आपको मिली रेटिंग",
@@ -252,7 +252,7 @@ export default function WorkHistory() {
                           <>
                             <Stars value={a.rating!} size={18} />
                             {a.review && (
-                              <p className="m-0 mt-1.5 text-[14px] italic text-[#2a2c52]">
+                              <p className="m-0 mt-1.5 text-[14px] italic text-[var(--w-text-secondary)]">
                                 &ldquo;
                                 <TranslatedText text={a.review} />
                                 &rdquo;
@@ -260,7 +260,7 @@ export default function WorkHistory() {
                             )}
                           </>
                         ) : (
-                          <span className="text-[13.5px] text-[#8f93b5]">
+                          <span className="text-[13.5px] text-[var(--w-text-dim)]">
                             {L(
                               "Not rated yet",
                               "अभी रेटिंग नहीं",
@@ -271,7 +271,7 @@ export default function WorkHistory() {
                       </div>
                     ) : (
                       a.cancellationReason && (
-                        <p className="m-0 mt-4 rounded-xl border border-[#eeeffa] bg-[#f9f9ff] px-5 py-3 text-[14px] text-[#3b3e66]">
+                        <p className="m-0 mt-4 rounded-xl border border-[var(--w-border)] bg-[var(--w-surface-subtle)] px-5 py-3 text-[14px] text-[var(--w-text-secondary)]">
                           {L("Reason", "कारण", "कारण")}: {a.cancellationReason}
                         </p>
                       )
@@ -281,7 +281,7 @@ export default function WorkHistory() {
                       <button
                         type="button"
                         onClick={() => setOpen(a)}
-                        className="cursor-pointer rounded-lg border border-[#dfe0f4] bg-white px-4 py-2.5 text-[14px] font-medium text-[#1b1a3f] hover:bg-[#f7f7fe]"
+                        className="hm-worker-glass-subtle cursor-pointer rounded-lg px-4 py-2.5 text-[14px] font-medium text-[var(--w-text)] hover:bg-[var(--w-surface-hover)]"
                       >
                         {L("View details", "विवरण देखें", "तपशील पहा")}
                       </button>

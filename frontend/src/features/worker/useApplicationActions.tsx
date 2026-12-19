@@ -165,6 +165,7 @@ export function useWorkerApplications(): WorkerApplications {
     <ConfirmDialog
       open={pending !== null}
       danger={pending?.kind !== "confirm"}
+      themed
       busy={busyId !== null}
       title={
         pending?.kind === "confirm"
@@ -231,7 +232,7 @@ export function useWorkerApplications(): WorkerApplications {
         <div className="mt-4">
           <label
             htmlFor="withdraw-reason"
-            className="block text-[13.5px] font-semibold text-[#3b3e66]"
+            className="block text-[13.5px] font-semibold text-[var(--w-text-secondary)]"
           >
             {reasonNeeded(pending.app)
               ? L(
@@ -250,12 +251,12 @@ export function useWorkerApplications(): WorkerApplications {
             }}
             rows={3}
             maxLength={300}
-            className="mt-1.5 w-full resize-none rounded-lg border border-[#dfe0f4] p-3 text-[14px] outline-none focus:border-[#6366f1]"
+            className="mt-1.5 w-full resize-none rounded-lg border border-[var(--w-border)] bg-[var(--w-surface-subtle)] p-3 text-[14px] text-[var(--w-text)] outline-none focus:border-[var(--w-accent)]"
           />
           {reasonError && (
             <p
               role="alert"
-              className="m-0 mt-1 text-[13px] font-medium text-[#d6203a]"
+              className="m-0 mt-1 text-[13px] font-medium text-[var(--w-danger-text)]"
             >
               {reasonError}
             </p>

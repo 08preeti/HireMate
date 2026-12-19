@@ -63,8 +63,8 @@ const PREVIEW = 3;
 function Skeleton() {
   return (
     <div className="animate-pulse space-y-3" role="status" aria-busy="true">
-      <div className="h-14 rounded-xl bg-[#f0f0fa]" />
-      <div className="h-14 rounded-xl bg-[#f2f2fd]" />
+      <div className="h-14 rounded-xl bg-[var(--w-skeleton)]" />
+      <div className="h-14 rounded-xl bg-[var(--w-skeleton)]" />
     </div>
   );
 }
@@ -79,12 +79,12 @@ function Empty({
   label?: string;
 }) {
   return (
-    <div className="hm-worker-glass-subtle rounded-xl border-dashed border-[#c9cef2] px-4 py-6 text-center text-[14px] text-[#666b8f]">
+    <div className="hm-worker-glass-subtle rounded-xl border-dashed border-[var(--w-border-dashed)] px-4 py-6 text-center text-[14px] text-[var(--w-text-muted)]">
       <p className="m-0">{text}</p>
       {href && label && (
         <Link
           href={href}
-          className="mt-2 inline-block font-semibold text-[#585ff0] no-underline hover:underline"
+          className="mt-2 inline-block font-semibold text-[var(--w-accent-text)] no-underline hover:underline"
         >
           {label}
         </Link>
@@ -109,24 +109,24 @@ function Row({
   return (
     <Link
       href={href}
-      className="hm-worker-glass-subtle flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-inherit no-underline transition-all hover:bg-white/90 hover:shadow-sm"
+      className="hm-worker-glass-subtle flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-inherit no-underline transition-colors hover:border-[var(--w-border-strong)] hover:bg-[var(--w-surface-hover)]"
     >
       <span className="min-w-0">
-        <span className="block truncate text-[15px] font-semibold text-[#1b1a3f]">
+        <span className="block truncate text-[15px] font-semibold text-[var(--w-text)]">
           {title}
         </span>
         {sub && (
-          <span className="mt-0.5 block truncate text-[13px] text-[#666b8f]">
+          <span className="mt-0.5 block truncate text-[13px] text-[var(--w-text-muted)]">
             {sub}
           </span>
         )}
         {badge}
       </span>
-      <span className="flex shrink-0 items-center gap-2 text-[14px] font-semibold text-[#1b1a3f]">
+      <span className="flex shrink-0 items-center gap-2 text-[14px] font-semibold text-[var(--w-text)]">
         {right}
         <FiChevronRight
           size={16}
-          className="text-[#8f93b5]"
+          className="text-[var(--w-text-dim)]"
           aria-hidden="true"
         />
       </span>
@@ -271,16 +271,16 @@ export default function WorkerDashboard() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#7a81ff]/28 blur-2xl"
+          className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#9d7147]/20 blur-2xl"
         />
         <div className="relative min-w-0">
-          <p className="m-0 text-[14px] font-medium text-[#666b8f]">
+          <p className="m-0 text-[14px] font-medium text-[var(--w-text-muted)]">
             {greeting},
           </p>
-          <h1 className="m-0 mt-1 truncate text-[22px] font-semibold tracking-tight text-[#1b1a3f] sm:text-[26px]">
+          <h1 className="m-0 mt-1 truncate text-[22px] font-semibold tracking-tight text-[var(--w-text)] sm:text-[26px]">
             {worker?.name}
           </h1>
-          <p className="mb-0 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-[#666b8f]">
+          <p className="mb-0 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-[var(--w-text-muted)]">
             {worker?.skills && (
               <span>{localizedSkillText(worker.skills, language)}</span>
             )}
@@ -348,24 +348,22 @@ export default function WorkerDashboard() {
             <div
               className={`flex items-start gap-3 rounded-xl border p-3.5 text-[13.5px] ${
                 verification.status === "approved"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                  ? "border-[var(--w-success-border)] bg-[var(--w-success-bg)] text-[var(--w-success-text)]"
                   : verification.status === "rejected"
-                    ? "border-rose-200 bg-rose-50 text-rose-900"
-                    : verification.status === "more_info_requested"
-                      ? "border-orange-200 bg-orange-50 text-orange-950"
-                      : "border-amber-200 bg-amber-50 text-amber-950"
+                    ? "border-[var(--w-danger-border)] bg-[var(--w-danger-bg)] text-[var(--w-danger-text)]"
+                    : "border-[var(--w-warn-border)] bg-[var(--w-warn-bg)] text-[var(--w-warn-text)]"
               }`}
             >
               {verification.status === "approved" ? (
                 <FiCheckCircle
-                  className="mt-0.5 shrink-0 text-emerald-600"
+                  className="mt-0.5 shrink-0 text-[var(--w-success-text)]"
                   size={17}
                 />
               ) : verification.status === "rejected" ||
                 verification.status === "more_info_requested" ? (
                 <FiAlertCircle className="mt-0.5 shrink-0" size={17} />
               ) : (
-                <FiClock className="mt-0.5 shrink-0 text-amber-600" size={17} />
+                <FiClock className="mt-0.5 shrink-0 text-[var(--w-warn-text)]" size={17} />
               )}
               <div className="min-w-0 flex-1">
                 <div className="font-semibold">
@@ -443,23 +441,23 @@ export default function WorkerDashboard() {
       >
         <div className="flex items-center gap-4">
           <div
-            className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#e9eaf8]"
+            className="h-2.5 flex-1 overflow-hidden rounded-full bg-[var(--w-track)]"
             role="progressbar"
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
           >
             <div
-              className="h-full rounded-full bg-[#7a81ff]"
+              className="h-full rounded-full bg-[var(--w-accent)]"
               style={{ width: `${percent}%` }}
             />
           </div>
-          <span className="text-[16px] font-bold text-[#1b1a3f]">
+          <span className="text-[16px] font-bold text-[var(--w-text)]">
             {percent}%
           </span>
         </div>
         {missing.length > 0 ? (
-          <p className="mb-0 mt-3 text-[13.5px] text-[#666b8f]">
+          <p className="mb-0 mt-3 text-[13.5px] text-[var(--w-text-muted)]">
             {L("Still missing: ", "बाकी: ", "बाकी: ")}
             {missing
               .map((m) =>
@@ -468,7 +466,7 @@ export default function WorkerDashboard() {
               .join(", ")}
           </p>
         ) : (
-          <p className="mb-0 mt-3 flex items-center gap-2 text-[13.5px] font-medium text-[#047857]">
+          <p className="mb-0 mt-3 flex items-center gap-2 text-[13.5px] font-medium text-[var(--w-success-text)]">
             <FiCheckCircle size={15} aria-hidden="true" />{" "}
             {L(
               "Your profile is complete.",
@@ -488,8 +486,8 @@ export default function WorkerDashboard() {
           }
         >
           {!isWorkerVerified ? (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-5 text-center">
-              <p className="m-0 text-[13.5px] font-medium text-amber-950">
+            <div className="rounded-xl border border-[var(--w-warn-border)] bg-[var(--w-warn-bg)] px-4 py-5 text-center">
+              <p className="m-0 text-[13.5px] font-medium text-[var(--w-warn-text)]">
                 {L(
                   "Complete and verify your profile to unlock job listings and applications.",
                   "नौकरियां देखने और आवेदन करने के लिए अपनी प्रोफ़ाइल सत्यापित करें।",
@@ -629,7 +627,7 @@ export default function WorkerDashboard() {
             ),
           )}
           {sections.completed.length > 0 && (
-            <p className="mb-0 mt-3 text-[12.5px] text-[#8f93b5]">
+            <p className="mb-0 mt-3 text-[12.5px] text-[var(--w-text-dim)]">
               {L("Last completed", "अंतिम पूर्ण", "शेवटचे पूर्ण")}:{" "}
               {dateOf(sections.completed[0].updatedAt, language)}
             </p>
@@ -667,21 +665,21 @@ export default function WorkerDashboard() {
                   <button
                     type="button"
                     onClick={() => openNote(n)}
-                    className="hm-worker-glass-subtle flex w-full cursor-pointer items-start gap-3 rounded-xl px-4 py-3 text-left transition-all hover:bg-white/90"
+                    className="hm-worker-glass-subtle flex w-full cursor-pointer items-start gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:bg-[var(--w-surface-hover)]"
                   >
                     <span
-                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.isRead ? "bg-transparent" : "bg-[#7a81ff]"}`}
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.isRead ? "bg-transparent" : "bg-[var(--w-accent)]"}`}
                       aria-label={
                         n.isRead ? undefined : L("Unread", "अपठित", "न वाचलेले")
                       }
                     />
                     <span className="min-w-0">
                       <span
-                        className={`block truncate text-[14.5px] text-[#1b1a3f] ${n.isRead ? "font-medium" : "font-bold"}`}
+                        className={`block truncate text-[14.5px] text-[var(--w-text)] ${n.isRead ? "font-medium" : "font-bold"}`}
                       >
                         {localizedNotification(n, language).title}
                       </span>
-                      <span className="mt-0.5 line-clamp-1 block text-[13px] text-[#666b8f]">
+                      <span className="mt-0.5 line-clamp-1 block text-[13px] text-[var(--w-text-muted)]">
                         {localizedNotification(n, language).message}
                       </span>
                     </span>

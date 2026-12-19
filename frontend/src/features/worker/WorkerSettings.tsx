@@ -52,7 +52,7 @@ export default function WorkerSettings() {
                 role="radio"
                 aria-checked={language === l.code}
                 onClick={() => setLanguage(l.code)}
-                className={`cursor-pointer rounded-xl border px-5 py-2.5 text-[14.5px] font-semibold transition-all ${language === l.code ? "border-[#7a81ff] bg-[#7a81ff]/14 text-[#4e54e8] backdrop-blur-sm" : "hm-worker-glass-subtle text-[#1b1a3f] hover:bg-white/85"}`}
+                className={`cursor-pointer rounded-xl border px-5 py-2.5 text-[14.5px] font-semibold transition-colors ${language === l.code ? "border-[var(--w-accent)] bg-[var(--w-accent-soft)] text-[var(--w-accent-text)]" : "hm-worker-glass-subtle text-[var(--w-text)] hover:border-[var(--w-border-strong)]"}`}
               >
                 {l.label}
               </button>
@@ -68,14 +68,14 @@ export default function WorkerSettings() {
       >
         <dl className="m-0 space-y-2 text-[14.5px]">
           <div className="flex justify-between gap-4">
-            <dt className="text-[#666b8f]">{L("Name", "नाम", "नाव")}</dt>
-            <dd className="m-0 font-medium text-[#1b1a3f]">
+            <dt className="text-[var(--w-text-muted)]">{L("Name", "नाम", "नाव")}</dt>
+            <dd className="m-0 font-medium text-[var(--w-text)]">
               {worker?.name || "—"}
             </dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-[#666b8f]">{L("Phone", "फ़ोन", "फोन")}</dt>
-            <dd className="m-0 font-medium text-[#1b1a3f]">
+            <dt className="text-[var(--w-text-muted)]">{L("Phone", "फ़ोन", "फोन")}</dt>
+            <dd className="m-0 font-medium text-[var(--w-text)]">
               {worker?.phone || worker?.contact || "—"}
             </dd>
           </div>
@@ -86,10 +86,10 @@ export default function WorkerSettings() {
         className={`${CARD} flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6`}
       >
         <div>
-          <h2 className="m-0 text-[16px] font-bold text-[#1b1a3f]">
+          <h2 className="m-0 text-[16px] font-bold text-[var(--w-text)]">
             {L("Sign out", "साइन आउट", "साइन आउट")}
           </h2>
-          <p className="m-0 mt-1 text-[13.5px] text-[#666b8f]">
+          <p className="m-0 mt-1 text-[13.5px] text-[var(--w-text-muted)]">
             {L(
               "You will need your phone number and an OTP to sign in again.",
               "दोबारा साइन इन के लिए फ़ोन नंबर और OTP चाहिए।",
@@ -100,15 +100,15 @@ export default function WorkerSettings() {
         <button
           type="button"
           onClick={() => setConfirmLogout(true)}
-          className="hm-worker-glass-subtle cursor-pointer rounded-lg border-[#f0b4be] px-5 py-2.5 text-[14px] font-semibold text-[#d6203a] hover:bg-[#fff1f3]/80"
+          className="cursor-pointer rounded-lg border border-[var(--w-danger-border)] bg-[var(--w-danger-bg)] px-5 py-2.5 text-[14px] font-semibold text-[var(--w-danger-text)] hover:brightness-105"
         >
           {L("Logout", "लॉगआउट", "लॉगआउट")}
         </button>
       </div>
-      <p className="m-0 text-center text-[13px] text-[#8f93b5]">
+      <p className="m-0 text-center text-[13px] text-[var(--w-text-dim)]">
         <Link
           href="/worker-help"
-          className="text-[#585ff0] no-underline hover:underline"
+          className="text-[var(--w-accent-text)] no-underline hover:underline"
         >
           {L(
             "Need help? Visit Help & Support",
@@ -121,6 +121,7 @@ export default function WorkerSettings() {
       <ConfirmDialog
         open={confirmLogout}
         danger
+        themed
         title={L("Log out?", "लॉगआउट करें?", "लॉगआउट करायचे?")}
         message={L(
           "Do you want to sign out of HireMate?",
