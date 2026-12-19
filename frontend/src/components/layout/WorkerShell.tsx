@@ -220,7 +220,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
     const urgent = item.badge === "offers" || item.badge === "notifications";
     return (
       <span
-        className={`ml-auto min-w-[24px] rounded-full px-2 py-0.5 text-center text-[12px] font-semibold ${urgent ? "bg-[#ef4444] text-white" : active ? "bg-[#6366f1] text-white" : "bg-white/90 text-[#4f46e5]"}`}
+        className={`ml-auto min-w-[24px] rounded-full px-2 py-0.5 text-center text-[12px] font-semibold ${urgent ? "bg-[#ef4444] text-white" : active ? "bg-[#7a81ff] text-white" : "bg-white/90 text-[#4e54e8]"}`}
       >
         {n > 99 ? "99+" : n}
       </span>
@@ -237,7 +237,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
             <Link
               href={item.path}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px] no-underline transition-all ${active ? "bg-white/92 font-semibold text-[#3730a3] shadow-[0_4px_14px_rgba(30,27,75,0.18)] backdrop-blur-md" : "text-indigo-50/95 hover:bg-white/15 hover:text-white"}`}
+              className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px] no-underline transition-all ${active ? "bg-white/92 font-semibold text-[#4e54e8] shadow-[0_6px_18px_rgba(30,27,75,0.16)] backdrop-blur-md" : "text-white hover:bg-white/18 hover:text-white"}`}
             >
               <Icon size={19} aria-hidden="true" />
               {label(item)}
@@ -262,7 +262,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
   const profileCard = (
     <Link
       href="/worker-profile"
-      className={`mt-5 block rounded-xl border p-4 no-underline backdrop-blur-md transition-colors hover:bg-white/95 ${profileDone ? "border-white/60 bg-white/90" : "border-white/50 bg-white/88"}`}
+      className={`mt-5 block rounded-xl border p-4 no-underline backdrop-blur-md transition-colors hover:bg-white/95 ${profileDone ? "border-white/60 bg-white/90" : "border-white/50 bg-white/90"}`}
     >
       <div
         className={`flex items-center gap-2 text-[14px] font-semibold ${profileDone ? "text-[#047857]" : "text-[#1b1a3f]"}`}
@@ -279,7 +279,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
       {!profileDone && (
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e0e1fb]">
           <div
-            className="h-full rounded-full bg-[#6366f1]"
+            className="h-full rounded-full bg-[#7a81ff]"
             style={{ width: `${profilePct}%` }}
           />
         </div>
@@ -305,7 +305,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
   return (
     <div className="hm-worker-canvas font-app min-h-screen text-[#1b1a3f]">
       <header className="hm-worker-glass-strong sticky top-0 z-[900] flex h-[68px] items-center justify-between border-b border-white/75 pr-4 text-[#1b1a3f] sm:pr-6 lg:pr-6">
-        <div className="flex h-full items-center gap-3 pl-4 sm:pl-6 lg:w-[280px] lg:shrink-0 lg:justify-between lg:rounded-br-[24px] lg:bg-[linear-gradient(135deg,rgba(79,70,229,0.95)_0%,rgba(67,56,202,0.96)_100%)] lg:pl-5 lg:pr-4 lg:shadow-[0_6px_18px_rgba(49,46,129,0.2)]">
+        <div className="flex h-full items-center gap-3 pl-4 sm:pl-6 lg:w-[280px] lg:shrink-0 lg:justify-between lg:rounded-br-[24px] lg:bg-[linear-gradient(135deg,rgba(122,129,255,0.96)_0%,rgba(105,112,247,0.95)_100%)] lg:pl-5 lg:pr-4 lg:shadow-[0_6px_18px_rgba(122,129,255,0.34)] lg:backdrop-blur-md">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
@@ -319,7 +319,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
             href="/worker-dashboard"
             className="flex items-center gap-2.5 no-underline"
           >
-            <span className="flex h-[36px] w-[36px] items-center justify-center rounded-lg bg-[#6366f1] text-[14px] font-extrabold tracking-tight text-white lg:bg-white lg:text-[#4f46e5]">
+            <span className="flex h-[36px] w-[36px] items-center justify-center rounded-lg bg-[#7a81ff] text-[14px] font-extrabold tracking-tight text-white lg:bg-white lg:text-[#4e54e8]">
               HM
             </span>
             <span className="hidden text-[20px] font-bold tracking-tight text-[#1b1a3f] min-[420px]:inline lg:text-white">
@@ -396,7 +396,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
               aria-haspopup="menu"
               aria-expanded={menuOpen}
             >
-              <span className="relative flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#e8e9fd] text-[15px] font-bold text-[#4338ca]">
+              <span className="relative flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[#7a81ff]/25 bg-[#eef0ff] text-[15px] font-bold text-[#4e54e8]">
                 {initial}
                 <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-[#22c55e]" />
               </span>
@@ -405,7 +405,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
                   {worker?.name}
                   <FiChevronDown size={14} aria-hidden="true" />
                 </span>
-                <span className="block truncate text-[12px] font-medium text-[#4f46e5]">
+                <span className="block truncate text-[12px] font-medium text-[#585ff0]">
                   {worker?.skills
                     ? `${localizedSkillText(worker.skills, language)} • `
                     : ""}
@@ -530,7 +530,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
               key={tab.path}
               href={tab.path}
               aria-current={active ? "page" : undefined}
-              className={`relative flex flex-1 flex-col items-center gap-1 pb-2 pt-2.5 no-underline ${active ? "text-[#6366f1]" : "text-[#8f93b5]"}`}
+              className={`relative flex flex-1 flex-col items-center gap-1 pb-2 pt-2.5 no-underline ${active ? "text-[#585ff0]" : "text-[#8f93b5]"}`}
             >
               <span className="relative">
                 <Icon size={21} aria-hidden="true" />

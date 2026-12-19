@@ -116,7 +116,7 @@ export default function HelpSupport() {
         </p>
         <Link
           href="/ai-suggestions"
-          className="mt-4 inline-block rounded-xl bg-[#6366f1] px-5 py-2.5 text-[14px] font-semibold text-white no-underline hover:bg-[#4f46e5]"
+          className="hm-worker-btn-primary mt-4 inline-block rounded-xl px-5 py-2.5 text-[14px] font-semibold text-white no-underline transition-all"
         >
           {L(
             "Open HireMate Assistant",

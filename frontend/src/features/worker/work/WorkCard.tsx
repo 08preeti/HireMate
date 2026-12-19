@@ -39,7 +39,7 @@ interface Props {
 const PRIMARY =
   "cursor-pointer rounded-lg bg-[#059669] px-5 py-3 text-[15px] font-semibold text-white hover:bg-[#047857] disabled:cursor-not-allowed disabled:opacity-50";
 const SECONDARY =
-  "cursor-pointer rounded-lg border border-[#dfe0f4] bg-white px-4 py-2.5 text-[14px] font-medium text-[#1b1a3f] no-underline hover:bg-[#f7f7fe]";
+  "hm-worker-glass-subtle cursor-pointer rounded-lg px-4 py-2.5 text-[14px] font-medium text-[#1b1a3f] no-underline hover:bg-white/90";
 
 export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
   const { L, language } = useL();
@@ -174,7 +174,7 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
           </div>
         </dl>
 
-        <div className="mt-5 rounded-xl border border-[#eeeffa] bg-[#f9f9ff] px-3 py-4 sm:px-5">
+        <div className="hm-worker-glass-subtle mt-5 rounded-xl px-3 py-4 sm:px-5">
           <WorkProgress app={app} />
         </div>
 
@@ -293,7 +293,7 @@ export default function WorkCard({ app, actions, onOpen, onEmployer }: Props) {
           <button
             type="button"
             onClick={() => onOpen(app)}
-            className="cursor-pointer rounded-lg bg-[#6366f1] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#4f46e5]"
+            className="hm-worker-btn-primary cursor-pointer rounded-xl px-4 py-2.5 text-[14px] font-semibold text-white transition-all"
           >
             {L("Work details", "काम का विवरण", "कामाचा तपशील")}
           </button>

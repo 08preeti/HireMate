@@ -162,11 +162,11 @@ export default function WorkerNotifications() {
                   setFilter(t.key);
                 }
               }}
-              className={`cursor-pointer rounded-md px-4 py-1.5 text-[13.5px] font-semibold ${filter === t.key ? "bg-white text-[#1b1a3f] shadow-sm" : "text-[#666b8f] hover:text-[#1b1a3f]"}`}
+              className={`cursor-pointer rounded-lg px-4 py-1.5 text-[13.5px] font-semibold transition-all ${filter === t.key ? "bg-white/92 text-[#4e54e8] shadow-sm" : "text-[#666b8f] hover:text-[#1b1a3f]"}`}
             >
               {t.label}
               {t.key === "unread" && unread > 0 && (
-                <span className="ml-1.5 text-[#6366f1]">{unread}</span>
+                <span className="ml-1.5 text-[#585ff0]">{unread}</span>
               )}
             </button>
           ))}

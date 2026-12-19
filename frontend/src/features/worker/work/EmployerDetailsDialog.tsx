@@ -33,12 +33,12 @@ export default function EmployerDetailsDialog({
         aria-modal="true"
         aria-labelledby="employer-dialog-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[420px] rounded-t-2xl bg-white p-6 shadow-[0_8px_30px_rgba(27,26,63,0.12)] sm:rounded-2xl"
+        className="hm-worker-glass-strong w-full max-w-[420px] rounded-t-2xl p-6 shadow-[0_14px_40px_rgba(122,129,255,0.22)] sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <span
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#eceefe] text-[18px] font-bold text-[#4338ca]"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#7a81ff]/25 bg-[#eef0ff] text-[18px] font-bold text-[#4e54e8]"
               aria-hidden="true"
             >
               {(app.job?.companyName || "E").trim().charAt(0).toUpperCase()}

@@ -786,9 +786,9 @@ export default function WorkerProfile() {
           <button
             type="button"
             onClick={() => setPreview(true)}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#e1e2f5] bg-white px-4 py-2.5 text-[14px] font-semibold text-[#1b1a3f] shadow-[0_1px_2px_rgba(27,26,63,0.04)] transition-colors hover:border-[#c3c5ee] hover:bg-[#f4f4ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1]"
+              className="hm-worker-glass-subtle inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-[14px] font-semibold text-[#1b1a3f] transition-all hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7a81ff]"
           >
-            <FiEye size={16} className="text-[#6366f1]" aria-hidden="true" />
+            <FiEye size={16} className="text-[#585ff0]" aria-hidden="true" />
             {L(
               "Preview as employer",
               "नियोक्ता के रूप में देखें",
@@ -818,7 +818,7 @@ export default function WorkerProfile() {
           <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
             {/* Avatar + quick photo picker */}
             <div className="relative self-start sm:self-auto">
-              <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-white bg-[#eceefe] shadow-[0_4px_12px_rgba(99,102,241,0.14)]">
+              <div className="h-24 w-24 overflow-hidden rounded-full border-4 border-white/90 bg-[#eef0ff] shadow-[0_6px_16px_rgba(122,129,255,0.22)]">
                 {photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -831,7 +831,7 @@ export default function WorkerProfile() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center text-[32px] font-bold text-[#4338ca]">
+                  <span className="flex h-full w-full items-center justify-center text-[32px] font-bold text-[#4e54e8]">
                     {initial}
                   </span>
                 )}
@@ -856,7 +856,7 @@ export default function WorkerProfile() {
                     ? L("Change photo", "फोटो बदलें", "फोटो बदला")
                     : L("Add photo", "फोटो जोड़ें", "फोटो जोडा")
                 }
-                className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#6366f1] text-white shadow-sm transition-colors hover:bg-[#4f46e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6366f1]"
+                className="hm-worker-btn-primary absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white text-white transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7a81ff]"
               >
                 <FiCamera size={15} aria-hidden="true" />
               </button>
@@ -911,7 +911,7 @@ export default function WorkerProfile() {
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px] text-[#4b5b79]">
                 {skills.length > 0 && (
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#4338ca]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#4e54e8]">
                     <FiTool size={13} aria-hidden="true" />
                     {skills
                       .slice(0, 3)

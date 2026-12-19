@@ -55,7 +55,7 @@ export default function WorkProgress({ app }: { app: Application }) {
             className="flex flex-col items-center gap-1 text-center"
           >
             <span
-              className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold ${done ? "bg-[#10b981] text-white" : here ? "bg-[#6366f1] text-white" : "bg-[#f0f0fa] text-[#8f93b5]"}`}
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold ${done ? "bg-[#10b981] text-white" : here ? "bg-[#7a81ff] text-white shadow-[0_2px_8px_rgba(122,129,255,0.45)]" : "bg-[#f0f0fa] text-[#8f93b5]"}`}
             >
               {done ? <FiCheck size={14} aria-hidden="true" /> : i + 1}
             </span>

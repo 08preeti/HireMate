@@ -124,7 +124,7 @@ export default function WorkHistory() {
                 role="tab"
                 aria-selected={filter === f.key}
                 onClick={() => setFilter(f.key)}
-                className={`cursor-pointer rounded-full border px-4 py-2 text-[13.5px] font-medium ${filter === f.key ? "border-[#6366f1] bg-[#6366f1] text-white" : "border-[#dfe0f4] bg-white text-[#3b3e66] hover:bg-[#f7f7fe]"}`}
+                className={`cursor-pointer rounded-full border px-4 py-2 text-[13.5px] font-medium transition-all ${filter === f.key ? "border-[#7a81ff] bg-[linear-gradient(135deg,#7a81ff_0%,#585ff0_100%)] text-white shadow-[0_4px_14px_-4px_rgba(122,129,255,0.5)]" : "hm-worker-glass-subtle text-[#3b3e66] hover:bg-white/85"}`}
               >
                 {f.label}
               </button>
@@ -240,7 +240,7 @@ export default function WorkHistory() {
                     </div>
 
                     {done ? (
-                      <div className="mt-4 rounded-xl border border-[#eeeffa] bg-[#f9f9ff] px-5 py-4">
+                      <div className="hm-worker-glass-subtle mt-4 rounded-xl px-5 py-4">
                         <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-[#666b8f]">
                           {L(
                             "Rating you received",

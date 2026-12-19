@@ -78,7 +78,7 @@ export function ErrorPanel({
         <button
           type="button"
           onClick={onRetry}
-          className="cursor-pointer rounded-xl bg-[linear-gradient(135deg,#4f46e5_0%,#4338ca_100%)] px-5 py-2.5 text-[14px] font-medium text-white shadow-[0_6px_18px_-4px_rgba(67,56,202,0.45)] hover:brightness-105"
+          className="hm-worker-btn-primary cursor-pointer rounded-xl px-5 py-2.5 text-[14px] font-medium text-white transition-all"
         >
           {L("Try again", "फिर कोशिश करें", "पुन्हा प्रयत्न करा")}
         </button>
@@ -108,7 +108,7 @@ export function EmptyPanel({
       {actionHref && actionLabel && (
         <Link
           href={actionHref}
-          className="mt-3 rounded-xl bg-[linear-gradient(135deg,#4f46e5_0%,#4338ca_100%)] px-5 py-2.5 text-[14px] font-semibold text-white no-underline shadow-[0_6px_18px_-4px_rgba(67,56,202,0.45)] hover:brightness-105"
+          className="hm-worker-btn-primary mt-3 rounded-xl px-5 py-2.5 text-[14px] font-semibold text-white no-underline transition-all"
         >
           {actionLabel}
         </Link>
@@ -137,7 +137,7 @@ export function SectionCard({
         {href && linkLabel && (
           <Link
             href={href}
-            className="text-[13.5px] font-semibold text-[#4338ca] no-underline hover:underline"
+            className="text-[13.5px] font-semibold text-[#585ff0] no-underline hover:underline"
           >
             {linkLabel}
           </Link>

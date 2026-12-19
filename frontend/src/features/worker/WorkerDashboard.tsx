@@ -84,7 +84,7 @@ function Empty({
       {href && label && (
         <Link
           href={href}
-          className="mt-2 inline-block font-semibold text-[#4338ca] no-underline hover:underline"
+          className="mt-2 inline-block font-semibold text-[#585ff0] no-underline hover:underline"
         >
           {label}
         </Link>
@@ -271,7 +271,7 @@ export default function WorkerDashboard() {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-indigo-300/25 blur-2xl"
+          className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#7a81ff]/28 blur-2xl"
         />
         <div className="relative min-w-0">
           <p className="m-0 text-[14px] font-medium text-[#666b8f]">
@@ -305,7 +305,7 @@ export default function WorkerDashboard() {
         {isWorkerVerified ? (
           <Link
             href="/jobs"
-            className="relative rounded-xl bg-[linear-gradient(135deg,#4f46e5_0%,#4338ca_100%)] px-5 py-3 text-[14.5px] font-semibold text-white no-underline shadow-[0_6px_18px_-4px_rgba(67,56,202,0.45)] transition-all hover:brightness-105"
+            className="hm-worker-btn-primary relative rounded-xl px-5 py-3 text-[14.5px] font-semibold text-white no-underline transition-all"
           >
             {L("Find jobs", "काम खोजें", "कामे शोधा")}
           </Link>
@@ -316,7 +316,7 @@ export default function WorkerDashboard() {
               worker &&
               publishVerificationGate(noticeFromSessionUser(worker, "worker"))
             }
-            className="relative cursor-pointer rounded-xl bg-[linear-gradient(135deg,#4f46e5_0%,#4338ca_100%)] px-5 py-3 text-[14.5px] font-semibold text-white shadow-[0_6px_18px_-4px_rgba(67,56,202,0.45)] transition-all hover:brightness-105"
+            className="hm-worker-btn-primary relative cursor-pointer rounded-xl px-5 py-3 text-[14.5px] font-semibold text-white transition-all"
           >
             {L("Find jobs", "काम खोजें", "कामे शोधा")}
           </button>
@@ -450,7 +450,7 @@ export default function WorkerDashboard() {
             aria-valuemax={100}
           >
             <div
-              className="h-full rounded-full bg-[#6366f1]"
+              className="h-full rounded-full bg-[#7a81ff]"
               style={{ width: `${percent}%` }}
             />
           </div>
@@ -504,7 +504,7 @@ export default function WorkerDashboard() {
                     noticeFromSessionUser(worker, "worker"),
                   )
                 }
-                className="mt-3 cursor-pointer rounded-lg bg-[#3730a3] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#312e81]"
+                className="hm-worker-btn-primary mt-3 cursor-pointer rounded-lg px-4 py-2 text-[13px] font-semibold text-white transition-all"
               >
                 {L(
                   "Check Verification Status",
@@ -670,7 +670,7 @@ export default function WorkerDashboard() {
                     className="hm-worker-glass-subtle flex w-full cursor-pointer items-start gap-3 rounded-xl px-4 py-3 text-left transition-all hover:bg-white/90"
                   >
                     <span
-                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.isRead ? "bg-transparent" : "bg-[#6366f1]"}`}
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.isRead ? "bg-transparent" : "bg-[#7a81ff]"}`}
                       aria-label={
                         n.isRead ? undefined : L("Unread", "अपठित", "न वाचलेले")
                       }

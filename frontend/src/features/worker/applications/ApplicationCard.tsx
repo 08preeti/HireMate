@@ -150,7 +150,7 @@ export default function ApplicationCard({ app, actions, onOpen }: Props) {
           {app.job?._id && !isCompleted(app) && (
             <Link
               href={`/jobs/${app.job._id}`}
-              className="rounded-lg border border-[#dfe0f4] bg-white px-4 py-2.5 text-[14px] font-medium text-[#1b1a3f] no-underline hover:bg-[#f7f7fe]"
+              className="hm-worker-glass-subtle rounded-lg border border-[#dfe0f4] px-4 py-2.5 text-[14px] font-medium text-[#1b1a3f] no-underline hover:bg-white/90"
             >
               {L("View job", "काम देखें", "काम पहा")}
             </Link>
@@ -158,7 +158,7 @@ export default function ApplicationCard({ app, actions, onOpen }: Props) {
           <button
             type="button"
             onClick={() => onOpen(app)}
-            className="cursor-pointer rounded-lg bg-[#6366f1] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#4f46e5]"
+            className="hm-worker-btn-primary cursor-pointer rounded-xl px-4 py-2.5 text-[14px] font-semibold text-white transition-all"
           >
             {L("View details", "विवरण देखें", "तपशील पहा")}
           </button>

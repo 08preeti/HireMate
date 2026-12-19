@@ -779,12 +779,12 @@ export default function JobDetails() {
                 )}
               </div>
               {mapsHref && (
-                <div className="flex flex-col justify-between rounded-xl border border-[#c7c9fb] bg-[#f0f6ff] p-4">
+                <div className="hm-worker-glass-subtle flex flex-col justify-between rounded-xl border border-[#7a81ff]/35 p-4">
                   <div>
                     <div className="text-[12.5px] font-bold text-[#1b1a3f]">
                       {L("Live Job Location", "काम की लोकेशन", "कामाचे लोकेशन")}
                     </div>
-                    <p className="m-0 mt-1 text-[12px] leading-snug text-[#3b6bd6]">
+                    <p className="m-0 mt-1 text-[12px] leading-snug text-[#4e54e8]">
                       {hasPin
                         ? L(
                             "Tap below to see your live route to this job on the map.",
@@ -810,7 +810,7 @@ export default function JobDetails() {
                             block: "center",
                           });
                       }}
-                      className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-[#6366f1] bg-white px-3 py-2 text-[12.5px] font-semibold text-[#4338ca] hover:bg-[#eceefe] cursor-pointer"
+                      className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-[#7a81ff] bg-white/85 px-3 py-2 text-[12.5px] font-semibold text-[#4e54e8] hover:bg-[#eef0ff] cursor-pointer backdrop-blur-sm"
                     >
                       <FiNavigation size={14} aria-hidden="true" />{" "}
                       {routeOn
@@ -830,7 +830,7 @@ export default function JobDetails() {
                       href={mapsHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-[#6366f1] bg-white px-3 py-2 text-[12.5px] font-semibold text-[#4338ca] no-underline hover:bg-[#eceefe]"
+                      className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-[#7a81ff] bg-white/85 px-3 py-2 text-[12.5px] font-semibold text-[#4e54e8] no-underline hover:bg-[#eef0ff] backdrop-blur-sm"
                     >
                       <FiNavigation size={14} aria-hidden="true" />{" "}
                       {L(
@@ -878,7 +878,7 @@ export default function JobDetails() {
                   return (
                     <div
                       key={`${s}-${i}`}
-                      className="flex items-center gap-3 rounded-xl border border-[#e9eaf8] bg-white p-3.5"
+                      className="hm-worker-glass-subtle flex items-center gap-3 rounded-xl p-3.5"
                     >
                       <span
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${st.bg} ${st.fg}`}
@@ -900,7 +900,7 @@ export default function JobDetails() {
               className={`grid gap-3 px-6 pb-6 sm:grid-cols-2 ${skillList.length ? "" : "border-t border-[#eeeffa] pt-6"}`}
             >
               {job.dutyTimings && (
-                <div className="flex gap-3 rounded-xl border border-[#e9eaf8] bg-white p-4">
+                <div className="hm-worker-glass-subtle flex gap-3 rounded-xl p-4">
                   <span className="text-[28px] leading-none" aria-hidden="true">
                     ⏰
                   </span>
@@ -908,7 +908,7 @@ export default function JobDetails() {
                     <div className="text-[12px] font-semibold text-[#3b3e66]">
                       {L("Duty Timings:", "काम का समय:", "कामाची वेळ:")}
                     </div>
-                    <div className="mt-0.5 text-[15px] font-extrabold text-[#1a3fb4]">
+                    <div className="mt-0.5 text-[15px] font-extrabold text-[#4e54e8]">
                       {job.dutyTimings}
                     </div>
                     {loc(job.dutyNote) && (
@@ -920,7 +920,7 @@ export default function JobDetails() {
                 </div>
               )}
               {toolsProvided && (
-                <div className="flex gap-3 rounded-xl border border-[#e9eaf8] bg-white p-4">
+                <div className="hm-worker-glass-subtle flex gap-3 rounded-xl p-4">
                   <span className="text-[28px] leading-none" aria-hidden="true">
                     🧰
                   </span>
@@ -947,13 +947,13 @@ export default function JobDetails() {
               <SectionTitle icon={<FiFileText size={15} aria-hidden="true" />}>
                 {L("Job Details", "काम का विवरण", "कामाचा तपशील")}
               </SectionTitle>
-              <p className="m-0 whitespace-pre-line rounded-xl border border-[#e9eaf8] bg-[#fafaff] p-4 text-[14px] leading-relaxed text-[#2a2c52]">
+              <p className="hm-worker-glass-subtle m-0 whitespace-pre-line rounded-xl p-4 text-[14px] leading-relaxed text-[#2a2c52]">
                 {job.description?.[language] || job.description?.en}
               </p>
             </div>
           )}
 
-          <div className="border-t border-[#eeeffa] bg-[#fafbfe] px-6 py-6">
+          <div className="border-t border-[#dfe0f8]/80 bg-white/45 backdrop-blur-sm px-6 py-6">
             <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#666b8f]">
               {L(
                 "Instant Connect (Instant Apply & Call)",
@@ -1150,7 +1150,7 @@ export default function JobDetails() {
               </>
             );
             const cls =
-              "flex items-center gap-3 rounded-xl border border-[#e9eaf8] bg-white p-3.5 no-underline";
+              "hm-worker-glass-subtle flex items-center gap-3 rounded-xl p-3.5 no-underline hover:bg-white/90";
             return href ? (
               <Link key={h} href={href} className={cls}>
                 {body}
@@ -1165,8 +1165,8 @@ export default function JobDetails() {
       </div>
 
       {showApply && (
-        <div className="fixed inset-0 bg-[rgba(0,0,0,.45)] flex items-center justify-center z-[9999] p-5">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-[420px]">
+        <div className="fixed inset-0 bg-[rgba(27,26,63,0.45)] backdrop-blur-sm flex items-center justify-center z-[9999] p-5">
+          <div className="hm-worker-glass-strong rounded-2xl p-6 w-full max-w-[420px]">
             <h3 className="mt-0 mx-0 mb-4 text-[17px] font-bold">
               {t.applyNow}: {title}
             </h3>
@@ -1219,8 +1219,8 @@ export default function JobDetails() {
       />
 
       {showReport && (
-        <div className="fixed inset-0 bg-[rgba(0,0,0,.45)] flex items-center justify-center z-[9999] p-5">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-[420px]">
+        <div className="fixed inset-0 bg-[rgba(27,26,63,0.45)] backdrop-blur-sm flex items-center justify-center z-[9999] p-5">
+          <div className="hm-worker-glass-strong rounded-2xl p-6 w-full max-w-[420px]">
             {reportDone ? (
               <div className="text-center py-5 px-0">
                 <div className="text-[48px] mb-3">✅</div>
@@ -1253,7 +1253,7 @@ export default function JobDetails() {
                     href={
                       role === "employer" ? "/employer-reports" : "/my-reports"
                     }
-                    className="rounded-[10px] bg-[#6366f1] px-4 py-2.5 text-[14px] font-semibold text-white no-underline"
+                    className="hm-worker-btn-primary rounded-[10px] px-4 py-2.5 text-[14px] font-semibold text-white no-underline"
                   >
                     {L(
                       "View my reports",

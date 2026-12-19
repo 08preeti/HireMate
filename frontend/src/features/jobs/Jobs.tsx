@@ -545,7 +545,7 @@ export default function Jobs() {
           <label className="hm-worker-glass-strong flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold focus-within:border-[#6366f1]">
             <FiMapPin
               size={17}
-              className="shrink-0 text-[#4338ca]"
+              className="shrink-0 text-[#585ff0]"
               aria-hidden="true"
             />
             <input
@@ -562,7 +562,7 @@ export default function Jobs() {
           <label className="hm-worker-glass-strong relative flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold">
             <FiNavigation
               size={17}
-              className="shrink-0 text-[#4338ca]"
+              className="shrink-0 text-[#585ff0]"
               aria-hidden="true"
             />
             <select
@@ -610,7 +610,7 @@ export default function Jobs() {
       <div className="relative mb-5 flex flex-wrap items-center gap-2.5">
         <button
           onClick={clearAll}
-          className={`${chip} ${!hasFilters && !search ? "border-[#4338ca] bg-[linear-gradient(135deg,#4f46e5_0%,#3730a3_100%)] text-white shadow-[0_6px_16px_-4px_rgba(67,56,202,0.45)]" : idle}`}
+          className={`${chip} ${!hasFilters && !search ? "border-[#7a81ff] bg-[linear-gradient(135deg,#7a81ff_0%,#585ff0_100%)] text-white shadow-[0_6px_16px_-4px_rgba(122,129,255,0.5)]" : idle}`}
         >
           <FiBriefcase size={15} aria-hidden="true" />{" "}
           {L("All Jobs", "सभी नौकरियां", "सर्व नोकऱ्या")} ({jobs.length})
@@ -632,7 +632,7 @@ export default function Jobs() {
         </button>
         <button
           onClick={() => setFilterMinSalary((v) => (v === 500 ? 0 : 500))}
-          className={`${chip} ${filterMinSalary === 500 ? "border-[#4338ca] bg-[#eceefe]/90 text-[#4338ca]" : idle}`}
+          className={`${chip} ${filterMinSalary === 500 ? "border-[#7a81ff] bg-[#eef0ff]/90 text-[#4e54e8]" : idle}`}
         >
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#dff6e8] text-[12px] font-bold text-[#13783d]">
             ₹
@@ -641,7 +641,7 @@ export default function Jobs() {
         </button>
         <button
           onClick={() => setFilterMinSalary((v) => (v === 1000 ? 0 : 1000))}
-          className={`${chip} ${filterMinSalary === 1000 ? "border-[#4338ca] bg-[#eceefe]/90 text-[#4338ca]" : idle}`}
+          className={`${chip} ${filterMinSalary === 1000 ? "border-[#7a81ff] bg-[#eef0ff]/90 text-[#4e54e8]" : idle}`}
         >
           <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#dff6e8] text-[12px] font-bold text-[#13783d]">
             ₹
@@ -652,7 +652,7 @@ export default function Jobs() {
         <div className="relative ml-auto">
           <button
             onClick={() => setMoreOpen((v) => !v)}
-            className={`${chip} ${moreOpen || savedOnly || filterCategory || filterSkill || filterType || filterPayment === "UPI" || sort !== "default" ? "border-[#4338ca] bg-[#eceefe]/90 text-[#3730a3]" : idle}`}
+            className={`${chip} ${moreOpen || savedOnly || filterCategory || filterSkill || filterType || filterPayment === "UPI" || sort !== "default" ? "border-[#7a81ff] bg-[#eef0ff]/90 text-[#4e54e8]" : idle}`}
             aria-expanded={moreOpen}
           >
             <FiSliders size={15} aria-hidden="true" />{" "}
@@ -665,7 +665,7 @@ export default function Jobs() {
                 className="fixed inset-0 z-[40]"
                 onClick={() => setMoreOpen(false)}
               />
-              <div className="hm-worker-glass-strong absolute right-0 z-[50] mt-2 w-[280px] rounded-2xl p-4 shadow-[0_16px_40px_rgba(67,56,202,0.18)]">
+              <div className="hm-worker-glass-strong absolute right-0 z-[50] mt-2 w-[280px] rounded-2xl p-4 shadow-[0_16px_40px_rgba(122,129,255,0.22)]">
                 <div className="mb-3">
                   <div className="mb-1.5 text-[12px] font-semibold text-[#5b618a]">
                     {L("Payment", "भुगतान", "पेमेंट")}
@@ -675,7 +675,7 @@ export default function Jobs() {
                       <button
                         key={p || "any"}
                         onClick={() => setFilterPayment(p)}
-                        className={`flex-1 cursor-pointer rounded-lg border px-2 py-1.5 text-[12.5px] font-semibold ${filterPayment === p ? "border-[#4338ca] bg-[#eceefe] text-[#4338ca]" : "border-[#dfe0f4] bg-white/75 text-[#5b618a]"}`}
+                        className={`flex-1 cursor-pointer rounded-lg border px-2 py-1.5 text-[12.5px] font-semibold ${filterPayment === p ? "border-[#7a81ff] bg-[#eef0ff] text-[#4e54e8]" : "border-[#dfe0f4] bg-white/75 text-[#5b618a]"}`}
                       >
                         {p
                           ? paymentMethodLabel(p, language)
@@ -964,7 +964,7 @@ export default function Jobs() {
                   </div>
                 )}
                 {appliedIds.includes(job._id) && (
-                  <span className="mt-2 inline-block rounded-full bg-[#eceefe] px-3 py-1 text-[12px] font-semibold text-[#4338ca]">
+                  <span className="mt-2 inline-block rounded-full bg-[#eef0ff] px-3 py-1 text-[12px] font-semibold text-[#4e54e8]">
                     {L(
                       "Already applied",
                       "आवेदन किया जा चुका",
@@ -977,7 +977,7 @@ export default function Jobs() {
                     {tags.map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-lg bg-[#f0f1ff] px-2.5 py-1 text-[11.5px] font-medium text-[#4338ca]"
+                        className="rounded-lg bg-[#f0f1ff] px-2.5 py-1 text-[11.5px] font-medium text-[#4e54e8]"
                       >
                         {tag}
                       </span>
@@ -999,7 +999,7 @@ export default function Jobs() {
                   </div>
                   {job.paymentMethod && (
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-semibold ${job.paymentMethod === "Cash" ? "bg-[#e6f8ee] text-[#13783d]" : "bg-[#eceefe] text-[#4338ca]"}`}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-semibold ${job.paymentMethod === "Cash" ? "bg-[#e6f8ee] text-[#13783d]" : "bg-[#eef0ff] text-[#4e54e8]"}`}
                     >
                       {job.paymentMethod === "UPI" ? (
                         <FiCreditCard size={14} aria-hidden="true" />
@@ -1015,7 +1015,7 @@ export default function Jobs() {
               <div className="mt-3 flex gap-2 px-1">
                 <button
                   onClick={() => router.push(`/jobs/${job._id}`)}
-                  className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#4f46e5_0%,#3730a3_100%)] py-3 text-[14px] font-semibold text-white shadow-[0_6px_16px_-4px_rgba(67,56,202,0.45)] transition hover:brightness-105"
+                  className="hm-worker-btn-primary flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-semibold text-white transition"
                 >
                   {t.viewDetails} <FiArrowRight size={15} aria-hidden="true" />
                 </button>
@@ -1027,7 +1027,7 @@ export default function Jobs() {
                     "नौकरी सेव करें",
                     "नोकरी सेव्ह करा",
                   )}
-                  className={`flex h-[46px] w-[46px] cursor-pointer items-center justify-center rounded-xl border ${isSaved ? "border-[#1a6cf0] bg-[#eceefe] text-[#1a6cf0]" : "border-[#dbe4f0] text-[#0d2250] hover:bg-[#f3f3ff]"}`}
+                  className={`flex h-[46px] w-[46px] cursor-pointer items-center justify-center rounded-xl border backdrop-blur-sm ${isSaved ? "border-[#7a81ff] bg-[#eef0ff] text-[#4e54e8]" : "border-[#dfe0f4] bg-white/75 text-[#1b1a3f] hover:bg-white/95"}`}
                 >
                   <FiBookmark
                     size={18}
@@ -1038,7 +1038,7 @@ export default function Jobs() {
                   <a
                     href={`tel:${job.contactInfo}`}
                     aria-label={L("Call Employer", "कॉल करें", "कॉल करा")}
-                    className="flex h-[46px] w-[46px] items-center justify-center rounded-xl border border-[#dbe4f0] text-[#13783d] no-underline hover:bg-[#f2fbf6]"
+                    className="flex h-[46px] w-[46px] items-center justify-center rounded-xl border border-[#dfe0f4] bg-white/75 text-[#13783d] no-underline backdrop-blur-sm hover:bg-[#f2fbf6]"
                   >
                     <FiPhoneCall size={17} />
                   </a>
@@ -1050,7 +1050,7 @@ export default function Jobs() {
                     "WhatsApp पर शेयर करें",
                     "WhatsApp वर शेअर करा",
                   )}
-                  className="flex h-[46px] w-[46px] cursor-pointer items-center justify-center rounded-xl border border-[#dbe4f0] text-[#25a244] hover:bg-[#f2fbf6]"
+                  className="flex h-[46px] w-[46px] cursor-pointer items-center justify-center rounded-xl border border-[#dfe0f4] bg-white/75 text-[#25a244] backdrop-blur-sm hover:bg-[#f2fbf6]"
                 >
                   <FiShare2 size={17} />
                 </button>
@@ -1062,7 +1062,7 @@ export default function Jobs() {
 
       <div className="hm-worker-glass mt-6 flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex items-center gap-4">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#4f46e5] to-[#3730a3] text-white shadow-[0_6px_16px_-4px_rgba(67,56,202,0.45)]">
+          <span className="hm-worker-btn-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white">
             <FiMapPin size={22} aria-hidden="true" />
           </span>
           <div>

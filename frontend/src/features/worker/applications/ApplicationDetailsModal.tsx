@@ -71,7 +71,7 @@ export default function ApplicationDetailsModal({
         aria-modal="true"
         aria-labelledby="app-detail-title"
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-[520px] overflow-y-auto rounded-t-2xl bg-white p-6 shadow-[0_8px_30px_rgba(27,26,63,0.12)] sm:rounded-2xl"
+        className="hm-worker-glass-strong max-h-[90vh] w-full max-w-[520px] overflow-y-auto rounded-t-2xl p-6 shadow-[0_14px_40px_rgba(122,129,255,0.22)] sm:rounded-2xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -258,7 +258,7 @@ export default function ApplicationDetailsModal({
         {job?._id && (
           <Link
             href={`/jobs/${job._id}`}
-            className="mt-5 block rounded-xl bg-[#3730a3] py-3 text-center text-[14px] font-semibold text-white no-underline hover:bg-[#312e81]"
+            className="hm-worker-btn-primary mt-5 block rounded-xl py-3 text-center text-[14px] font-semibold text-white no-underline transition-all"
           >
             {L("Open job page", "काम का पेज खोलें", "कामाचे पान उघडा")}
           </Link>

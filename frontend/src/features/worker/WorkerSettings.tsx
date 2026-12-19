@@ -52,7 +52,7 @@ export default function WorkerSettings() {
                 role="radio"
                 aria-checked={language === l.code}
                 onClick={() => setLanguage(l.code)}
-                className={`cursor-pointer rounded-xl border px-5 py-2.5 text-[14.5px] font-semibold ${language === l.code ? "border-[#6366f1] bg-[#eceefe] text-[#4338ca]" : "border-[#dfe0f4] bg-white text-[#1b1a3f] hover:bg-[#f7f7fe]"}`}
+                className={`cursor-pointer rounded-xl border px-5 py-2.5 text-[14.5px] font-semibold transition-all ${language === l.code ? "border-[#7a81ff] bg-[#7a81ff]/14 text-[#4e54e8] backdrop-blur-sm" : "hm-worker-glass-subtle text-[#1b1a3f] hover:bg-white/85"}`}
               >
                 {l.label}
               </button>
@@ -100,7 +100,7 @@ export default function WorkerSettings() {
         <button
           type="button"
           onClick={() => setConfirmLogout(true)}
-          className="cursor-pointer rounded-lg border border-[#f0b4be] bg-white px-5 py-2.5 text-[14px] font-semibold text-[#d6203a] hover:bg-[#fff1f3]"
+          className="hm-worker-glass-subtle cursor-pointer rounded-lg border-[#f0b4be] px-5 py-2.5 text-[14px] font-semibold text-[#d6203a] hover:bg-[#fff1f3]/80"
         >
           {L("Logout", "लॉगआउट", "लॉगआउट")}
         </button>
@@ -108,7 +108,7 @@ export default function WorkerSettings() {
       <p className="m-0 text-center text-[13px] text-[#8f93b5]">
         <Link
           href="/worker-help"
-          className="text-[#4338ca] no-underline hover:underline"
+          className="text-[#585ff0] no-underline hover:underline"
         >
           {L(
             "Need help? Visit Help & Support",
