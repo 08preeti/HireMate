@@ -124,7 +124,7 @@ export default function WorkHistory() {
                 role="tab"
                 aria-selected={filter === f.key}
                 onClick={() => setFilter(f.key)}
-                className={`cursor-pointer rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors ${filter === f.key ? "border-[var(--w-accent)] bg-[var(--w-btn-primary)] text-white shadow-[var(--w-btn-shadow)]" : "hm-worker-glass-subtle text-[var(--w-text-secondary)] hover:bg-[var(--w-surface-hover)]"}`}
+                className={`cursor-pointer rounded-full border px-4 py-2 text-[13.5px] font-medium transition-colors ${filter === f.key ? "border-[var(--w-accent)] bg-[image:var(--w-btn-primary)] text-white shadow-[var(--w-btn-shadow)]" : "hm-worker-glass-subtle text-[var(--w-text-secondary)] hover:bg-[var(--w-surface-hover)]"}`}
               >
                 {f.label}
               </button>

@@ -610,7 +610,7 @@ export default function Jobs() {
       <div className="relative mb-5 flex flex-wrap items-center gap-2.5">
         <button
           onClick={clearAll}
-          className={`${chip} ${!hasFilters && !search ? "border-[var(--w-accent)] bg-[var(--w-btn-primary)] text-white shadow-[var(--w-btn-shadow)]" : idle}`}
+          className={`${chip} ${!hasFilters && !search ? "border-[var(--w-accent)] bg-[var(--w-accent-soft)] text-[var(--w-accent-text)]" : idle}`}
         >
           <FiBriefcase size={15} aria-hidden="true" />{" "}
           {L("All Jobs", "सभी नौकरियां", "सर्व नोकऱ्या")} ({jobs.length})
