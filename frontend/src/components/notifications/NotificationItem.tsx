@@ -119,6 +119,7 @@ interface Props {
   onDismiss: (n: AppNotification) => void;
   onMarkRead?: (n: AppNotification) => void;
   markReadLabel?: string;
+  themed?: boolean;
 }
 
 export default function NotificationItem({
@@ -128,13 +129,18 @@ export default function NotificationItem({
   onDismiss,
   onMarkRead,
   markReadLabel,
+  themed = false,
 }: Props) {
   const { icon, tone } = ICONS[n.type] ?? ICONS.job_match;
   const { language } = useLanguage();
   const copy = localizedNotification(n, language);
   return (
     <li
-      className={`group relative flex items-start gap-3 px-4 py-3 transition-colors hover:bg-slate-50 ${n.isRead ? "" : "bg-blue-50/60"}`}
+      className={`group relative flex items-start gap-3 px-4 py-3 transition-colors ${
+        themed
+          ? `hover:bg-[var(--w-surface-hover)] ${n.isRead ? "" : "bg-[var(--w-accent-soft)]"}`
+          : `hover:bg-slate-50 ${n.isRead ? "" : "bg-blue-50/60"}`
+      }`}
     >
       <button
         type="button"
@@ -142,29 +148,33 @@ export default function NotificationItem({
         className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 text-left"
       >
         <span
-          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[16px] ${tone}`}
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[16px] ${
+            themed
+              ? "border border-[var(--w-accent-soft-border)] bg-[var(--w-accent-soft)] text-[var(--w-accent-text)]"
+              : tone
+          }`}
         >
           {icon}
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span
-              className={`truncate text-[13.5px] text-slate-900 ${n.isRead ? "font-medium" : "font-bold"}`}
+              className={`truncate text-[13.5px] ${themed ? "text-[var(--w-text)]" : "text-slate-900"} ${n.isRead ? "font-medium" : "font-bold"}`}
             >
               {copy.title}
             </span>
-            <span className="shrink-0 text-[11px] text-slate-400">
+            <span className={`shrink-0 text-[11px] ${themed ? "text-[var(--w-text-dim)]" : "text-slate-400"}`}>
               {timeAgo(n.createdAt)}
             </span>
           </span>
-          <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-snug text-slate-600">
+          <span className={`mt-0.5 line-clamp-2 block text-[12.5px] leading-snug ${themed ? "text-[var(--w-text-muted)]" : "text-slate-600"}`}>
             {copy.message}
           </span>
         </span>
       </button>
       {!n.isRead && (
         <span
-          className="absolute right-3 top-9 h-2 w-2 rounded-full bg-blue-600"
+          className={`absolute right-3 top-9 h-2 w-2 rounded-full ${themed ? "bg-[var(--w-accent)]" : "bg-blue-600"}`}
           aria-hidden="true"
         />
       )}
@@ -172,7 +182,7 @@ export default function NotificationItem({
         <button
           type="button"
           onClick={() => onMarkRead(n)}
-          className="absolute bottom-2 right-3 cursor-pointer text-[11.5px] font-semibold text-blue-600 hover:underline"
+          className={`absolute bottom-2 right-3 cursor-pointer text-[11.5px] font-semibold hover:underline ${themed ? "text-[var(--w-accent-text)]" : "text-blue-600"}`}
         >
           {markReadLabel}
         </button>
@@ -181,7 +191,7 @@ export default function NotificationItem({
         type="button"
         onClick={() => onDismiss(n)}
         aria-label={dismissLabel}
-        className="absolute right-2 top-2 hidden h-6 w-6 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700 group-hover:flex"
+        className={`absolute right-2 top-2 hidden h-6 w-6 cursor-pointer items-center justify-center rounded-full group-hover:flex ${themed ? "text-[var(--w-text-dim)] hover:bg-[var(--w-surface-subtle)] hover:text-[var(--w-text)]" : "text-slate-400 hover:bg-slate-200 hover:text-slate-700"}`}
       >
         <FiX size={14} />
       </button>

@@ -11,6 +11,7 @@ interface Props {
   hasMore: boolean;
   filter: NotificationFilter;
   unreadCount: number;
+  themed?: boolean;
   L: (en: string, hi: string, mr: string) => string;
   onFilter: (f: NotificationFilter) => void;
   onMarkAll: () => void;
@@ -26,6 +27,7 @@ export default function NotificationPanel({
   hasMore,
   filter,
   unreadCount,
+  themed = false,
   L,
   onFilter,
   onMarkAll,
@@ -44,24 +46,28 @@ export default function NotificationPanel({
       role="dialog"
       aria-label={L("Notifications", "सूचनाएं", "सूचना")}
       aria-hidden={!open}
-      className={`fixed inset-x-3 top-[72px] z-50 origin-top-right overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-[0_16px_40px_rgba(15,23,42,.25)] transition duration-150 ease-out sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[380px] ${
+      className={`fixed inset-x-3 top-[72px] z-50 origin-top-right overflow-hidden rounded-2xl border shadow-[0_16px_40px_rgba(0,0,0,.35)] transition duration-150 ease-out sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[380px] ${
+        themed
+          ? "border-[var(--w-border-strong)] bg-[var(--w-surface-strong)] text-[var(--w-text)]"
+          : "border-slate-200 bg-white text-slate-800"
+      } ${
         open
           ? "visible translate-y-0 scale-100 opacity-100"
           : "pointer-events-none invisible -translate-y-1 scale-95 opacity-0"
       }`}
     >
-      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5">
+      <div className={`flex items-center justify-between border-b px-4 py-3 ${themed ? "border-[var(--w-divider)]" : "border-slate-100"}`}>
+        <div className={`flex gap-1 rounded-lg p-0.5 ${themed ? "bg-[var(--w-surface-subtle)]" : "bg-slate-100"}`}>
           {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
               onClick={() => onFilter(t.key)}
-              className={`cursor-pointer rounded-md px-3 py-1 text-[12.5px] font-semibold ${filter === t.key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"}`}
+              className={`cursor-pointer rounded-md px-3 py-1 text-[12.5px] font-semibold ${filter === t.key ? (themed ? "bg-[var(--w-surface)] text-[var(--w-accent-text)] shadow-sm" : "bg-white text-slate-900 shadow-sm") : themed ? "text-[var(--w-text-muted)] hover:text-[var(--w-text)]" : "text-slate-500 hover:text-slate-700"}`}
             >
               {t.label}
               {t.key === "unread" && unreadCount > 0 && (
-                <span className="ml-1 text-blue-600">{unreadCount}</span>
+                <span className={`ml-1 ${themed ? "text-[var(--w-accent-text)]" : "text-blue-600"}`}>{unreadCount}</span>
               )}
             </button>
           ))}
@@ -70,7 +76,7 @@ export default function NotificationPanel({
           type="button"
           onClick={onMarkAll}
           disabled={unreadCount === 0}
-          className="flex cursor-pointer items-center gap-1 text-[12px] font-semibold text-blue-600 hover:text-blue-700 disabled:cursor-default disabled:text-slate-300"
+          className={`flex cursor-pointer items-center gap-1 text-[12px] font-semibold disabled:cursor-default ${themed ? "text-[var(--w-accent-text)] hover:underline disabled:text-[var(--w-text-dim)]" : "text-blue-600 hover:text-blue-700 disabled:text-slate-300"}`}
         >
           <FiCheck size={14} />{" "}
           {L("Mark all as read", "सभी पढ़ा हुआ करें", "सर्व वाचलेले करा")}
@@ -92,10 +98,10 @@ export default function NotificationPanel({
           </ul>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center px-6 py-10 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-[22px] text-slate-400">
+            <span className={`flex h-12 w-12 items-center justify-center rounded-full text-[22px] ${themed ? "bg-[var(--w-surface-subtle)] text-[var(--w-text-dim)]" : "bg-slate-100 text-slate-400"}`}>
               <FiBell />
             </span>
-            <p className="mt-3 text-[14px] font-semibold text-slate-700">
+            <p className={`mt-3 text-[14px] font-semibold ${themed ? "text-[var(--w-text)]" : "text-slate-700"}`}>
               {filter === "read"
                 ? L(
                     "No read notifications",
@@ -120,12 +126,13 @@ export default function NotificationPanel({
           </div>
         ) : (
           <>
-            <ul className="divide-y divide-slate-100">
+            <ul className={`divide-y ${themed ? "divide-[var(--w-divider)]" : "divide-slate-100"}`}>
               {items.map((n) => (
                 <NotificationItem
                   key={n._id}
                   notification={n}
                   dismissLabel={L("Dismiss", "हटाएं", "काढा")}
+                  themed={themed}
                   onOpen={onOpenItem}
                   onDismiss={onDismissItem}
                 />
@@ -136,7 +143,7 @@ export default function NotificationPanel({
                 type="button"
                 onClick={onLoadMore}
                 disabled={loading}
-                className="w-full cursor-pointer border-t border-slate-100 py-2.5 text-[12.5px] font-semibold text-blue-600 hover:bg-slate-50 disabled:text-slate-400"
+                className={`w-full cursor-pointer border-t py-2.5 text-[12.5px] font-semibold ${themed ? "border-[var(--w-divider)] text-[var(--w-accent-text)] hover:bg-[var(--w-surface-subtle)] disabled:text-[var(--w-text-dim)]" : "border-slate-100 text-blue-600 hover:bg-slate-50 disabled:text-slate-400"}`}
               >
                 {loading
                   ? L("Loading…", "लोड हो रहा है…", "लोड होत आहे…")

@@ -5,7 +5,11 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/context/AuthContext";
 import { useL } from "@/hooks/useL";
-import { isClientAccountVerified, noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
+import {
+  isClientAccountVerified,
+  noticeFromSessionUser,
+  publishVerificationGate,
+} from "@/lib/verificationGate";
 import { jobTitleOf, reasonNeeded } from "@/lib/workerApplications";
 import { ApiError } from "@/services/api";
 import {
@@ -115,6 +119,7 @@ export function useWorkActions(reload: () => void): WorkActions {
     <ConfirmDialog
       open={dialogState !== null}
       danger={isCancel}
+      themed
       busy={busyId !== null}
       title={
         isCancel
@@ -155,7 +160,7 @@ export function useWorkActions(reload: () => void): WorkActions {
         <div className="mt-4">
           <label
             htmlFor="cancel-reason"
-            className="block text-[13.5px] font-semibold text-[#33415f]"
+            className="block text-[13.5px] font-semibold text-[var(--w-text-secondary)]"
           >
             {reasonNeeded(dialogState.app)
               ? L(
@@ -174,12 +179,12 @@ export function useWorkActions(reload: () => void): WorkActions {
             }}
             rows={3}
             maxLength={300}
-            className="mt-1.5 w-full resize-none rounded-lg border border-[#dde4f0] p-3 text-[14px] outline-none focus:border-[#1f6bff]"
+            className="mt-1.5 w-full resize-none rounded-lg border border-[var(--w-border)] bg-[var(--w-surface-subtle)] p-3 text-[14px] text-[var(--w-text)] outline-none focus:border-[var(--w-accent)]"
           />
           {reasonError && (
             <p
               role="alert"
-              className="m-0 mt-1 text-[13px] font-medium text-[#d6203a]"
+              className="m-0 mt-1 text-[13px] font-medium text-[var(--w-danger-text)]"
             >
               {reasonError}
             </p>

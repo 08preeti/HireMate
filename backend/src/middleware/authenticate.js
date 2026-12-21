@@ -2,7 +2,8 @@ import Employer from "../models/Employer.js";
 import Worker from "../models/Worker.js";
 import { ROLES } from "../constants/roles.js";
 import { verifyToken } from "../utils/token.js";
-import { isAccountBlocked } from "../utils/accountStatus.js";
+import { accountSuspendedError, isAccountSuspended } from "../utils/accountStatus.js";
+import { sendError } from "../utils/httpError.js";
 
 function readBearer(req) {
   const header = req.headers.authorization || "";
@@ -19,9 +20,7 @@ export async function resolveIdentity(token) {
       ? {
           auth: { id: employer._id.toString(), role },
           user: employer,
-          suspended:
-            (employer.status === "suspended" || employer.status === "disabled") &&
-            isAccountBlocked(employer),
+          suspended: isAccountSuspended(employer),
         }
       : null;
   }
@@ -33,9 +32,7 @@ export async function resolveIdentity(token) {
       ? {
           auth: { id: worker._id.toString(), role, phone: worker.phone },
           user: worker,
-          suspended:
-            (worker.status === "suspended" || worker.status === "disabled") &&
-            isAccountBlocked(worker),
+          suspended: isAccountSuspended(worker),
         }
       : null;
   }
@@ -58,11 +55,10 @@ async function authenticateWith(req, res, next, { allowSuspended }) {
     if (!identity)
       return res.status(401).json({ message: "Account not found" });
     if (identity.suspended && !allowSuspended)
-      return res.status(403).json({
-        message:
-          "Your account is suspended. You can submit an appeal from the account status page.",
-        code: ACCOUNT_SUSPENDED_CODE,
-      });
+      return sendError(
+        res,
+        accountSuspendedError(identity.user, identity.auth.role),
+      );
     req.auth = identity.auth;
     req.user = identity.user;
     return next();

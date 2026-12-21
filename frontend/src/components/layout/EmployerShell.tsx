@@ -55,7 +55,7 @@ export default function EmployerShell({
   }, [drawerOpen]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] font-app text-slate-900 antialiased">
+    <div className="hm-employer-canvas min-h-screen flex flex-col font-app text-slate-900 antialiased">
       <EmployerTopNav
         hasUnread={hasUnread}
         onMenuClick={() => setDrawerOpen(true)}
@@ -63,7 +63,7 @@ export default function EmployerShell({
       />
 
       <div className="flex flex-1">
-        <aside className="hidden lg:block w-[236px] shrink-0 bg-white border-r border-slate-200 sticky top-16 h-[calc(100vh-64px)] overflow-y-auto px-3 py-4">
+        <aside className="hm-glass-sidebar hidden lg:block w-[236px] shrink-0 border-r border-white/15 sticky top-16 h-[calc(100vh-64px)] overflow-y-auto px-3 py-4">
           <Suspense fallback={<SidebarFallback />}>
             <EmployerSidebar />
           </Suspense>
@@ -78,16 +78,16 @@ export default function EmployerShell({
       >
         <div
           onClick={closeDrawer}
-          className={`absolute inset-0 bg-slate-900/40 backdrop-blur-[1px] transition-opacity duration-200 ${drawerOpen ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 bg-slate-900/45 backdrop-blur-sm transition-opacity duration-200 ${drawerOpen ? "opacity-100" : "opacity-0"}`}
         />
         <aside
           role="dialog"
           aria-modal="true"
           aria-label={tr("nav_main")}
-          className={`absolute left-0 top-0 h-full w-[272px] max-w-[85vw] bg-white border-r border-slate-200 shadow-xl px-3 py-3 overflow-y-auto transition-transform duration-200 ${drawerOpen ? "translate-x-0" : "-translate-x-full"}`}
+          className={`hm-glass-sidebar absolute left-0 top-0 h-full w-[272px] max-w-[85vw] border-r border-white/15 shadow-2xl px-3 py-3 overflow-y-auto transition-transform duration-200 ${drawerOpen ? "translate-x-0" : "-translate-x-full"}`}
         >
-          <div className="flex items-center justify-between px-1.5 pb-3 mb-2 border-b border-slate-200">
-            <span className="flex items-center gap-2 text-[17px] font-bold text-slate-900 tracking-tight">
+          <div className="flex items-center justify-between px-1.5 pb-3 mb-2 border-b border-white/15">
+            <span className="flex items-center gap-2 text-[17px] font-bold text-white tracking-tight">
               <span className="bg-brand text-white text-[12px] font-bold rounded-lg w-8 h-8 flex items-center justify-center">
                 HM
               </span>
@@ -97,7 +97,7 @@ export default function EmployerShell({
               type="button"
               onClick={closeDrawer}
               aria-label={tr("nav_close")}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-blue-100 hover:bg-white/10 hover:text-white cursor-pointer transition-colors"
             >
               <FiX size={18} />
             </button>

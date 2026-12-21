@@ -30,10 +30,12 @@ export default function NotificationBell({
   role,
   onUnreadChange,
   tone = "dark",
+  themed = false,
 }: {
   role: UserRole;
   onUnreadChange?: (count: number) => void;
   tone?: "dark" | "light";
+  themed?: boolean;
 }) {
   const router = useRouter();
   const { language } = useLanguage();
@@ -292,18 +294,22 @@ export default function NotificationBell({
         aria-haspopup="dialog"
         aria-expanded={open}
         className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[18px] transition-colors ${
-          tone === "light"
-            ? "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-            : "rounded-full text-[19px] text-white hover:bg-white/10"
+          themed
+            ? "text-[var(--w-text-secondary)] hover:bg-[var(--w-surface-subtle)] hover:text-[var(--w-text)]"
+            : tone === "light"
+              ? "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              : "rounded-full text-[19px] text-white hover:bg-white/10"
         }`}
       >
         <FiBell />
         {unread > 0 && (
           <span
             className={`absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 px-1 text-[10px] font-bold leading-none text-white ${
-              tone === "light"
-                ? "border-white bg-red-600"
-                : "border-[#0b1f47] bg-[#ff4757]"
+              themed
+                ? "border-[var(--w-header)] bg-[#dc2626]"
+                : tone === "light"
+                  ? "border-white bg-red-600"
+                  : "border-[#0b1f47] bg-[#ff4757]"
             }`}
           >
             {unread > 99 ? "99+" : unread}
@@ -317,6 +323,7 @@ export default function NotificationBell({
         hasMore={hasMore}
         filter={filter}
         unreadCount={unread}
+        themed={themed}
         L={L}
         onFilter={changeFilter}
         onMarkAll={markAll}

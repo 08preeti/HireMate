@@ -168,7 +168,7 @@ export default function MyJobs() {
           return (
             <article
               key={j._id}
-              className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-col gap-3 min-w-0"
+              className="hm-glass rounded-2xl p-4 sm:p-5 flex flex-col gap-3 min-w-0 hover:bg-white/85 transition-all"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -234,7 +234,7 @@ export default function MyJobs() {
                   {facts.map((f) => (
                     <div
                       key={f.label}
-                      className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2"
+                      className="hm-glass-subtle rounded-xl px-3 py-2"
                     >
                       <dd className="m-0 text-[16px] font-semibold text-slate-900 leading-none tabular-nums">
                         {f.value}

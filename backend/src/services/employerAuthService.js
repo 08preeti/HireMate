@@ -2,6 +2,8 @@ import bcrypt from "bcryptjs";
 import Employer from "../models/Employer.js";
 import { HttpError } from "../utils/httpError.js";
 import { signEmployerToken } from "../utils/token.js";
+import { accountSuspendedError, isAccountSuspended } from "../utils/accountStatus.js";
+import { ROLES } from "../constants/roles.js";
 import { normalizeEmail } from "../validators/authValidators.js";
 import { newEmployerStatus } from "./employerApprovalService.js";
 
@@ -75,6 +77,9 @@ export async function loginEmployer({ email: rawEmail, password }) {
 
   const isMatch = await bcrypt.compare(password, employer.password);
   if (!isMatch) throw new HttpError(401, "Invalid credentials");
+
+  if (isAccountSuspended(employer))
+    throw accountSuspendedError(employer, ROLES.EMPLOYER);
 
   return session(employer);
 }

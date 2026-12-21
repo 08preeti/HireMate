@@ -262,7 +262,7 @@ export default function EmployerProfile() {
           <p className="m-0 mt-1 text-[13.5px] text-slate-500">{tr("pf_sub")}</p>
         </div>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <section className="hm-glass rounded-2xl p-5 sm:p-6">
           <h2 className="m-0 mb-4 text-[11.5px] font-semibold uppercase tracking-wider text-slate-500">
             {tr("pf_account")}
           </h2>
@@ -497,7 +497,7 @@ export default function EmployerProfile() {
 
         <ProfileVerificationSection role="employer" refreshTrigger={refreshTick} />
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <section className="hm-glass rounded-2xl p-5 sm:p-6">
           <h2 className="m-0 text-[11.5px] font-semibold uppercase tracking-wider text-slate-500">
             {tr("pf_language")}
           </h2>
@@ -523,7 +523,7 @@ export default function EmployerProfile() {
           </div>
         </section>
 
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+        <section className="hm-glass flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 sm:p-6">
           <div className="min-w-0">
             <h2 className="m-0 text-[15px] font-semibold tracking-tight text-slate-900">{tr("pf_session")}</h2>
             <p className="m-0 mt-0.5 text-[13px] text-slate-500">{tr("pf_logoutSub")}</p>

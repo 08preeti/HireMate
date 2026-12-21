@@ -46,7 +46,7 @@ export default function ApplicationStats({ counts }: ApplicationStatsProps) {
       {CARDS.map((card) => (
         <div
           key={card.key}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 flex items-center gap-3"
+          className="hm-glass rounded-2xl px-4 py-3.5 flex items-center gap-3"
         >
           <span
             className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center text-[16px] ${card.tone}`}

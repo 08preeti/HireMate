@@ -22,7 +22,9 @@ const newest = { createdAt: -1, _id: -1 };
 
 export async function listEmployers(rawQuery) {
   const opts = parseEmployerListQuery(rawQuery);
-  const employersWithJobs = opts.jobActivity ? await Job.distinct("employer") : [];
+  const employersWithJobs = opts.jobActivity
+    ? await Job.distinct("employer")
+    : [];
   const filter = buildEmployerFilter(opts, employersWithJobs);
 
   const [total, rows] = await Promise.all([
@@ -44,7 +46,9 @@ export async function listEmployers(rawQuery) {
             $group: {
               _id: "$employer",
               total: { $sum: 1 },
-              active: { $sum: { $cond: [{ $eq: ["$status", "active"] }, 1, 0] } },
+              active: {
+                $sum: { $cond: [{ $eq: ["$status", "active"] }, 1, 0] },
+              },
             },
           },
         ]),
@@ -54,7 +58,9 @@ export async function listEmployers(rawQuery) {
             $group: {
               _id: "$employer",
               total: { $sum: 1 },
-              completed: { $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] } },
+              completed: {
+                $sum: { $cond: [{ $eq: ["$status", "completed"] }, 1, 0] },
+              },
             },
           },
         ]),
@@ -88,7 +94,8 @@ export async function listEmployers(rawQuery) {
 }
 
 export async function getEmployerDetail(id) {
-  if (!mongoose.isValidObjectId(id)) throw new HttpError(404, "Employer not found");
+  if (!mongoose.isValidObjectId(id))
+    throw new HttpError(404, "Employer not found");
   const employer = await Employer.findById(id).select(DETAIL_FIELDS).lean();
   if (!employer) throw new HttpError(404, "Employer not found");
   const ref = employer._id;
@@ -104,18 +111,32 @@ export async function getEmployerDetail(id) {
     completed,
     reviews,
   ] = await Promise.all([
-    Job.aggregate([{ $match: { employer: ref } }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
-    Application.aggregate([{ $match: { employer: ref } }, { $group: { _id: "$status", count: { $sum: 1 } } }]),
+    Job.aggregate([
+      { $match: { employer: ref } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
+    Application.aggregate([
+      { $match: { employer: ref } },
+      { $group: { _id: "$status", count: { $sum: 1 } } },
+    ]),
     Application.aggregate([
       { $match: { employer: ref, employerRating: { $gt: 0 } } },
-      { $group: { _id: null, average: { $avg: "$employerRating" }, count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: null,
+          average: { $avg: "$employerRating" },
+          count: { $sum: 1 },
+        },
+      },
     ]),
     Job.distinct("contactInfo", { employer: ref, contactInfo: { $ne: "" } }),
     Job.distinct("city", { employer: ref, city: { $ne: "" } }),
     Job.find({ employer: ref })
       .sort(newest)
       .limit(SECTION_LIMIT)
-      .select("jobTitle location salary salaryUnit status vacancies filledPositions createdAt")
+      .select(
+        "jobTitle location salary salaryUnit status vacancies filledPositions createdAt",
+      )
       .lean(),
     Application.find({ employer: ref })
       .sort(newest)
@@ -134,14 +155,20 @@ export async function getEmployerDetail(id) {
     Application.find({ employer: ref, employerRating: { $gt: 0 } })
       .sort({ employerRatedAt: -1, _id: -1 })
       .limit(REVIEW_LIMIT)
-      .select("job worker applicantName employerRating employerReview employerRatedAt")
+      .select(
+        "job worker applicantName employerRating employerReview employerRatedAt",
+      )
       .populate({ path: "job", select: "jobTitle" })
       .populate({ path: "worker", select: "name" })
       .lean(),
   ]);
 
-  const jobStatus = Object.fromEntries(jobsByStatus.map((s) => [s._id, s.count]));
-  const appStatus = Object.fromEntries(appsByStatus.map((s) => [s._id, s.count]));
+  const jobStatus = Object.fromEntries(
+    jobsByStatus.map((s) => [s._id, s.count]),
+  );
+  const appStatus = Object.fromEntries(
+    appsByStatus.map((s) => [s._id, s.count]),
+  );
   const sum = (obj) => Object.values(obj).reduce((n, v) => n + v, 0);
 
   const jobIds = jobs.map((j) => j._id);
@@ -171,9 +198,15 @@ export async function getEmployerDetail(id) {
       jobsByStatus: jobStatus,
       totalApplications: sum(appStatus),
       applicationsByStatus: appStatus,
-      activeWork: ACTIVE_WORK_STATUSES.reduce((n, s) => n + (appStatus[s] || 0), 0),
+      activeWork: ACTIVE_WORK_STATUSES.reduce(
+        (n, s) => n + (appStatus[s] || 0),
+        0,
+      ),
       completedWork: appStatus.completed || 0,
-      rating: { average: rating ? Math.round(rating.average * 10) / 10 : 0, count: rating?.count || 0 },
+      rating: {
+        average: rating ? Math.round(rating.average * 10) / 10 : 0,
+        count: rating?.count || 0,
+      },
     },
     jobs: jobs.map((j) => ({
       id: String(j._id),

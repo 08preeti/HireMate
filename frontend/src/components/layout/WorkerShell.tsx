@@ -220,7 +220,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
     const urgent = item.badge === "offers" || item.badge === "notifications";
     return (
       <span
-        className={`ml-auto min-w-[24px] rounded-full px-2 py-0.5 text-center text-[12px] font-semibold ${urgent ? "bg-[#e5484d] text-white" : active ? "bg-[#1f6bff] text-white" : "bg-[#edf1f7] text-[#5b6a88]"}`}
+        className={`ml-auto min-w-[24px] rounded-full px-2 py-0.5 text-center text-[12px] font-semibold ${urgent ? "bg-[#ef4444] text-white" : active ? "bg-[#9d7147] text-white" : "bg-white text-[#7d5836]"}`}
       >
         {n > 99 ? "99+" : n}
       </span>
@@ -237,7 +237,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
             <Link
               href={item.path}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-[14.5px] no-underline transition-colors ${active ? "bg-[#eaf2ff] font-semibold text-[#1a4fc4]" : "text-[#5b6a88] hover:bg-[#f3f6fb] hover:text-[#0b1b3d]"}`}
+              className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px] no-underline transition-colors ${active ? "bg-[var(--w-sidebar-active-bg)] font-semibold text-[var(--w-sidebar-active-fg)] shadow-sm" : "text-[var(--w-sidebar-text)] hover:bg-[var(--w-sidebar-hover)]"}`}
             >
               <Icon size={19} aria-hidden="true" />
               {label(item)}
@@ -250,7 +250,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setConfirmLogout(true)}
-          className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-[14.5px] text-[#5b6a88] transition-colors hover:bg-[#f3f6fb] hover:text-[#0b1b3d]"
+          className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-[14.5px] text-[var(--w-sidebar-text)] opacity-90 transition-colors hover:bg-[var(--w-sidebar-hover)] hover:opacity-100"
         >
           <FiLogOut size={19} aria-hidden="true" />{" "}
           {L("Logout", "लॉगआउट", "लॉगआउट")}
@@ -262,10 +262,10 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
   const profileCard = (
     <Link
       href="/worker-profile"
-      className={`mt-5 block rounded-lg border p-4 no-underline ${profileDone ? "border-[#bfe8d3] bg-[#f0fbf5]" : "border-[#e6ecf5] bg-[#f6f8fc]"}`}
+      className="mt-5 block rounded-xl border border-[var(--w-border)] bg-[var(--w-surface)] p-4 no-underline transition-colors hover:bg-[var(--w-surface-subtle)]"
     >
       <div
-        className={`flex items-center gap-2 text-[14px] font-semibold ${profileDone ? "text-[#047857]" : "text-[#0b1b3d]"}`}
+        className={`flex items-center gap-2 text-[14px] font-semibold ${profileDone ? "text-[var(--w-success-text)]" : "text-[var(--w-text)]"}`}
       >
         {profileDone ? (
           <FiCheckCircle size={16} aria-hidden="true" />
@@ -277,14 +277,14 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
           : `${L("Profile", "प्रोफ़ाइल", "प्रोफाइल")} ${profilePct}%`}
       </div>
       {!profileDone && (
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e6ecf5]">
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--w-track)]">
           <div
-            className="h-full rounded-full bg-[#1f6bff]"
+            className="h-full rounded-full bg-[var(--w-accent)]"
             style={{ width: `${profilePct}%` }}
           />
         </div>
       )}
-      <div className="mt-1.5 text-[12.5px] leading-snug text-[#5b6a88]">
+      <div className="mt-1.5 text-[12.5px] leading-snug text-[var(--w-text-muted)]">
         {profileDone
           ? L(
               "Ready to get better job matches!",
@@ -303,15 +303,15 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
   const tabs = TAB_PATHS.map((p) => NAV_ITEMS.find((i) => i.path === p)!);
 
   return (
-    <div className="font-app min-h-screen bg-[#f6f8fc] text-[#0b1b3d]">
-      <header className="sticky top-0 z-[900] flex h-[68px] items-center justify-between border-b border-[#e6ecf5] bg-white px-4 text-[#0b1b3d] sm:px-6">
-        <div className="flex items-center gap-3">
+    <div className="hm-worker-canvas font-app min-h-screen text-[var(--w-text)]">
+      <header className="hm-worker-glass-strong sticky top-0 z-[900] flex h-[68px] items-center justify-between border-b border-[var(--w-border)] pr-4 text-[var(--w-text)] sm:pr-6 lg:pr-6">
+        <div className="flex h-full items-center gap-3 pl-4 sm:pl-6 lg:w-[280px] lg:shrink-0 lg:justify-between lg:rounded-br-[24px] lg:border-r lg:border-[var(--w-sidebar-border)] lg:bg-[var(--w-sidebar)] lg:pl-5 lg:pr-4">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label={L("Open menu", "मेनू खोलें", "मेनू उघडा")}
             aria-expanded={drawerOpen}
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-[#33415f] hover:bg-[#f3f6fb] lg:hidden"
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-[var(--w-text-secondary)] hover:bg-[var(--w-surface-subtle)] lg:hidden"
           >
             <FiMenu size={22} aria-hidden="true" />
           </button>
@@ -319,14 +319,14 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
             href="/worker-dashboard"
             className="flex items-center gap-2.5 no-underline"
           >
-            <span className="flex h-[36px] w-[36px] items-center justify-center rounded-lg bg-[#1f6bff] text-[14px] font-extrabold tracking-tight text-white">
+            <span className="flex h-[36px] w-[36px] items-center justify-center rounded-lg bg-[var(--w-accent)] text-[14px] font-extrabold tracking-tight text-white lg:bg-[var(--w-sidebar-brand-bg)] lg:text-[var(--w-sidebar-brand-fg)]">
               HM
             </span>
-            <span className="hidden text-[20px] font-bold tracking-tight text-[#0b1b3d] min-[420px]:inline">
+            <span className="hidden text-[20px] font-bold tracking-tight text-[var(--w-text)] min-[420px]:inline lg:text-white">
               HireMate
             </span>
           </Link>
-          <span className="ml-1 hidden rounded-full border border-[#e6ecf5] bg-[#f6f8fc] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5b6a88] xl:inline">
+          <span className="ml-1 hidden rounded-full border border-white/35 bg-white/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white lg:inline">
             {L("Worker Portal", "कामगार पोर्टल", "कामगार पोर्टल")}
           </span>
         </div>
@@ -335,10 +335,10 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
           onSubmit={submitSearch}
           className="mx-6 hidden max-w-[640px] flex-1 md:block"
         >
-          <label className="flex items-center gap-3 rounded-lg border border-[#e6ecf5] bg-[#f6f8fc] px-4 py-2.5 transition-colors focus-within:border-[#9cbcf5] focus-within:bg-white">
+          <label className="hm-worker-glass-subtle flex items-center gap-3 rounded-xl px-4 py-2.5 transition-colors focus-within:border-[var(--w-accent)] focus-within:bg-[var(--w-surface)] focus-within:shadow-[0_0_0_3px_rgba(157,113,71,0.18)]">
             <FiSearch
               size={18}
-              className="shrink-0 text-[#8a96ae]"
+              className="shrink-0 text-[var(--w-text-dim)]"
               aria-hidden="true"
             />
             <input
@@ -350,22 +350,22 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
                 "काम, परिसर किंवा कौशल्याने नोकरी शोधा…",
               )}
               aria-label={L("Search jobs", "नौकरी खोजें", "नोकरी शोधा")}
-              className="w-full bg-transparent text-[14px] text-[#0b1b3d] outline-none placeholder:text-[#8a96ae]"
+              className="w-full bg-transparent text-[14px] text-[var(--w-text)] outline-none placeholder:text-[var(--w-text-dim)]"
             />
           </label>
         </form>
 
         <div className="flex items-center gap-2.5 sm:gap-4">
-          <label className="relative flex cursor-pointer items-center gap-2 rounded-lg border border-[#e6ecf5] bg-white px-3 py-2 text-[14px] text-[#33415f]">
+          <label className="hm-worker-glass-subtle relative flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[14px] text-[var(--w-text-secondary)] hover:border-[var(--w-accent)]">
             <FiGlobe size={16} aria-hidden="true" />
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as Language)}
               aria-label={L("Language", "भाषा", "भाषा")}
-              className="cursor-pointer appearance-none bg-transparent pr-5 text-[14px] text-[#33415f] outline-none"
+              className="cursor-pointer appearance-none bg-transparent pr-5 text-[14px] text-[var(--w-text)] outline-none"
             >
               {enabledLanguages.map((code) => (
-                <option key={code} value={code} className="text-black">
+                <option key={code} value={code} className="bg-white text-[#1f1914]">
                   {LANGUAGE_META[code].label}
                 </option>
               ))}
@@ -380,6 +380,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
           <NotificationBell
             role="worker"
             tone="light"
+            themed
             onUnreadChange={(n) =>
               setCounts((c) =>
                 c.notifications === n ? c : { ...c, notifications: n },
@@ -387,25 +388,25 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
             }
           />
 
-          <span className="hidden h-8 w-px bg-[#e6ecf5] sm:block" />
+          <span className="hidden h-8 w-px bg-[var(--w-divider)] sm:block" />
 
           <div className="relative">
             <button
               onClick={() => setMenuOpen((v) => !v)}
-              className="flex cursor-pointer items-center gap-2.5 rounded-full py-1 pl-1 pr-2 hover:bg-[#f3f6fb]"
+              className="flex cursor-pointer items-center gap-2.5 rounded-full py-1 pl-1 pr-2 hover:bg-[var(--w-surface-subtle)]"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
             >
-              <span className="relative flex h-[40px] w-[40px] items-center justify-center rounded-full bg-[#eaf2ff] text-[15px] font-bold text-[#1a4fc4]">
+              <span className="relative flex h-[40px] w-[40px] items-center justify-center rounded-full border border-[var(--w-accent-soft-border)] bg-[var(--w-accent-soft)] text-[15px] font-bold text-[var(--w-accent-text)]">
                 {initial}
-                <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-[#22c55e]" />
+                <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[var(--w-header)] bg-[#22c55e]" />
               </span>
               <span className="hidden max-w-[170px] text-left leading-tight sm:block">
                 <span className="flex items-center gap-1.5 truncate text-[14px] font-semibold">
                   {worker?.name}
                   <FiChevronDown size={14} aria-hidden="true" />
                 </span>
-                <span className="block truncate text-[12px] font-medium text-[#047857]">
+                <span className="block truncate text-[12px] font-medium text-[var(--w-accent-text)]">
                   {worker?.skills
                     ? `${localizedSkillText(worker.skills, language)} • `
                     : ""}
@@ -421,12 +422,12 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
                 />
                 <div
                   role="menu"
-                  className="absolute right-0 z-[960] mt-2 w-52 overflow-hidden rounded-xl border border-[#e6ecf5] bg-white py-1 text-[#0b1b3d] shadow-[0_8px_24px_rgba(20,50,110,0.10)]"
+                  className="hm-worker-glass-strong absolute right-0 z-[960] mt-2 w-52 overflow-hidden rounded-xl py-1 text-[var(--w-text)] shadow-xl"
                 >
                   <Link
                     href="/worker-profile"
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2.5 text-[14px] text-[#0b1b3d] no-underline hover:bg-[#f2f7ff]"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-[14px] text-[var(--w-text)] no-underline hover:bg-[var(--w-surface-subtle)]"
                   >
                     <FiUser size={16} />{" "}
                     {L("My Profile", "मेरी प्रोफ़ाइल", "माझी प्रोफाइल")}
@@ -434,7 +435,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
                   <Link
                     href="/worker-settings"
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2.5 text-[14px] text-[#0b1b3d] no-underline hover:bg-[#f2f7ff]"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-[14px] text-[var(--w-text)] no-underline hover:bg-[var(--w-surface-subtle)]"
                   >
                     <FiSettings size={16} />{" "}
                     {L("Settings", "सेटिंग्स", "सेटिंग्ज")}
@@ -444,7 +445,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
                       setMenuOpen(false);
                       setConfirmLogout(true);
                     }}
-                    className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2.5 text-left text-[14px] text-[#d6203a] hover:bg-red-50"
+                    className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2.5 text-left text-[14px] text-[var(--w-danger-text)] hover:bg-[var(--w-danger-bg)]"
                   >
                     <FiLogOut size={16} /> {L("Logout", "लॉगआउट", "लॉगआउट")}
                   </button>
@@ -463,17 +464,17 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
               "कामगार नेविगेशन",
               "कामगार नेव्हिगेशन",
             )}
-            className="sticky top-[68px] flex h-[calc(100vh-68px)] flex-col overflow-y-auto border-r border-[#e6ecf5] bg-white px-3.5 py-5 text-[#0b1b3d]"
+            className="hm-worker-glass-sidebar sticky top-[68px] flex h-[calc(100vh-68px)] flex-col overflow-y-auto px-3.5 py-5 text-white [scrollbar-color:rgba(255,255,255,0.45)_transparent] [scrollbar-width:thin]"
           >
             {navList}
             {profileCard}
             <div className="mt-auto pt-4">
-              <div className="rounded-lg border border-[#e6ecf5] bg-[#f6f8fc] p-3.5">
-                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-[#047857]">
-                  <FiShield size={15} aria-hidden="true" />{" "}
+              <div className="rounded-lg border border-white/25 bg-white/15 p-3.5">
+                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-white">
+                  <FiShield size={15} className="text-white" aria-hidden="true" />{" "}
                   {L("Verified Payouts", "सत्यापित भुगतान", "सत्यापित पेमेंट")}
                 </div>
-                <div className="mt-1.5 text-[12.5px] leading-snug text-[#5b6a88]">
+                <div className="mt-1.5 text-[12.5px] leading-snug text-white/90">
                   {L(
                     "Every gig on HireMate is protected by fair wage escrow guarantee.",
                     "हायरमेट पर हर काम उचित मज़दूरी एस्क्रो गारंटी से सुरक्षित है।",
@@ -496,17 +497,17 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
           aria-label={L("Menu", "मेनू", "मेनू")}
         >
           <div
-            className="absolute inset-0 bg-[rgba(11,27,61,0.35)]"
+            className="absolute inset-0 bg-[rgba(27,26,63,0.45)]"
             onClick={() => setDrawerOpen(false)}
           />
-          <nav className="absolute inset-y-0 left-0 flex w-[290px] max-w-[85vw] flex-col overflow-y-auto border-r border-[#e6ecf5] bg-white px-3.5 py-5 text-[#0b1b3d] shadow-[8px_0_24px_rgba(20,50,110,0.10)]">
+          <nav className="hm-worker-glass-sidebar absolute inset-y-0 left-0 flex w-[290px] max-w-[85vw] flex-col overflow-y-auto px-3.5 py-5 text-white shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
-              <span className="text-[18px] font-bold">HireMate</span>
+              <span className="text-[18px] font-bold text-white">HireMate</span>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label={L("Close menu", "मेनू बंद करें", "मेनू बंद करा")}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#33415f] hover:bg-[#f3f6fb]"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-white hover:bg-white/15"
               >
                 <FiX size={20} aria-hidden="true" />
               </button>
@@ -519,7 +520,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label={L("Quick navigation", "त्वरित नेविगेशन", "जलद नेव्हिगेशन")}
-        className="fixed inset-x-0 bottom-0 z-[900] flex border-t border-[#e6ecf5] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="hm-worker-glass-strong fixed inset-x-0 bottom-0 z-[900] flex border-t border-[var(--w-border)] pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {tabs.map((tab) => {
           const active = isActive(tab.path);
@@ -530,7 +531,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
               key={tab.path}
               href={tab.path}
               aria-current={active ? "page" : undefined}
-              className={`relative flex flex-1 flex-col items-center gap-1 pb-2 pt-2.5 no-underline ${active ? "text-[#1f6bff]" : "text-[#8a96ae]"}`}
+              className={`relative flex flex-1 flex-col items-center gap-1 pb-2 pt-2.5 no-underline ${active ? "text-[var(--w-accent-text)]" : "text-[var(--w-text-dim)]"}`}
             >
               <span className="relative">
                 <Icon size={21} aria-hidden="true" />
@@ -549,7 +550,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="flex flex-1 cursor-pointer flex-col items-center gap-1 pb-2 pt-2.5 text-[#8a96ae]"
+          className="flex flex-1 cursor-pointer flex-col items-center gap-1 pb-2 pt-2.5 text-[var(--w-text-dim)]"
         >
           <FiMenu size={21} aria-hidden="true" />
           <span className="text-[11px]">{L("More", "और", "आणखी")}</span>
@@ -559,6 +560,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
       <ConfirmDialog
         open={confirmLogout}
         danger
+        themed
         title={L("Log out?", "लॉगआउट करें?", "लॉगआउट करायचे?")}
         message={L(
           "Do you want to sign out of HireMate?",

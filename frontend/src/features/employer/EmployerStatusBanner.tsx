@@ -12,7 +12,7 @@ export default function EmployerStatusBanner({ account }: { account?: EmployerAc
 
   if (account.verificationStatus === "more_info_requested")
     return (
-      <div role="alert" className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50 px-5 py-4">
+      <div role="alert" className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-orange-200/80 bg-orange-50/80 backdrop-blur-md px-5 py-4 shadow-sm">
         <div className="flex items-start gap-3">
           <FiAlertCircle className="mt-0.5 shrink-0 text-orange-600" size={18} />
           <div>
@@ -36,7 +36,7 @@ export default function EmployerStatusBanner({ account }: { account?: EmployerAc
 
   if (account.status === "pending")
     return (
-      <div role="status" className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
+      <div role="status" className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-amber-200/80 bg-amber-50/80 backdrop-blur-md px-5 py-4 shadow-sm">
         <div className="flex items-start gap-3">
           <FiClock className="mt-0.5 shrink-0 text-amber-600" size={18} />
           <div>
@@ -61,7 +61,7 @@ export default function EmployerStatusBanner({ account }: { account?: EmployerAc
 
   if (account.status === "rejected" || account.verificationStatus === "rejected")
     return (
-      <div role="alert" className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-5 py-4">
+      <div role="alert" className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-rose-200/80 bg-rose-50/80 backdrop-blur-md px-5 py-4 shadow-sm">
         <div className="flex items-start gap-3">
           <FiAlertCircle className="mt-0.5 shrink-0 text-rose-600" size={18} />
           <div>
@@ -82,7 +82,7 @@ export default function EmployerStatusBanner({ account }: { account?: EmployerAc
 
   if (account.status === "active" && account.verified)
     return (
-      <div role="status" className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3">
+      <div role="status" className="flex items-center gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/80 backdrop-blur-md px-5 py-3 shadow-sm">
         <FiCheckCircle className="shrink-0 text-emerald-600" size={18} />
         <p className="m-0 text-[13.5px] font-medium text-emerald-900">Verified employer</p>
       </div>

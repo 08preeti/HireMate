@@ -101,7 +101,7 @@ export default function ApplicationSentDialog({
 
         <div className="px-6 pb-6">
           <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-light text-brand">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#eceefe] text-[#4f46e5]">
               <FiBriefcase size={18} aria-hidden="true" />
             </div>
             <div className="min-w-0">
@@ -142,7 +142,9 @@ export default function ApplicationSentDialog({
                   </span>
                   <span
                     className={`pt-[2px] text-[13.5px] leading-snug ${
-                      i === 1 ? "font-semibold text-brand" : "text-slate-600"
+                      i === 1
+                        ? "font-semibold text-[#4f46e5]"
+                        : "text-slate-600"
                     }`}
                   >
                     {text}
@@ -157,7 +159,7 @@ export default function ApplicationSentDialog({
               ref={primaryRef}
               type="button"
               onClick={onViewJobs}
-              className="w-full cursor-pointer rounded-xl bg-brand px-4 py-3.5 text-[15px] font-bold text-white shadow-[0_6px_16px_rgba(0,100,145,0.28)] transition-colors hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="w-full cursor-pointer rounded-xl bg-[#6366f1] px-4 py-3.5 text-[15px] font-bold text-white shadow-[0_6px_16px_rgba(99,102,241,0.30)] transition-colors hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               {L("View my jobs", "मेरे काम देखें", "माझी कामे पहा")}
             </button>

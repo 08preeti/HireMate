@@ -95,7 +95,7 @@ export default function EmployerWorkPage({
     );
   } else if (records.length === 0) {
     body = (
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+      <div className="flex flex-col items-center gap-2 hm-glass rounded-2xl border-dashed border-slate-300/80 px-6 py-14 text-center">
         <p className="m-0 text-[15px] font-semibold text-slate-900">
           {tr(mode === "active" ? "aw_empty" : "aw_doneEmpty")}
         </p>
@@ -112,7 +112,7 @@ export default function EmployerWorkPage({
     );
   } else if (visible.length === 0) {
     body = (
-      <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-[14.5px] text-slate-500">
+      <div className="hm-glass rounded-2xl border-dashed border-slate-300/80 px-6 py-10 text-center text-[14.5px] text-slate-500">
         {tr("aw_noGroup")}
       </div>
     );

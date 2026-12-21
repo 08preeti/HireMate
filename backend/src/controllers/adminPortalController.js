@@ -24,7 +24,11 @@ import {
   requestEmployerVerificationInfo,
   suspendEmployer,
 } from "../services/adminPortalEmployerService.js";
-import { getJobDetail, listJobs, moderateJob } from "../services/adminPortalJobService.js";
+import {
+  getJobDetail,
+  listJobs,
+  moderateJob,
+} from "../services/adminPortalJobService.js";
 import {
   getApplicationDetail,
   getWorkDetail,
@@ -113,7 +117,11 @@ export async function dashboard(req, res) {
 
 export async function analytics(req, res) {
   try {
-    const range = parseDateRange(req.query.from, req.query.to, Number(req.query.days) || 30);
+    const range = parseDateRange(
+      req.query.from,
+      req.query.to,
+      Number(req.query.days) || 30,
+    );
     if (range.error) {
       return res.status(400).json({ message: range.error });
     }
@@ -130,7 +138,11 @@ export async function analyticsExport(req, res) {
       return res.status(400).json({ message: "Choose a valid export type" });
     const range = parseDateRange(req.query.from, req.query.to, 30);
     if (range.error) return res.status(400).json({ message: range.error });
-    const csv = await exportAnalyticsCsv({ type, from: range.start, to: range.end });
+    const csv = await exportAnalyticsCsv({
+      type,
+      from: range.start,
+      to: range.end,
+    });
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader(
       "Content-Disposition",
@@ -840,7 +852,10 @@ export async function reportAskSide(req, res) {
 
 export async function reportEvidence(req, res) {
   try {
-    const file = await getAdminReportEvidence(req.params.id, req.params.evidenceId);
+    const file = await getAdminReportEvidence(
+      req.params.id,
+      req.params.evidenceId,
+    );
     res.set("Cache-Control", "private, no-store");
     res.set("X-Content-Type-Options", "nosniff");
     res.set("Content-Disposition", `inline; filename="${file.name}"`);
@@ -852,7 +867,9 @@ export async function reportEvidence(req, res) {
 
 export async function adminNotifications(req, res) {
   try {
-    res.json(dataResponse(await listAdminNotifications(req.admin._id, req.query)));
+    res.json(
+      dataResponse(await listAdminNotifications(req.admin._id, req.query)),
+    );
   } catch (err) {
     sendError(res, err, "Could not load notifications");
   }
@@ -860,7 +877,11 @@ export async function adminNotifications(req, res) {
 
 export async function adminNotificationRead(req, res) {
   try {
-    res.json(dataResponse(await markAdminNotificationRead(req.admin._id, req.params.id)));
+    res.json(
+      dataResponse(
+        await markAdminNotificationRead(req.admin._id, req.params.id),
+      ),
+    );
   } catch (err) {
     sendError(res, err, "Could not mark notification as read");
   }
