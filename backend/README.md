@@ -4,7 +4,7 @@
 npm install
 cp .env.example .env     # MONGODB_URI, JWT_SECRET required
 npm run dev              # or: npm start
-npm run check            # syntax check
+npm run check            # type check
 npm run seed             # optional sample jobs
 ```
 
