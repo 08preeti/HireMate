@@ -24,6 +24,7 @@ import {
 } from "../utils/reportRules.js";
 
 const CATEGORY_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_JOB_CATEGORIES = 5000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function getSettingsDocument() {
@@ -146,11 +147,11 @@ export async function updateSettings(req) {
   if (payload.jobCategories !== undefined) {
     if (
       !Array.isArray(payload.jobCategories) ||
-      payload.jobCategories.length > 100
+      payload.jobCategories.length > MAX_JOB_CATEGORIES
     )
       throw new HttpError(
         400,
-        "Job categories must be a list of up to 100 items",
+        `Job categories must be a list of up to ${MAX_JOB_CATEGORIES} items`,
       );
     const seen = new Set();
     settings.jobCategories = payload.jobCategories.map((item) => {
@@ -348,7 +349,6 @@ export async function updateSettings(req) {
           "Failed sign-in attempts before lockout must be between 5 and 20",
         );
       settings.security.maxLoginAttemptsPer15Minutes = attempts;
-      
     }
   }
 
