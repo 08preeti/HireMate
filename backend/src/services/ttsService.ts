@@ -418,5 +418,5 @@ export function getAudioBuffer(audioId) {
 
 export async function fetchAudioStream(audioUrl) {
   if (!audioUrl) throw new Error("Audio URL is required");
-  return fetch(audioUrl);
+  return fetch(audioUrl, { signal: AbortSignal.timeout(30_000) });
 }

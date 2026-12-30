@@ -53,7 +53,11 @@ export const NOTIFICATION_TYPES = [
 const notificationSchema = new mongoose.Schema(
   {
     recipient: { type: mongoose.Schema.Types.ObjectId, required: true },
-    role: { type: String, enum: ["worker", "employer", "admin"], required: true },
+    role: {
+      type: String,
+      enum: ["worker", "employer", "admin"],
+      required: true,
+    },
     type: { type: String, enum: NOTIFICATION_TYPES, required: true },
     title: { type: String, required: true },
     message: { type: String, default: "" },
@@ -71,6 +75,9 @@ const notificationSchema = new mongoose.Schema(
 
 notificationSchema.index({ recipient: 1, dedupeKey: 1 }, { unique: true });
 notificationSchema.index({ recipient: 1, role: 1, isRead: 1, createdAt: -1 });
+
+// The unfiltered notification list sorts by date, which the index above cannot do (isRead sits between).
+notificationSchema.index({ recipient: 1, role: 1, createdAt: -1 });
 
 const Notification = mongoose.model("Notification", notificationSchema);
 Notification.on("index", (err) => {

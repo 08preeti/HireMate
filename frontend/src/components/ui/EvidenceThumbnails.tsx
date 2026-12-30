@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchEvidenceBlobUrl, type EvidenceAttachment } from "@/services/reports";
+import {
+  fetchEvidenceBlobUrl,
+  type EvidenceAttachment,
+} from "@/services/reports";
 
 export default function EvidenceThumbnails({
   attachments,
@@ -60,6 +63,7 @@ export default function EvidenceThumbnails({
             {src ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
+                loading="lazy"
                 src={src}
                 alt={file.name || `Evidence ${idx + 1}`}
                 className="h-20 w-24 object-cover transition group-hover:opacity-90"

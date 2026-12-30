@@ -52,7 +52,10 @@ const employerSchema = new mongoose.Schema(
     },
     verificationSubmittedAt: Date,
     verificationReviewedAt: Date,
-    verificationReviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    verificationReviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Admin",
+    },
     verificationNotes: { type: String, default: "" },
     verificationMissingFields: { type: [String], default: [] },
     verificationHistory: {
@@ -77,7 +80,11 @@ const employerSchema = new mongoose.Schema(
           status: { type: String, default: "" },
           note: { type: String, default: "" },
           missingFields: { type: [String], default: [] },
-          actorType: { type: String, enum: ["worker", "employer", "admin", "system"], default: "system" },
+          actorType: {
+            type: String,
+            enum: ["worker", "employer", "admin", "system"],
+            default: "system",
+          },
           actorId: mongoose.Schema.Types.ObjectId,
           actorName: { type: String, default: "" },
           at: { type: Date, default: Date.now },
@@ -93,4 +100,7 @@ const employerSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-export default (mongoose.models.Employer as mongoose.Model<any>) || mongoose.model("Employer", employerSchema);
+employerSchema.index({ createdAt: -1, _id: -1 });
+
+export default (mongoose.models.Employer as mongoose.Model<any>) ||
+  mongoose.model("Employer", employerSchema);

@@ -59,7 +59,13 @@ export default function JobPhotoGallery({ urls, alt }: Props) {
               className={`h-[58px] w-[78px] shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 ${n === i ? "border-[#1a6cf0]" : "border-transparent opacity-80 hover:opacity-100"}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={u} alt="" className="h-full w-full object-cover" />
+              <img
+                loading="lazy"
+                decoding="async"
+                src={u}
+                alt=""
+                className="h-full w-full object-cover"
+              />
             </button>
           ))}
         </div>

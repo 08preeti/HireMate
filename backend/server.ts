@@ -5,7 +5,10 @@ import mongoose from "mongoose";
 import { startLocationCleanup } from "./src/services/locationService.js";
 import { attachTrackingSocket } from "./src/services/trackingSocket.js";
 import { startScheduler } from "./src/services/scheduler.js";
-import { backfillReportDueDates, backfillReportTargets } from "./src/services/reportBackfill.js";
+import {
+  backfillReportDueDates,
+  backfillReportTargets,
+} from "./src/services/reportBackfill.js";
 
 connectDB()
   .then(async () => {
@@ -22,7 +25,10 @@ connectDB()
     // Give older open reports their review deadline. Never blocks startup.
     try {
       const dated = await backfillReportDueDates();
-      if (dated) console.log(`⏱️  Set a review deadline on ${dated} older open report(s)`);
+      if (dated)
+        console.log(
+          `⏱️  Set a review deadline on ${dated} older open report(s)`,
+        );
     } catch (err) {
       console.error("[reports] deadline backfill skipped:", err.message);
     }
@@ -33,6 +39,12 @@ connectDB()
       console.log(`🚀 Server running on http://localhost:${env.port}`),
     );
     const io = attachTrackingSocket(server);
+
+    // Cut off clients that send their request too slowly. These limit receiving a request, not the
+    // response, so the notification stream stays open. keepAlive outlasts a typical proxy's 60 s.
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
+    server.requestTimeout = 120_000;
 
     // Render sends SIGTERM on every deploy: stop taking requests, then close the database.
     const shutdown = (signal) => {

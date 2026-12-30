@@ -3,7 +3,10 @@ import Notification from "../models/Notification.js";
 import Worker from "../models/Worker.js";
 import Application from "../models/Application.js";
 import Admin from "../models/Admin.js";
-import { ADMIN_ACCOUNT_TYPES, ADMIN_PERMISSIONS } from "../constants/adminRoles.js";
+import {
+  ADMIN_ACCOUNT_TYPES,
+  ADMIN_PERMISSIONS,
+} from "../constants/adminRoles.js";
 import { ROLES } from "../constants/roles.js";
 import { HttpError } from "../utils/httpError.js";
 import { distanceKm } from "../utils/geo.js";
@@ -64,7 +67,7 @@ async function pushCreated(upsertedIds, docs) {
       publish(
         hubKey(n.role, n.recipient),
         "notification",
-        publicShape((n as any)),
+        publicShape(n as any),
         String(n._id),
       );
   } catch (err) {
@@ -203,17 +206,22 @@ export const workerMatchesJob = (worker, job) =>
 
 export async function notifyMatchingWorkers(job) {
   try {
-    const workers = await Worker.find({
+    // Read workers in batches and keep only the matches, so memory does not grow with the user base.
+    let candidates = 0;
+    const matched = [];
+    const cursor = Worker.find({
       skills: { $exists: true, $nin: [null, ""] },
     })
       .select("skills location currentLocation notificationPrefs")
-      .lean();
-    const matched = workers.filter(
-      (w) =>
-        w.notificationPrefs?.jobMatches !== false && workerMatchesJob(w, job),
-    );
+      .lean()
+      .cursor({ batchSize: 500 });
+    for await (const w of cursor) {
+      candidates += 1;
+      if (w.notificationPrefs?.jobMatches !== false && workerMatchesJob(w, job))
+        matched.push(w);
+    }
     console.log(
-      `[notifications] job_match job=${job._id} candidates=${workers.length} matched=${matched.length}`,
+      `[notifications] job_match job=${job._id} candidates=${candidates} matched=${matched.length}`,
     );
 
     await createMany(
@@ -654,7 +662,10 @@ const MODERATED_COPY = {
   },
 };
 
-export async function notifyJobModerated(job, { status, reason = "" }: any = {}) {
+export async function notifyJobModerated(
+  job,
+  { status, reason = "" }: any = {},
+) {
   try {
     const copy = MODERATED_COPY[status];
     if (!copy || !job?.employer) return;
@@ -692,7 +703,11 @@ const UNAVAILABLE_COPY = {
     `${name} was removed by HireMate moderation. Your confirmed work was not cancelled automatically. Please check with the employer or contact HireMate support before you go.`,
 };
 
-export async function notifyJobUnavailable(job, _moderationStatus, affected = []) {
+export async function notifyJobUnavailable(
+  job,
+  _moderationStatus,
+  affected = [],
+) {
   try {
     if (!affected.length) return;
     const name = jobName(job);
@@ -739,14 +754,20 @@ export async function listNotifications(auth, { page, limit, filter }) {
     ...(filter === "read" && { isRead: true }),
   };
 
+  // .then() turns the query into one promise that can safely be awaited twice.
+  const countUnread = Notification.countDocuments({
+    ...scope(auth),
+    isRead: false,
+  }).then((n) => n);
   const [notifications, total, unreadCount] = await Promise.all([
     Notification.find(query)
       .sort({ createdAt: -1 })
       .skip((p - 1) * l)
       .limit(l)
       .lean(),
-    Notification.countDocuments(query),
-    Notification.countDocuments({ ...scope(auth), isRead: false }),
+    // With the "unread" filter both totals are the same query: run it once.
+    filter === "unread" ? countUnread : Notification.countDocuments(query),
+    countUnread,
   ]);
   return {
     notifications,
@@ -824,7 +845,14 @@ export async function deleteNotification(auth, id) {
  * Note: a user whose appeal is denied stays suspended and cannot open the notification list,
  * so the same text is also returned by GET /api/appeals/mine (the page they CAN open).
  */
-export async function notifyAppealDecision({ role, recipient, reference, decision, note, kind = "account_suspension" }) {
+export async function notifyAppealDecision({
+  role,
+  recipient,
+  reference,
+  decision,
+  note,
+  kind = "account_suspension",
+}) {
   if (!recipient || !["worker", "employer"].includes(role)) return;
   const approved = decision === "approved";
   const tail = note ? ` Message from the team: ${note}` : "";
@@ -886,8 +914,14 @@ export async function notifyReportUpdate(report, status) {
   if (!copy || !report?.reporterId) return;
   if (!["worker", "employer"].includes(report.reporterType)) return;
   const isClosing = status === "resolved" || status === "rejected";
-  const customMessage = isClosing && report.reporterOutcomeMessage ? report.reporterOutcomeMessage : "";
-  const closeStamp = isClosing && report.closedAt ? `:${new Date(report.closedAt).getTime()}` : "";
+  const customMessage =
+    isClosing && report.reporterOutcomeMessage
+      ? report.reporterOutcomeMessage
+      : "";
+  const closeStamp =
+    isClosing && report.closedAt
+      ? `:${new Date(report.closedAt).getTime()}`
+      : "";
   await createMany(
     [
       {
@@ -895,7 +929,8 @@ export async function notifyReportUpdate(report, status) {
         role: report.reporterType,
         type: copy.type,
         title: copy.title,
-        message: customMessage || copy.message(report.reference, report.subjectLabel),
+        message:
+          customMessage || copy.message(report.reference, report.subjectLabel),
         dedupeKey: `report:${report.reference}:${status}${closeStamp}`,
       },
     ],
@@ -906,13 +941,17 @@ export async function notifyReportUpdate(report, status) {
 const SUBJECT_COPY = {
   received: (ref, label, isJob) => ({
     type: "report_received",
-    title: isJob ? "A report was filed about your job" : "A report was filed about you",
+    title: isJob
+      ? "A report was filed about your job"
+      : "A report was filed about you",
     message: `Report ${ref}${label ? ` (${label})` : ""} is waiting for review by our team. The reporter's identity is not shared. You can follow it under My Reports → Reports about me.`,
     dedupeKey: `report_subject:${ref}:received`,
   }),
   disclosure: (ref, label, isJob, text) => ({
     type: "report_received",
-    title: isJob ? "A report was filed about your job" : "A report was filed about you",
+    title: isJob
+      ? "A report was filed about your job"
+      : "A report was filed about you",
     message: text
       ? `${text} (Report ${ref})`
       : `Report ${ref}${label ? ` (${label})` : ""} is under review by our team. See My Reports → Reports about me.`,
@@ -920,7 +959,9 @@ const SUBJECT_COPY = {
   }),
   ask_side: (ref, label, isJob, text) => ({
     type: "report_received",
-    title: isJob ? "Our team asked for your side on a job report" : "Our team asked for your side on a report",
+    title: isJob
+      ? "Our team asked for your side on a job report"
+      : "Our team asked for your side on a report",
     message: `${text} (Report ${ref})`,
     dedupeKey: `report_subject:${ref}:ask_side:${Date.now()}`,
   }),
@@ -946,11 +987,30 @@ const SUBJECT_COPY = {
  */
 export async function notifyReportSubject(report, kind, account, text = "") {
   const build = SUBJECT_COPY[kind];
-  if (!build || !account?.id || !["worker", "employer"].includes(account.type)) return;
-  const stamp = kind === "outcome" && report.closedAt ? new Date(report.closedAt).getTime() : "";
-  const copy = build(report.reference, report.subjectLabel, report.subjectType === "job", text, stamp);
+  if (!build || !account?.id || !["worker", "employer"].includes(account.type))
+    return;
+  const stamp =
+    kind === "outcome" && report.closedAt
+      ? new Date(report.closedAt).getTime()
+      : "";
+  const copy = build(
+    report.reference,
+    report.subjectLabel,
+    report.subjectType === "job",
+    text,
+    stamp,
+  );
   await createMany(
-    [{ recipient: account.id, role: account.type, type: copy.type, title: copy.title, message: copy.message, dedupeKey: copy.dedupeKey }],
+    [
+      {
+        recipient: account.id,
+        role: account.type,
+        type: copy.type,
+        title: copy.title,
+        message: copy.message,
+        dedupeKey: copy.dedupeKey,
+      },
+    ],
     "report_subject",
   );
 }
@@ -958,8 +1018,17 @@ export async function notifyReportSubject(report, kind, account, text = "") {
 /**
  * Notifies one or more admin accounts (e.g. escalation, overdue alert). Best effort and deduped.
  */
-export async function notifyAdmins({ adminIds = [], type, title, message, dedupeKey, meta }) {
-  const uniqueIds = [...new Set(adminIds.map(String))].filter((id) => mongoose.isValidObjectId(id));
+export async function notifyAdmins({
+  adminIds = [],
+  type,
+  title,
+  message,
+  dedupeKey,
+  meta,
+}) {
+  const uniqueIds = [...new Set(adminIds.map(String))].filter((id) =>
+    mongoose.isValidObjectId(id),
+  );
   if (!uniqueIds.length) return { created: 0, existing: 0 };
   return createMany(
     uniqueIds.map((id) => ({
@@ -975,22 +1044,36 @@ export async function notifyAdmins({ adminIds = [], type, title, message, dedupe
   );
 }
 
-export async function listAdminNotifications(adminId, { page = 1, limit = 20 } = {}) {
-  return listNotifications({ id: adminId, role: "admin" }, ({ page, limit } as any));
+export async function listAdminNotifications(
+  adminId,
+  { page = 1, limit = 20 } = {},
+) {
+  return listNotifications({ id: adminId, role: "admin" }, {
+    page,
+    limit,
+  } as any);
 }
 
 export async function markAdminNotificationRead(adminId, id) {
   return markRead({ id: adminId, role: "admin" }, id);
 }
 
-export async function notifyModerationAdmins({ type, title, message, dedupeKey, meta, excludeAdminId }: any = {}) {
-  const admins = await (Admin as any).find({
-    status: "active",
-    $or: [
-      { accountType: ADMIN_ACCOUNT_TYPES.SUPER_ADMIN },
-      { permissions: ADMIN_PERMISSIONS.REPORTS_MANAGE },
-    ],
-  })
+export async function notifyModerationAdmins({
+  type,
+  title,
+  message,
+  dedupeKey,
+  meta,
+  excludeAdminId,
+}: any = {}) {
+  const admins = await (Admin as any)
+    .find({
+      status: "active",
+      $or: [
+        { accountType: ADMIN_ACCOUNT_TYPES.SUPER_ADMIN },
+        { permissions: ADMIN_PERMISSIONS.REPORTS_MANAGE },
+      ],
+    })
     .select("_id")
     .lean();
   const ids = admins
@@ -1008,7 +1091,8 @@ export async function notifySuspensionExpired({ role, recipient }) {
         role,
         type: "suspension_expired",
         title: "Your temporary suspension has ended",
-        message: "Your temporary suspension period is over and your account is active again.",
+        message:
+          "Your temporary suspension period is over and your account is active again.",
         dedupeKey: `suspension_expired:${role}:${recipient}:${Date.now()}`,
       },
     ],
@@ -1036,7 +1120,9 @@ export async function notifyUserVerification({
         title,
         message,
         meta,
-        dedupeKey: dedupeKey || `${type}:${role}:${recipient}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+        dedupeKey:
+          dedupeKey ||
+          `${type}:${role}:${recipient}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
       },
     ],
     type,
@@ -1050,14 +1136,16 @@ export async function notifyVerificationAdmins({
   meta,
   dedupeKey,
 }) {
-  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) return { created: 0, existing: 0 };
-  const admins = await (Admin as any).find({
-    status: "active",
-    $or: [
-      { accountType: ADMIN_ACCOUNT_TYPES.SUPER_ADMIN },
-      { permissions: ADMIN_PERMISSIONS.USERS_MANAGE },
-    ],
-  })
+  if (mongoose.connection.readyState !== 1 || !mongoose.connection.db)
+    return { created: 0, existing: 0 };
+  const admins = await (Admin as any)
+    .find({
+      status: "active",
+      $or: [
+        { accountType: ADMIN_ACCOUNT_TYPES.SUPER_ADMIN },
+        { permissions: ADMIN_PERMISSIONS.USERS_MANAGE },
+      ],
+    })
     .select("_id")
     .lean();
   const ids = admins.map((a) => String(a._id));
@@ -1068,6 +1156,8 @@ export async function notifyVerificationAdmins({
     title,
     message,
     meta,
-    dedupeKey: dedupeKey || `${type}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+    dedupeKey:
+      dedupeKey ||
+      `${type}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
   });
 }

@@ -21,7 +21,12 @@ const workerSchema = new mongoose.Schema(
     governmentIdMasked: { type: String, default: "" },
 
     // Admin moderation (backward-compatible: every existing worker is active).
-    status: { type: String, enum: ["active", "suspended"], default: "active", index: true },
+    status: {
+      type: String,
+      enum: ["active", "suspended"],
+      default: "active",
+      index: true,
+    },
     verified: { type: Boolean, default: false },
     verificationStatus: {
       type: String,
@@ -30,7 +35,10 @@ const workerSchema = new mongoose.Schema(
     },
     verificationSubmittedAt: Date,
     verificationReviewedAt: Date,
-    verificationReviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin" },
+    verificationReviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Admin",
+    },
     verificationNotes: { type: String, default: "" },
     verificationMissingFields: { type: [String], default: [] },
     approvedAt: Date,
@@ -60,7 +68,11 @@ const workerSchema = new mongoose.Schema(
           status: { type: String, default: "" },
           note: { type: String, default: "" },
           missingFields: { type: [String], default: [] },
-          actorType: { type: String, enum: ["worker", "employer", "admin", "system"], default: "system" },
+          actorType: {
+            type: String,
+            enum: ["worker", "employer", "admin", "system"],
+            default: "system",
+          },
           actorId: mongoose.Schema.Types.ObjectId,
           actorName: { type: String, default: "" },
           at: { type: Date, default: Date.now },
@@ -102,6 +114,8 @@ workerSchema.index(
   { phone: 1 },
   { unique: true, partialFilterExpression: { phone: { $type: "string" } } },
 );
+
+workerSchema.index({ createdAt: -1, _id: -1 });
 
 const Worker = mongoose.model("Worker", workerSchema);
 

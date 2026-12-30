@@ -376,8 +376,33 @@ export default function EmployerDashboard() {
     fetchLive();
     if ("Notification" in window && Notification.permission === "default")
       Notification.requestPermission();
-    const iv = setInterval(fetchLive, 5000);
-    return () => clearInterval(iv);
+    // Every 10 s while visible. A hidden tab only keeps polling (every 30 s) if it may raise a desktop
+    // notification about a worker's status; otherwise it waits until the user returns.
+    let busy = false;
+    let hiddenTicks = 0;
+    const poll = () => {
+      if (busy) return;
+      busy = true;
+      void fetchLive().finally(() => {
+        busy = false;
+      });
+    };
+    const iv = setInterval(() => {
+      if (document.hidden) {
+        const canNotify =
+          "Notification" in window && Notification.permission === "granted";
+        if (!canNotify || ++hiddenTicks % 3 !== 0) return;
+      }
+      poll();
+    }, 10_000);
+    const onVisible = () => {
+      if (!document.hidden) poll();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(iv);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [fetchDashboard, fetchLive]);
 
   const activeJobs =

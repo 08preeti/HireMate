@@ -15,7 +15,11 @@ import {
 import { jobRef } from "./adminPortalShapers.js";
 import { applicationSummary, workerSummary } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
-import { reportsAgainstAccount, reporterStandingForAccount, strikesForAccount } from "./adminAccountReports.js";
+import {
+  reportsAgainstAccount,
+  reporterStandingForAccount,
+  strikesForAccount,
+} from "./adminAccountReports.js";
 import {
   adminApproveProfile,
   adminRejectProfile,
@@ -40,16 +44,28 @@ export function buildWorkerFilter(rawQuery: any = {}) {
   const filter: any = {};
   if (rawQuery.status === "suspended") filter.status = "suspended";
   else if (rawQuery.status === "active") filter.status = { $ne: "suspended" };
-  if (["pending", "more_info_requested", "rejected"].includes(rawQuery.verificationStatus)) {
+  if (
+    ["pending", "more_info_requested", "rejected"].includes(
+      rawQuery.verificationStatus,
+    )
+  ) {
     filter.verificationStatus = rawQuery.verificationStatus;
   } else if (rawQuery.verificationStatus === "approved") {
     filter.$and = [
       ...(filter.$and || []),
-      { $or: [{ verificationStatus: "approved" }, { verificationStatus: { $exists: false } }, { verificationStatus: null }] },
+      {
+        $or: [
+          { verificationStatus: "approved" },
+          { verificationStatus: { $exists: false } },
+          { verificationStatus: null },
+        ],
+      },
     ];
   }
-  if (rawQuery.availability === "available") filter["availability.isAvailable"] = { $ne: false };
-  if (rawQuery.availability === "unavailable") filter["availability.isAvailable"] = false;
+  if (rawQuery.availability === "available")
+    filter["availability.isAvailable"] = { $ne: false };
+  if (rawQuery.availability === "unavailable")
+    filter["availability.isAvailable"] = false;
   if (rawQuery.availability === "busy") filter._id = null; // no stored "busy" flag
   const skill = cleanText(rawQuery.skill, 100);
   if (skill) filter.skills = new RegExp(`^${escapeRegex(skill)}$`, "i");
@@ -94,7 +110,12 @@ export async function listWorkers(rawQuery: any = {}) {
 
   const sort = SORTS[rawQuery.sort] || SORTS.newest;
   const [rows, total] = await Promise.all([
-    Worker.find(filter).sort(sort).skip(skip).limit(limit).lean(),
+    Worker.find(filter)
+      .select("-otp -otpExpires -otpAttempts -verificationHistory")
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .lean(),
     Worker.countDocuments(filter),
   ]);
 
@@ -109,11 +130,16 @@ export async function listWorkers(rawQuery: any = {}) {
         { $group: { _id: "$worker", count: { $sum: 1 } } },
       ])
     : [];
-  const completedById = new Map(completedCounts.map((row) => [String(row._id), row.count]));
+  const completedById = new Map(
+    completedCounts.map((row) => [String(row._id), row.count]),
+  );
 
   return paginated(
     rows.map((worker) => ({
-      ...workerSummary({ ...worker, completedJobs: completedById.get(String(worker._id)) || 0 }),
+      ...workerSummary({
+        ...worker,
+        completedJobs: completedById.get(String(worker._id)) || 0,
+      }),
     })),
     total,
     page,
@@ -122,7 +148,8 @@ export async function listWorkers(rawQuery: any = {}) {
 }
 
 export async function getWorkerDetail(id) {
-  if (!mongoose.isValidObjectId(id)) throw new HttpError(404, "Worker not found");
+  if (!mongoose.isValidObjectId(id))
+    throw new HttpError(404, "Worker not found");
   const worker = await Worker.findById(id).lean();
   if (!worker) throw new HttpError(404, "Worker not found");
 
@@ -131,11 +158,27 @@ export async function getWorkerDetail(id) {
     .limit(50)
     .lean();
 
-  const jobIds = [...new Set(applications.map((a) => a.job).filter(Boolean).map(String))];
-  const employerIds = [...new Set(applications.map((a) => a.employer).filter(Boolean).map(String))];
+  const jobIds = [
+    ...new Set(
+      applications
+        .map((a) => a.job)
+        .filter(Boolean)
+        .map(String),
+    ),
+  ];
+  const employerIds = [
+    ...new Set(
+      applications
+        .map((a) => a.employer)
+        .filter(Boolean)
+        .map(String),
+    ),
+  ];
   const [jobs, employers, statusCounts, completed] = await Promise.all([
     jobIds.length ? Job.find({ _id: { $in: jobIds } }).lean() : [],
-    employerIds.length ? (Employer as any).find({ _id: { $in: employerIds } }).lean() : [],
+    employerIds.length
+      ? (Employer as any).find({ _id: { $in: employerIds } }).lean()
+      : [],
     Application.aggregate([
       { $match: { worker: worker._id } },
       { $group: { _id: "$status", count: { $sum: 1 } } },
@@ -145,7 +188,9 @@ export async function getWorkerDetail(id) {
   const jobById = mapById(jobs);
   const employerById = mapById(employers);
 
-  const stats = Object.fromEntries(statusCounts.map((row) => [row._id, row.count]));
+  const stats = Object.fromEntries(
+    statusCounts.map((row) => [row._id, row.count]),
+  );
   const detailed = workerSummary({ ...worker, completedJobs: completed });
 
   const [reports, strikes, reportingActivity, docs] = await Promise.all([
@@ -154,7 +199,9 @@ export async function getWorkerDetail(id) {
     reporterStandingForAccount("worker", worker._id),
     listVerificationDocuments("worker", worker._id, { forAdmin: true }),
   ]);
-  const verification = await buildVerificationSummary("worker", worker, docs, { forAdmin: true });
+  const verification = await buildVerificationSummary("worker", worker, docs, {
+    forAdmin: true,
+  });
 
   return {
     ...detailed,
@@ -174,7 +221,15 @@ export async function getWorkerDetail(id) {
       }),
     ),
     workHistory: applications
-      .filter((application) => ["confirmed", "on_the_way", "arrived", "completed", "cancelled"].includes(application.status))
+      .filter((application) =>
+        [
+          "confirmed",
+          "on_the_way",
+          "arrived",
+          "completed",
+          "cancelled",
+        ].includes(application.status),
+      )
       .slice(0, 25)
       .map((application) => ({
         id: String(application._id),
@@ -186,19 +241,28 @@ export async function getWorkerDetail(id) {
         workStartedAt: application.workStartedAt || application.updatedAt,
         workCompletedAt: application.completedAt || null,
         appliedAt: application.createdAt,
-        worker: { id: detailed.id, fullName: detailed.fullName, city: detailed.city },
+        worker: {
+          id: detailed.id,
+          fullName: detailed.fullName,
+          city: detailed.city,
+        },
         employer: employerById.get(String(application.employer))
           ? {
               id: String(application.employer),
-              companyName: (employerById.get(String(application.employer)) as any).companyName,
-              city: (employerById.get(String(application.employer)) as any).city || "",
+              companyName: (
+                employerById.get(String(application.employer)) as any
+              ).companyName,
+              city:
+                (employerById.get(String(application.employer)) as any).city ||
+                "",
             }
           : null,
         job: jobById.get(String(application.job))
           ? {
               id: String(application.job),
               title: jobRef(jobById.get(String(application.job))).title,
-              category: (jobById.get(String(application.job)) as any).category || "",
+              category:
+                (jobById.get(String(application.job)) as any).category || "",
               location: jobRef(jobById.get(String(application.job))).location,
             }
           : null,
@@ -211,10 +275,13 @@ export async function getWorkerDetail(id) {
 export async function suspendWorker(req) {
   const worker = await Worker.findById(req.params.id);
   if (!worker) throw new HttpError(404, "Worker not found");
-  if (worker.status === "suspended") throw new HttpError(409, "This worker is already suspended.");
+  if (worker.status === "suspended")
+    throw new HttpError(409, "This worker is already suspended.");
   const reason = cleanText(req.body?.reason, 1000);
-  if (reason.length < 5) throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
-  if (req.body?.confirmation !== true) throw new HttpError(400, "Confirm this action before continuing.");
+  if (reason.length < 5)
+    throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
+  if (req.body?.confirmation !== true)
+    throw new HttpError(400, "Confirm this action before continuing.");
 
   const duration = req.body?.duration || "permanent";
   const suspendedUntil = suspendedUntilFor(duration);
@@ -241,7 +308,8 @@ export async function suspendWorker(req) {
 export async function reactivateWorker(req) {
   const worker = await Worker.findById(req.params.id);
   if (!worker) throw new HttpError(404, "Worker not found");
-  if (worker.status === "active") throw new HttpError(409, "This worker is already active.");
+  if (worker.status === "active")
+    throw new HttpError(409, "This worker is already active.");
   const previousReason = worker.suspensionReason;
 
   worker.status = "active";
@@ -257,7 +325,10 @@ export async function reactivateWorker(req) {
     targetType: "worker",
     targetId: worker._id,
     targetLabel: worker.name,
-    details: { reason: cleanText(req.body?.reason, 1000), previousSuspensionReason: previousReason },
+    details: {
+      reason: cleanText(req.body?.reason, 1000),
+      previousSuspensionReason: previousReason,
+    },
   });
 
   return { status: worker.status };
@@ -265,6 +336,7 @@ export async function reactivateWorker(req) {
 
 export const approveWorker = (req) => adminApproveProfile(req, "worker");
 export const rejectWorker = (req) => adminRejectProfile(req, "worker");
-export const requestWorkerVerificationInfo = (req) => adminRequestMoreInfo(req, "worker");
+export const requestWorkerVerificationInfo = (req) =>
+  adminRequestMoreInfo(req, "worker");
 export const getWorkerVerificationDocument = (req) =>
   streamVerificationDoc("worker", req.params.id, req.params.docId);

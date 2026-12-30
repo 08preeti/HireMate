@@ -1,7 +1,11 @@
 import Admin from "../models/Admin.js";
 import AdminSession from "../models/AdminSession.js";
 import { env } from "../config/env.js";
-import { ADMIN_ACCOUNT_TYPES, ADMIN_STATUS, hasAdminPermission } from "../constants/adminRoles.js";
+import {
+  ADMIN_ACCOUNT_TYPES,
+  ADMIN_STATUS,
+  hasAdminPermission,
+} from "../constants/adminRoles.js";
 import { HttpError, sendError } from "../utils/httpError.js";
 import { safeEqualHex, sha256 } from "../utils/adminCrypto.js";
 import { verifyAdminAccessToken } from "../utils/adminToken.js";
@@ -28,12 +32,15 @@ export function parseCookies(header) {
   return out;
 }
 
-export const readAdminCookie = (req, name) => parseCookies(req.headers.cookie)[name];
+export const readAdminCookie = (req, name) =>
+  parseCookies(req.headers.cookie)[name];
 
 /** 503 when ADMIN_JWT_SECRET is missing / weak — the portal is simply switched off. */
 export function requireAdminEnabled(req, res, next) {
   if (!env.admin.enabled)
-    return res.status(503).json({ message: "The admin portal is not configured on this server" });
+    return res
+      .status(503)
+      .json({ message: "The admin portal is not configured on this server" });
   return next();
 }
 
@@ -62,7 +69,11 @@ export function adminRequestGuard(req, res, next) {
 /** CSRF layer 2 — per-session token (returned in JSON, held in memory by the SPA) checked against its stored hash. */
 export function assertAdminCsrf(req, session) {
   const token = req.get("x-csrf-token");
-  if (!token || !session?.csrfHash || !safeEqualHex(sha256(token), session.csrfHash))
+  if (
+    !token ||
+    !session?.csrfHash ||
+    !safeEqualHex(sha256(token), session.csrfHash)
+  )
     throw new HttpError(403, "Invalid or missing CSRF token");
 }
 
@@ -87,7 +98,11 @@ export async function resolveAdminFromRequest(req) {
 
   const { adminId, sessionId, tokenVersion } = verifyAdminAccessToken(token);
 
-  const session = await (AdminSession as any).findById(sessionId);
+  // Both ids come from the verified token, so the two lookups can run side by side.
+  const [session, admin] = await Promise.all([
+    (AdminSession as any).findById(sessionId),
+    (Admin as any).findById(adminId),
+  ]);
   const now = new Date();
   if (
     !session ||
@@ -99,7 +114,6 @@ export async function resolveAdminFromRequest(req) {
   )
     throw new HttpError(401, "Your admin session is no longer valid");
 
-  const admin = await (Admin as any).findById(adminId);
   if (
     !admin ||
     admin.status !== ADMIN_STATUS.ACTIVE ||
@@ -127,7 +141,8 @@ export async function authenticateAdmin(req, res, next) {
  * admins — granting `admins.manage` to a Staff Admin must never be enough.
  */
 export const requireSuperAdmin = (req, res, next) => {
-  if (!req.admin) return res.status(401).json({ message: "Admin authentication required" });
+  if (!req.admin)
+    return res.status(401).json({ message: "Admin authentication required" });
   if (req.admin.accountType !== ADMIN_ACCOUNT_TYPES.SUPER_ADMIN)
     return res.status(403).json({ message: "Super Admin access required" });
   return next();
@@ -137,8 +152,11 @@ export const requireSuperAdmin = (req, res, next) => {
 export const requireAdminPermission =
   (...permissions) =>
   (req, res, next) => {
-    if (!req.admin) return res.status(401).json({ message: "Admin authentication required" });
+    if (!req.admin)
+      return res.status(401).json({ message: "Admin authentication required" });
     if (!permissions.every((p) => hasAdminPermission(req.admin, p)))
-      return res.status(403).json({ message: "You do not have permission to do this" });
+      return res
+        .status(403)
+        .json({ message: "You do not have permission to do this" });
     return next();
   };

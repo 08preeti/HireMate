@@ -23,6 +23,7 @@ export async function sendOtpSms(phone, otp) {
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: body.toString(),
+      signal: AbortSignal.timeout(10_000),
     });
     const smsData: any = await smsRes.json();
 

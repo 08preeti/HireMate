@@ -8,7 +8,12 @@ import { notifyMatchingWorkers } from "./notificationService.js";
 import { composeDescription } from "../constants/jobRules.js";
 import { loggable } from "../utils/privacy.js";
 import { resolvePhotos } from "./jobPhotos.js";
-import { resolveNewJobCategory, attachCategoryMediaToJob, attachCategoryMediaToJobs } from "./platformSettings.js";
+import { withSchemaDefaults } from "../utils/leanDefaults.js";
+import {
+  resolveNewJobCategory,
+  attachCategoryMediaToJob,
+  attachCategoryMediaToJobs,
+} from "./platformSettings.js";
 import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
 import { createReport } from "./reportService.js";
 import {
@@ -79,8 +84,14 @@ export async function createJob(employerId, fields) {
 export async function listActiveJobs() {
   const jobs = await Job.find({ status: "active", ...publicJobFilter() })
     .select(`-contactInfo ${ADMIN_ONLY_JOB_FIELDS}`)
-    .sort({ createdAt: -1 });
-  const counted = await withVacancyCountsFor(jobs);
+    .sort({ createdAt: -1, _id: 1 })
+    .lean();
+  const omitted = `contactInfo ${ADMIN_ONLY_JOB_FIELDS}`
+    .replace(/-/g, "")
+    .split(/\s+/);
+  const counted = await withVacancyCountsFor(
+    withSchemaDefaults(Job.schema, jobs, omitted),
+  );
   return attachCategoryMediaToJobs(counted);
 }
 
@@ -88,8 +99,7 @@ export async function getPublicJob(id, auth) {
   const job = await Job.findById(id).select("-contactInfo");
   if (!job) throw new HttpError(404, "Job not found");
   const isOwner =
-    auth?.role === ROLES.EMPLOYER &&
-    String(job.employer) === String(auth.id);
+    auth?.role === ROLES.EMPLOYER && String(job.employer) === String(auth.id);
 
   if (auth?.role !== ROLES.WORKER) {
     if (!isJobPublic(job) && !isOwner)
@@ -100,7 +110,7 @@ export async function getPublicJob(id, auth) {
   }
 
   const mine = [{ worker: auth.id }];
-  if (auth.phone) mine.push(({ applicantContact: auth.phone } as any));
+  if (auth.phone) mine.push({ applicantContact: auth.phone } as any);
   if (!isJobPublic(job)) {
     const hasApplied = await Application.exists({ job: job._id, $or: mine });
     if (!hasApplied) throw new HttpError(404, "Job not found");
@@ -141,13 +151,13 @@ export async function reportJob(id, workerId, reasonInput, category) {
   )
     throw new HttpError(400, "Reason must be text");
   // Saved as a real Report so it appears in the Super Admin Reports queue.
-  const result = await createReport(({
+  const result = await createReport({
     reporter: { id: workerId, role: ROLES.WORKER },
     targetType: "job",
     targetId: id,
     reason: reasonInput ?? "",
     category,
-  } as any));
+  } as any);
   return {
     success: true,
     message: "Report submitted. We will review this job.",
@@ -159,10 +169,18 @@ export async function getJobPhoto(id, index) {
   const i = Number(index);
   if (!mongoose.isValidObjectId(id) || !Number.isInteger(i) || i < 0)
     throw new HttpError(404, "Photo not found");
-  const job = await Job.findById(id).select("+photos");
-  if (!job || job.moderationStatus === "rejected" || job.moderationStatus === "suspended")
+  // Fetch only the requested photo, not every photo stored on the job.
+  const job: any = await Job.findById(id, {
+    moderationStatus: 1,
+    photos: { $slice: [i, 1] },
+  });
+  if (
+    !job ||
+    job.moderationStatus === "rejected" ||
+    job.moderationStatus === "suspended"
+  )
     throw new HttpError(404, "Photo not found");
-  const photo = job?.photos?.[i];
+  const photo = job?.photos?.[0];
   if (!photo) throw new HttpError(404, "Photo not found");
   return { contentType: photo.contentType, data: photo.data };
 }
