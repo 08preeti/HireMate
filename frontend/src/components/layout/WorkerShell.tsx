@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -146,6 +152,25 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
   const { worker, logout } = useAuth();
   const { language, setLanguage, enabledLanguages } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!langOpen) return;
+    const close = (e: Event) => {
+      if (
+        e instanceof KeyboardEvent
+          ? e.key === "Escape"
+          : !langRef.current?.contains(e.target as Node)
+      )
+        setLangOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [langOpen]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [query, setQuery] = useState("");
@@ -356,26 +381,42 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
         </form>
 
         <div className="flex items-center gap-2.5 sm:gap-4">
-          <label className="hm-worker-glass-subtle relative flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[14px] text-[var(--w-text-secondary)] hover:border-[var(--w-accent)]">
-            <FiGlobe size={16} aria-hidden="true" />
-            <select
-              value={language}
-              onChange={(e) => setLanguage(e.target.value as Language)}
+          <div ref={langRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setLangOpen((v) => !v)}
               aria-label={L("Language", "भाषा", "भाषा")}
-              className="cursor-pointer appearance-none bg-transparent pr-5 text-[14px] text-[var(--w-text)] outline-none"
+              aria-expanded={langOpen}
+              className="hm-worker-glass-subtle flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[14px] text-[var(--w-text)] hover:border-[var(--w-accent)]"
             >
-              {enabledLanguages.map((code) => (
-                <option key={code} value={code} className="bg-white text-[#1f1914]">
-                  {LANGUAGE_META[code].label}
-                </option>
-              ))}
-            </select>
-            <FiChevronDown
-              size={14}
-              className="pointer-events-none absolute right-2.5"
-              aria-hidden="true"
-            />
-          </label>
+              <FiGlobe size={16} aria-hidden="true" />
+              {LANGUAGE_META[language].label}
+              <FiChevronDown
+                size={14}
+                className={`transition-transform ${langOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            {langOpen && (
+              <ul className="absolute right-0 top-full z-50 m-0 mt-2 min-w-full w-40 list-none rounded-xl border border-[var(--w-divider)] bg-white p-1.5 shadow-lg">
+                {enabledLanguages.map((code) => (
+                  <li key={code}>
+                    <button
+                      type="button"
+                      aria-current={code === language}
+                      onClick={() => {
+                        setLanguage(code);
+                        setLangOpen(false);
+                      }}
+                      className={`w-full cursor-pointer rounded-lg px-3 py-2 text-left text-[14px] ${code === language ? "bg-[var(--w-accent-soft)] font-semibold text-[var(--w-accent-text)]" : "text-[#1f1914] hover:bg-[var(--w-surface-hover)]"}`}
+                    >
+                      {LANGUAGE_META[code].label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
           <NotificationBell
             role="worker"
@@ -468,21 +509,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
           >
             {navList}
             {profileCard}
-            <div className="mt-auto pt-4">
-              <div className="rounded-lg border border-white/25 bg-white/15 p-3.5">
-                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-white">
-                  <FiShield size={15} className="text-white" aria-hidden="true" />{" "}
-                  {L("Verified Payouts", "सत्यापित भुगतान", "सत्यापित पेमेंट")}
-                </div>
-                <div className="mt-1.5 text-[12.5px] leading-snug text-white/90">
-                  {L(
-                    "Every gig on HireMate is protected by fair wage escrow guarantee.",
-                    "हायरमेट पर हर काम उचित मज़दूरी एस्क्रो गारंटी से सुरक्षित है।",
-                    "हायरमेटवरील प्रत्येक काम योग्य मजुरी एस्क्रो हमीने सुरक्षित आहे.",
-                  )}
-                </div>
-              </div>
-            </div>
+            <div className="mt-auto pt-4"></div>
           </nav>
         </aside>
 
