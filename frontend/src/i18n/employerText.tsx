@@ -1231,7 +1231,11 @@ const TEXT = {
   pf_save: ["Save changes", "बदलाव सेव करें", "बदल जतन करा"],
   pf_saving: ["Saving…", "सेव हो रहा है…", "जतन होत आहे…"],
   pf_cancel: ["Cancel", "रद्द करें", "रद्द करा"],
-  pf_saved: ["Profile updated.", "प्रोफ़ाइल अपडेट हो गई।", "प्रोफाइल अपडेट झाली."],
+  pf_saved: [
+    "Profile updated.",
+    "प्रोफ़ाइल अपडेट हो गई।",
+    "प्रोफाइल अपडेट झाली.",
+  ],
   pf_saveFailed: [
     "Could not save. Please try again.",
     "सेव नहीं हो सका। कृपया फिर कोशिश करें।",
@@ -1363,7 +1367,9 @@ const TEXT = {
     "कोई पढ़ी हुई सूचना नहीं।",
     "वाचलेली सूचना नाही.",
   ],
-  nt_markRead: ["Mark as read", "पढ़ा हुआ करें", "वाचले म्हणून चिन्हांकित करा"],
+  nt_markRead: ["", "", ""],
+
+  
 } as const satisfies Record<string, Entry>;
 
 export type EmployerKey = keyof typeof TEXT;

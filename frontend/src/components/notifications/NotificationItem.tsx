@@ -77,24 +77,63 @@ const ICONS: Record<NotificationType, { icon: ReactNode; tone: string }> = {
     tone: "bg-rose-50 text-rose-600",
   },
   review_received: { icon: <FiStar />, tone: "bg-amber-50 text-amber-600" },
-  appeal_approved: { icon: <FiCheckCircle />, tone: "bg-emerald-50 text-emerald-600" },
+  appeal_approved: {
+    icon: <FiCheckCircle />,
+    tone: "bg-emerald-50 text-emerald-600",
+  },
   appeal_denied: { icon: <FiAlertCircle />, tone: "bg-rose-50 text-rose-600" },
-  report_under_review: { icon: <FiAlertCircle />, tone: "bg-amber-50 text-amber-600" },
-  report_resolved: { icon: <FiCheckCircle />, tone: "bg-emerald-50 text-emerald-600" },
-  report_dismissed: { icon: <FiXCircle />, tone: "bg-slate-100 text-slate-600" },
-  report_received: { icon: <FiAlertCircle />, tone: "bg-amber-50 text-amber-600" },
+  report_under_review: {
+    icon: <FiAlertCircle />,
+    tone: "bg-amber-50 text-amber-600",
+  },
+  report_resolved: {
+    icon: <FiCheckCircle />,
+    tone: "bg-emerald-50 text-emerald-600",
+  },
+  report_dismissed: {
+    icon: <FiXCircle />,
+    tone: "bg-slate-100 text-slate-600",
+  },
+  report_received: {
+    icon: <FiAlertCircle />,
+    tone: "bg-amber-50 text-amber-600",
+  },
   report_warning: { icon: <FiAlertCircle />, tone: "bg-rose-50 text-rose-600" },
-  report_outcome: { icon: <FiCheckCircle />, tone: "bg-slate-100 text-slate-600" },
+  report_outcome: {
+    icon: <FiCheckCircle />,
+    tone: "bg-slate-100 text-slate-600",
+  },
   announcement: { icon: <FiAlertCircle />, tone: "bg-blue-50 text-blue-600" },
-  job_moderated: { icon: <FiAlertCircle />, tone: "bg-amber-50 text-amber-600" },
+  job_moderated: {
+    icon: <FiAlertCircle />,
+    tone: "bg-amber-50 text-amber-600",
+  },
   job_unavailable: { icon: <FiXCircle />, tone: "bg-rose-50 text-rose-600" },
-  employer_approved: { icon: <FiCheckCircle />, tone: "bg-emerald-50 text-emerald-600" },
+  employer_approved: {
+    icon: <FiCheckCircle />,
+    tone: "bg-emerald-50 text-emerald-600",
+  },
   employer_rejected: { icon: <FiXCircle />, tone: "bg-rose-50 text-rose-600" },
-  verification_submitted: { icon: <FiSend />, tone: "bg-blue-50 text-blue-600" },
-  verification_resubmitted: { icon: <FiSend />, tone: "bg-indigo-50 text-indigo-600" },
-  verification_approved: { icon: <FiCheckCircle />, tone: "bg-emerald-50 text-emerald-600" },
-  verification_rejected: { icon: <FiXCircle />, tone: "bg-rose-50 text-rose-600" },
-  verification_more_info: { icon: <FiAlertCircle />, tone: "bg-amber-50 text-amber-600" },
+  verification_submitted: {
+    icon: <FiSend />,
+    tone: "bg-blue-50 text-blue-600",
+  },
+  verification_resubmitted: {
+    icon: <FiSend />,
+    tone: "bg-indigo-50 text-indigo-600",
+  },
+  verification_approved: {
+    icon: <FiCheckCircle />,
+    tone: "bg-emerald-50 text-emerald-600",
+  },
+  verification_rejected: {
+    icon: <FiXCircle />,
+    tone: "bg-rose-50 text-rose-600",
+  },
+  verification_more_info: {
+    icon: <FiAlertCircle />,
+    tone: "bg-amber-50 text-amber-600",
+  },
 };
 
 function timeAgo(iso: string): string {
@@ -136,7 +175,7 @@ export default function NotificationItem({
   const copy = localizedNotification(n, language);
   return (
     <li
-      className={`group relative flex items-start gap-3 px-4 py-3 transition-colors ${
+      className={`group relative flex items-start gap-3 py-3 pl-4 pr-10 transition-colors ${
         themed
           ? `hover:bg-[var(--w-surface-hover)] ${n.isRead ? "" : "bg-[var(--w-accent-soft)]"}`
           : `hover:bg-slate-50 ${n.isRead ? "" : "bg-blue-50/60"}`
@@ -163,18 +202,22 @@ export default function NotificationItem({
             >
               {copy.title}
             </span>
-            <span className={`shrink-0 text-[11px] ${themed ? "text-[var(--w-text-dim)]" : "text-slate-400"}`}>
+            <span
+              className={`shrink-0 text-[11px] ${themed ? "text-[var(--w-text-dim)]" : "text-slate-400"}`}
+            >
               {timeAgo(n.createdAt)}
             </span>
           </span>
-          <span className={`mt-0.5 line-clamp-2 block text-[12.5px] leading-snug ${themed ? "text-[var(--w-text-muted)]" : "text-slate-600"}`}>
+          <span
+            className={`mt-0.5 line-clamp-2 block text-[12.5px] leading-snug ${themed ? "text-[var(--w-text-muted)]" : "text-slate-600"}`}
+          >
             {copy.message}
           </span>
         </span>
       </button>
       {!n.isRead && (
         <span
-          className={`absolute right-3 top-9 h-2 w-2 rounded-full ${themed ? "bg-[var(--w-accent)]" : "bg-blue-600"}`}
+          className={`absolute right-4 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full ${themed ? "bg-[var(--w-accent)]" : "bg-blue-600"}`}
           aria-hidden="true"
         />
       )}

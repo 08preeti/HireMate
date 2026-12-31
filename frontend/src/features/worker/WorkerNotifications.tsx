@@ -166,7 +166,9 @@ export default function WorkerNotifications() {
             >
               {t.label}
               {t.key === "unread" && unread > 0 && (
-                <span className="ml-1.5 text-[var(--w-accent-text)]">{unread}</span>
+                <span className="ml-1.5 text-[var(--w-accent-text)]">
+                  {unread}
+                </span>
               )}
             </button>
           ))}
@@ -265,7 +267,6 @@ export default function WorkerNotifications() {
                 key={n._id}
                 notification={n}
                 dismissLabel={L("Dismiss", "हटाएं", "काढा")}
-                markReadLabel={L("Mark as read", "पढ़ा हुआ", "वाचले")}
                 themed
                 onOpen={open}
                 onDismiss={dismiss}
