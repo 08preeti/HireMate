@@ -43,7 +43,6 @@ export default function ApplicationCard({ app, actions, onOpen }: Props) {
       id={`app-${app._id}`}
       className="hm-worker-glass overflow-hidden rounded-2xl transition-colors hover:border-[var(--w-border-strong)]"
     >
-      <div className={`h-[4px] w-full ${style.bar}`} />
       <div className="p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
