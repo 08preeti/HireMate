@@ -1,8 +1,15 @@
-import bcrypt from "bcryptjs";
+import {
+  hashPassword,
+  verifyPassword,
+  isLegacyHash,
+} from "../utils/password.js";
 import Employer from "../models/Employer.js";
 import { HttpError } from "../utils/httpError.js";
 import { signEmployerToken } from "../utils/token.js";
-import { accountSuspendedError, isAccountSuspended } from "../utils/accountStatus.js";
+import {
+  accountSuspendedError,
+  isAccountSuspended,
+} from "../utils/accountStatus.js";
 import { ROLES } from "../constants/roles.js";
 import { normalizeEmail } from "../validators/authValidators.js";
 import { newEmployerStatus } from "./employerApprovalService.js";
@@ -39,7 +46,7 @@ export async function registerEmployer({
   if (await findByEmail(email))
     throw new HttpError(400, "Email already registered");
 
-  const hashedPassword = await bcrypt.hash(password, 10);
+  const hashedPassword = await hashPassword(password);
   const initialStatus = await newEmployerStatus();
   const now = new Date();
   let employer;
@@ -75,11 +82,19 @@ export async function loginEmployer({ email: rawEmail, password }) {
   const employer = await findByEmail(normalizeEmail(rawEmail));
   if (!employer) throw new HttpError(401, "Invalid credentials");
 
-  const isMatch = await bcrypt.compare(password, employer.password);
+  const isMatch = await verifyPassword(password, employer.password);
   if (!isMatch) throw new HttpError(401, "Invalid credentials");
 
   if (isAccountSuspended(employer))
     throw accountSuspendedError(employer, ROLES.EMPLOYER);
+
+  if (isLegacyHash(employer.password) && Employer.db?.readyState === 1)
+    // Not awaited: a failed upgrade must never block sign-in.
+    void hashPassword(password)
+      .then((h) =>
+        (Employer as any).updateOne({ _id: employer._id }, { password: h }),
+      )
+      .catch((err) => console.error("Password rehash failed:", err.message));
 
   return session(employer);
 }

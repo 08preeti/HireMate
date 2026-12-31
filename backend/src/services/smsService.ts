@@ -1,5 +1,8 @@
 import { env } from "../config/env.js";
 import { loggable, maskPhone } from "../utils/privacy.js";
+import { getCircuitBreaker } from "../utils/circuitBreaker.js";
+
+const twilioBreaker = getCircuitBreaker("twilio", { failureThreshold: 5, resetTimeoutMs: 60_000 });
 
 export async function sendOtpSms(phone, otp) {
   const { accountSid, authToken, phoneNumber } = env.twilio;
@@ -14,17 +17,19 @@ export async function sendOtpSms(phone, otp) {
       Body: `Your HireMate OTP is ${otp}. Valid for 15 minutes. Do not share with anyone. -HireMate`,
     });
 
-    const smsRes = await fetch(url, {
-      method: "POST",
-      headers: {
-        Authorization:
-          "Basic " +
-          Buffer.from(`${accountSid}:${authToken}`).toString("base64"),
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: body.toString(),
-      signal: AbortSignal.timeout(10_000),
-    });
+    const smsRes = await twilioBreaker.exec(() =>
+      fetch(url, {
+        method: "POST",
+        headers: {
+          Authorization:
+            "Basic " +
+            Buffer.from(`${accountSid}:${authToken}`).toString("base64"),
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: body.toString(),
+        signal: AbortSignal.timeout(10_000),
+      }),
+    );
     const smsData: any = await smsRes.json();
 
     if (smsData.sid) {

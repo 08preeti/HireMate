@@ -38,6 +38,25 @@ export function latencySnapshot() {
     .sort((a, b) => b.p95 - a.p95);
 }
 
+export function prometheusMetrics(): string {
+  const lines = [
+    "# HELP hiremate_http_requests_total Total HTTP requests handled by route pattern",
+    "# TYPE hiremate_http_requests_total counter",
+    "# HELP hiremate_http_errors_total Total 5xx HTTP responses by route pattern",
+    "# TYPE hiremate_http_errors_total counter",
+    "# HELP hiremate_http_latency_ms HTTP request latency percentiles in milliseconds",
+    "# TYPE hiremate_http_latency_ms gauge",
+  ];
+  for (const row of latencySnapshot()) {
+    const label = row.route.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    lines.push(`hiremate_http_requests_total{route="${label}"} ${row.count}`);
+    lines.push(`hiremate_http_errors_total{route="${label}"} ${row.errors}`);
+    lines.push(`hiremate_http_latency_ms{route="${label}",quantile="0.5"} ${row.p50 ?? 0}`);
+    lines.push(`hiremate_http_latency_ms{route="${label}",quantile="0.95"} ${row.p95 ?? 0}`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
 export function requestLogger(req: Request, res: Response, next: NextFunction) {
   const started = process.hrtime.bigint();
   const given = String(req.headers["x-request-id"] || "");
@@ -60,11 +79,13 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
     if (process.env.NODE_ENV === "test") return;
     const level =
       res.statusCode >= 500 ? "error" : ms >= SLOW_MS ? "warn" : "info";
+    const traceId = (req as any).trace?.traceId;
     console.log(
       JSON.stringify({
         time: new Date().toISOString(),
         level,
         requestId,
+        ...(traceId && { traceId }),
         method: req.method,
         route,
         status: res.statusCode,

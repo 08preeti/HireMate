@@ -5,6 +5,10 @@ import mongoose from "mongoose";
 import { startLocationCleanup } from "./src/services/locationService.js";
 import { attachTrackingSocket } from "./src/services/trackingSocket.js";
 import { startScheduler } from "./src/services/scheduler.js";
+import { registerBackgroundJobHandlers } from "./src/services/jobHandlers.js";
+import { startJobWorker } from "./src/services/jobQueue.js";
+import { closeRedis } from "./src/config/redis.js";
+import { flushSpans } from "./src/config/telemetry.js";
 import {
   backfillReportDueDates,
   backfillReportTargets,
@@ -35,6 +39,9 @@ connectDB()
     startLocationCleanup();
     // Scheduled announcements + JARVIS telemetry retention. Returns null in tests / when disabled.
     const scheduler = startScheduler();
+    registerBackgroundJobHandlers();
+    const jobWorker =
+      process.env.JOB_QUEUE_EMBEDDED === "false" ? null : startJobWorker();
     const server = app.listen(env.port, () =>
       console.log(`🚀 Server running on http://localhost:${env.port}`),
     );
@@ -51,8 +58,12 @@ connectDB()
       console.log(`${signal} received, shutting down`);
       io.close();
       server.close(() =>
-        Promise.resolve(scheduler?.stop())
-          .catch(() => {})
+        Promise.allSettled([
+          Promise.resolve(scheduler?.stop()),
+          Promise.resolve(jobWorker?.stop()),
+          flushSpans(),
+        ])
+          .then(() => closeRedis())
           .then(() => mongoose.connection.close())
           .finally(() => process.exit(0)),
       );

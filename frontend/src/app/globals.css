@@ -262,6 +262,29 @@
   animation: fadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* ── Smooth Route Transitions ── */
+@keyframes hmPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hm-page-enter {
+  animation: hmPageEnter 0.18s cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-page-enter,
+  .animate-fade-in {
+    animation: none;
+  }
+}
+
 /* Hide scrollbar for Chrome, Safari, Edge and Firefox */
 .scrollbar-none::-webkit-scrollbar {
   display: none !important;

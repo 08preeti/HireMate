@@ -8,7 +8,9 @@ import {
 } from "../middleware/adminAuth.js";
 import { ADMIN_PERMISSIONS } from "../constants/adminRoles.js";
 import * as controller from "../controllers/adminPortalController.js";
-import { latencySnapshot } from "../middleware/requestLogger.js";
+import { latencySnapshot, prometheusMetrics } from "../middleware/requestLogger.js";
+import { circuitBreakerSnapshot } from "../utils/circuitBreaker.js";
+import { queueStats } from "../services/jobQueue.js";
 
 const router = Router();
 
@@ -29,9 +31,25 @@ const bulkPermission = (req, res, next) =>
   )(req, res, next);
 router.post("/bulk/:entity", bulkPermission, csrf, controller.bulkAction);
 
-// Response times per API route (p50 / p95, this server process only).
-router.get("/metrics", can(ADMIN_PERMISSIONS.DASHBOARD_VIEW), (_req, res) =>
-  res.json({ success: true, data: latencySnapshot() }),
+// Response times per API route (p50 / p95), circuit breakers, and job queue stats.
+router.get("/metrics", can(ADMIN_PERMISSIONS.DASHBOARD_VIEW), async (req, res) => {
+  if (req.query.format === "prometheus") {
+    return res.type("text/plain; version=0.0.4").send(prometheusMetrics());
+  }
+  const [routes, queue] = await Promise.all([
+    Promise.resolve(latencySnapshot()),
+    queueStats().catch(() => ({ pending: 0, processing: 0, completed: 0, failed: 0 })),
+  ]);
+  return res.json({
+    success: true,
+    data: routes,
+    circuitBreakers: circuitBreakerSnapshot(),
+    queue,
+  });
+});
+
+router.get("/metrics/prometheus", can(ADMIN_PERMISSIONS.DASHBOARD_VIEW), (_req, res) =>
+  res.type("text/plain; version=0.0.4").send(prometheusMetrics()),
 );
 
 // ── Dashboard / analytics ────────────────────────────────────────────────────

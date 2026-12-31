@@ -1,5 +1,6 @@
 import rateLimit from "express-rate-limit";
 import { env } from "../config/env.js";
+import { HybridRateLimitStore } from "./redisRateLimitStore.js";
 
 // Separate from the Worker / Employer limiters. By default only FAILED attempts
 // count, so normal use is never throttled but brute force is.
@@ -8,6 +9,13 @@ export const createAdminLimiter = ({
   max,
   message,
   skipSuccessfulRequests = true,
+  storeName = `admin:${max}:${windowMs}`,
+}: {
+  windowMs?: number;
+  max: number;
+  message: string;
+  skipSuccessfulRequests?: boolean;
+  storeName?: string;
 }) =>
   rateLimit({
     windowMs,
@@ -15,6 +23,7 @@ export const createAdminLimiter = ({
     standardHeaders: true,
     legacyHeaders: false,
     skipSuccessfulRequests,
+    store: new HybridRateLimitStore(`rl:${storeName}:`),
     message: { message },
   });
 

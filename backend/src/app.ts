@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import compression from "compression";
 import { requestLogger } from "./middleware/requestLogger.js";
+import { traceMiddleware } from "./config/telemetry.js";
 import jwt from "jsonwebtoken";
 import { env } from "./config/env.js";
 import routes from "./routes/index.js";
@@ -14,7 +15,7 @@ const app = express();
 app.set("trust proxy", env.trustProxy);
 app.disable("x-powered-by");
 app.use(securityHeaders);
-app.use("/api", requestLogger);
+app.use("/api", traceMiddleware, requestLogger);
 
 // Public API: unchanged behaviour (no credentials).
 // maxAge lets the browser reuse a preflight for 10 minutes instead of repeating it on almost every poll.
@@ -24,7 +25,13 @@ const adminCors = cors({
   origin: env.corsOrigins,
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "X-CSRF-Token", "X-Requested-With"],
+  allowedHeaders: [
+    "Content-Type",
+    "X-CSRF-Token",
+    "X-Requested-With",
+    "Idempotency-Key",
+    "traceparent",
+  ],
   maxAge: 600,
 });
 const isAdminPath = (req) => /^\/api\/admin(\/|$)/.test(req.path);

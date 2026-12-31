@@ -40,6 +40,8 @@ export default function JobPhotoGallery({ urls, alt }: Props) {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          loading="lazy"
+          decoding="async"
           src={shown[i]}
           alt={`${alt} (${i + 1}/${shown.length})`}
           onError={() => fail(shown[i])}
@@ -115,6 +117,8 @@ export default function JobPhotoGallery({ urls, alt }: Props) {
           )}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            loading="lazy"
+            decoding="async"
             src={shown[i]}
             alt={alt}
             onClick={(e) => e.stopPropagation()}

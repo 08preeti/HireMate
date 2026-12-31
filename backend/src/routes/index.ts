@@ -16,12 +16,29 @@ import appealRoutes from "./appealRoutes.js";
 import adminRoutes from "./adminRoutes.js";
 import publicRoutes from "./publicRoutes.js";
 import reportRoutes from "./reportRoutes.js";
+import mongoose from "mongoose";
 import { maintenanceGuard } from "../middleware/maintenanceMode.js";
+import { pingRedis } from "../config/redis.js";
 
 const router = Router();
 
 router.get("/health", (_req, res) => {
   res.json({ status: "ok" });
+});
+
+router.get("/health/live", (_req, res) => {
+  res.json({ status: "ok", uptime: Math.round(process.uptime()) });
+});
+
+router.get("/health/ready", async (_req, res) => {
+  const dbReady = mongoose.connection.readyState === 1;
+  const redis = await pingRedis();
+  const ok = dbReady && (!redis.configured || redis.ok);
+  res.status(ok ? 200 : 503).json({
+    status: ok ? "ready" : "degraded",
+    db: dbReady ? "up" : "down",
+    redis: redis.configured ? (redis.ok ? "up" : "down") : "disabled",
+  });
 });
 
 router.use(maintenanceGuard);

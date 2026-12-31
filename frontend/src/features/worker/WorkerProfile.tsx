@@ -190,7 +190,10 @@ function Field({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-semibold text-[var(--w-text-secondary)]">
+      <label
+        htmlFor={id}
+        className="text-[13px] font-semibold text-[var(--w-text-secondary)]"
+      >
         {label}
       </label>
       {hint && (
@@ -226,9 +229,7 @@ function InfoTile({
   const hasValue =
     children !== null && children !== undefined && children !== "";
   return (
-    <div
-      className={`hm-worker-glass-subtle rounded-xl px-4 py-3 ${className}`}
-    >
+    <div className={`hm-worker-glass-subtle rounded-xl px-4 py-3 ${className}`}>
       <dt className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--w-text-dim)]">
         {icon}
         <span>{label}</span>
@@ -786,9 +787,13 @@ export default function WorkerProfile() {
           <button
             type="button"
             onClick={() => setPreview(true)}
-              className="hm-worker-glass-subtle inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-[14px] font-semibold text-[var(--w-text)] transition-colors hover:border-[var(--w-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--w-accent)]"
+            className="hm-worker-glass-subtle inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-[14px] font-semibold text-[var(--w-text)] transition-colors hover:border-[var(--w-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--w-accent)]"
           >
-            <FiEye size={16} className="text-[var(--w-accent-text)]" aria-hidden="true" />
+            <FiEye
+              size={16}
+              className="text-[var(--w-accent-text)]"
+              aria-hidden="true"
+            />
             {L(
               "Preview as employer",
               "नियोक्ता के रूप में देखें",
@@ -822,6 +827,8 @@ export default function WorkerProfile() {
                 {photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
+                    loading="lazy"
+                    decoding="async"
                     src={photo}
                     alt={L(
                       "Your profile photo",
@@ -1023,7 +1030,9 @@ export default function WorkerProfile() {
           >
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                completion.percent === 100 ? "bg-[#10b981]" : "bg-[var(--w-accent)]"
+                completion.percent === 100
+                  ? "bg-[#10b981]"
+                  : "bg-[var(--w-accent)]"
               }`}
               style={{ width: `${completion.percent}%` }}
             />
@@ -2024,6 +2033,8 @@ export default function WorkerProfile() {
             {photo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
+                loading="lazy"
+                decoding="async"
                 src={photo}
                 alt=""
                 className="h-16 w-16 shrink-0 rounded-full border-2 border-[var(--w-accent-soft-border)] object-cover shadow-sm"

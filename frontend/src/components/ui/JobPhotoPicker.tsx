@@ -68,6 +68,8 @@ export default function JobPhotoPicker({ photos, onChange, disabled }: Props) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
+              loading="lazy"
+              decoding="async"
               src={p.src}
               alt={`Job photo ${i + 1}`}
               className="h-full w-full object-cover"

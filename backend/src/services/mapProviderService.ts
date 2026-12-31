@@ -1,6 +1,9 @@
 import { env } from "../config/env.js";
 import { HttpError } from "../utils/httpError.js";
 import { matchLocalNashikPlaces } from "../constants/nashikLocations.js";
+import { getCircuitBreaker } from "../utils/circuitBreaker.js";
+
+const mapsBreaker = getCircuitBreaker("maps", { failureThreshold: 5, resetTimeoutMs: 30_000 });
 
 const TIMEOUT_MS = 8_000;
 const CACHE_TTL_MS = 10 * 60_000;
@@ -38,14 +41,16 @@ const userAgent = () =>
 async function getJson(url, { fetchImpl = fetch, headers = {}, label }) {
   let res;
   try {
-    res = await fetchImpl(url, {
-      headers: {
-        "User-Agent": userAgent(),
-        Accept: "application/json",
-        ...headers,
-      },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    res = await mapsBreaker.exec(() =>
+      fetchImpl(url, {
+        headers: {
+          "User-Agent": userAgent(),
+          Accept: "application/json",
+          ...headers,
+        },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      }),
+    );
   } catch {
     throw new HttpError(
       503,

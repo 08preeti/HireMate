@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiAlertCircle, FiCheck, FiEye, FiFileText, FiHelpCircle, FiRefreshCw, FiX } from "react-icons/fi";
+import {
+  FiAlertCircle,
+  FiCheck,
+  FiEye,
+  FiFileText,
+  FiHelpCircle,
+  FiRefreshCw,
+  FiX,
+} from "react-icons/fi";
 import {
   Badge,
   Button,
@@ -13,9 +21,15 @@ import {
   titleCase,
 } from "@/components/admin/portal/PortalUI";
 import { refreshAdminBadges } from "@/hooks/useAdminBadges";
-import { portalEmployersApi, portalWorkersApi } from "@/services/adminPortalApi";
+import {
+  portalEmployersApi,
+  portalWorkersApi,
+} from "@/services/adminPortalApi";
 import { toast } from "@/components/ui/Toast";
-import type { PortalVerificationDetail, PortalVerificationDoc } from "@/types/adminPortal";
+import type {
+  PortalVerificationDetail,
+  PortalVerificationDoc,
+} from "@/types/adminPortal";
 
 function verTone(status: PortalVerificationDetail["status"]) {
   if (status === "approved") return "success";
@@ -41,13 +55,19 @@ export default function VerificationReviewCard({
   verification: PortalVerificationDetail;
   onChanged: () => Promise<void> | void;
 }) {
-  const [modal, setModal] = useState<"approve" | "reject" | "info" | null>(null);
+  const [modal, setModal] = useState<"approve" | "reject" | "info" | null>(
+    null,
+  );
   const [note, setNote] = useState("");
   const [missingFields, setMissingFields] = useState<string[]>([]);
   const [reuploadDocIds, setReuploadDocIds] = useState<string[]>([]);
   const [manualConfirm, setManualConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [previewDoc, setPreviewDoc] = useState<{ title: string; contentType: string; url: string } | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<{
+    title: string;
+    contentType: string;
+    url: string;
+  } | null>(null);
 
   useEffect(() => {
     return () => {
@@ -61,7 +81,9 @@ export default function VerificationReviewCard({
     setNote("");
     setManualConfirm(false);
     setMissingFields(
-      kind === "info" ? verification.completeness.missingRequired.map((m) => m.label) : [],
+      kind === "info"
+        ? verification.completeness.missingRequired.map((m) => m.label)
+        : [],
     );
     setReuploadDocIds([]);
     setModal(kind);
@@ -72,17 +94,27 @@ export default function VerificationReviewCard({
       const url = await api.fetchDocumentBlobUrl(entityId, doc.id);
       setPreviewDoc((prev) => {
         if (prev?.url) URL.revokeObjectURL(prev.url);
-        return { title: `${doc.title} (${doc.filename})`, contentType: doc.contentType, url };
+        return {
+          title: `${doc.title} (${doc.filename})`,
+          contentType: doc.contentType,
+          url,
+        };
       });
     } catch (caught) {
-      toast(caught instanceof Error ? caught.message : "Could not load document", "error");
+      toast(
+        caught instanceof Error ? caught.message : "Could not load document",
+        "error",
+      );
     }
   };
 
   const submitAction = async () => {
     if (!modal) return;
     if (modal === "approve" && !manualConfirm) {
-      toast("Confirm that you have manually reviewed all required details and uploaded documents.", "error");
+      toast(
+        "Confirm that you have manually reviewed all required details and uploaded documents.",
+        "error",
+      );
       return;
     }
     if (modal === "reject" && note.trim().length < 5) {
@@ -90,7 +122,10 @@ export default function VerificationReviewCard({
       return;
     }
     if (modal === "info" && note.trim().length < 5) {
-      toast("Explain what information or document needs to be updated (min 5 characters).", "error");
+      toast(
+        "Explain what information or document needs to be updated (min 5 characters).",
+        "error",
+      );
       return;
     }
     setBusy(true);
@@ -117,15 +152,21 @@ export default function VerificationReviewCard({
       refreshAdminBadges();
       await onChanged();
     } catch (caught) {
-      toast(caught instanceof Error ? caught.message : "Verification action failed", "error");
+      toast(
+        caught instanceof Error ? caught.message : "Verification action failed",
+        "error",
+      );
     } finally {
       setBusy(false);
     }
   };
 
   const suspended = accountStatus === "suspended";
-  const isCurrentlyVerified = verification.verified || verification.status === "approved";
-  const canReject = verification.status === "pending" || verification.status === "more_info_requested";
+  const isCurrentlyVerified =
+    verification.verified || verification.status === "approved";
+  const canReject =
+    verification.status === "pending" ||
+    verification.status === "more_info_requested";
   const readyForApproval = verification.completeness.readyForVerification;
   const canApprove = !suspended && !isCurrentlyVerified;
 
@@ -141,7 +182,11 @@ export default function VerificationReviewCard({
                 size="sm"
                 variant="success"
                 disabled={!readyForApproval}
-                title={readyForApproval ? undefined : "User must complete all required details and upload a government ID document first."}
+                title={
+                  readyForApproval
+                    ? undefined
+                    : "User must complete all required details and upload a government ID document first."
+                }
                 icon={<FiCheck size={13} />}
                 onClick={() => openModal("approve")}
               >
@@ -151,13 +196,26 @@ export default function VerificationReviewCard({
             <Button
               size="sm"
               variant="secondary"
-              icon={isCurrentlyVerified ? <FiRefreshCw size={13} /> : <FiHelpCircle size={13} />}
+              icon={
+                isCurrentlyVerified ? (
+                  <FiRefreshCw size={13} />
+                ) : (
+                  <FiHelpCircle size={13} />
+                )
+              }
               onClick={() => openModal("info")}
             >
-              {isCurrentlyVerified ? "Request re-verification" : "Request more info"}
+              {isCurrentlyVerified
+                ? "Request re-verification"
+                : "Request more info"}
             </Button>
             {canReject && (
-              <Button size="sm" variant="danger" icon={<FiX size={13} />} onClick={() => openModal("reject")}>
+              <Button
+                size="sm"
+                variant="danger"
+                icon={<FiX size={13} />}
+                onClick={() => openModal("reject")}
+              >
                 Reject
               </Button>
             )}
@@ -174,22 +232,34 @@ export default function VerificationReviewCard({
               : titleCase(verification.status)}
         </Badge>
         <span className="text-xs text-slate-500">
-          Completeness: <strong className="text-slate-800">{verification.completeness.percent}%</strong>
+          Completeness:{" "}
+          <strong className="text-slate-800">
+            {verification.completeness.percent}%
+          </strong>
         </span>
         {verification.submittedAt && (
-          <span className="text-xs text-slate-500">Submitted {formatDateTime(verification.submittedAt)}</span>
+          <span className="text-xs text-slate-500">
+            Submitted {formatDateTime(verification.submittedAt)}
+          </span>
         )}
         {verification.reviewedAt && (
-          <span className="text-xs text-slate-500">Reviewed {formatDateTime(verification.reviewedAt)}</span>
+          <span className="text-xs text-slate-500">
+            Reviewed {formatDateTime(verification.reviewedAt)}
+          </span>
         )}
       </div>
 
-      {!verification.completeness.readyForVerification && !verification.verified && (
-        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-          <strong>Approval locked:</strong> User has not completed all mandatory verification items yet (
-          {verification.completeness.missingRequired.map((m) => m.label).join(", ")}). Request information or wait for submission.
-        </div>
-      )}
+      {!verification.completeness.readyForVerification &&
+        !verification.verified && (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <strong>Approval locked:</strong> User has not completed all
+            mandatory verification items yet (
+            {verification.completeness.missingRequired
+              .map((m) => m.label)
+              .join(", ")}
+            ). Request information or wait for submission.
+          </div>
+        )}
 
       {verification.rejectionReason && (
         <div className="mt-3 rounded-lg border border-danger-100 bg-danger-50 p-3 text-xs text-danger-800">
@@ -201,7 +271,9 @@ export default function VerificationReviewCard({
         <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
           <strong>Reviewer note:</strong> {verification.notes}
           {verification.missingFields.length > 0 && (
-            <div className="mt-1">Flagged missing fields: {verification.missingFields.join(", ")}</div>
+            <div className="mt-1">
+              Flagged missing fields: {verification.missingFields.join(", ")}
+            </div>
           )}
         </div>
       )}
@@ -217,9 +289,24 @@ export default function VerificationReviewCard({
               {item.done ? (
                 <FiCheck size={14} className="shrink-0 text-emerald-600" />
               ) : (
-                <FiAlertCircle size={14} className={item.required ? "shrink-0 text-amber-600" : "shrink-0 text-slate-400"} />
+                <FiAlertCircle
+                  size={14}
+                  className={
+                    item.required
+                      ? "shrink-0 text-amber-600"
+                      : "shrink-0 text-slate-400"
+                  }
+                />
               )}
-              <span className={item.done ? "text-slate-700" : item.required ? "font-medium text-amber-900" : "text-slate-400"}>
+              <span
+                className={
+                  item.done
+                    ? "text-slate-700"
+                    : item.required
+                      ? "font-medium text-amber-900"
+                      : "text-slate-400"
+                }
+              >
                 {item.label}
                 {item.required && !item.done ? " (missing)" : ""}
               </span>
@@ -234,7 +321,9 @@ export default function VerificationReviewCard({
           Uploaded verification documents ({verification.documents.length})
         </div>
         {verification.documents.length === 0 ? (
-          <p className="text-xs text-slate-500">No verification documents uploaded yet.</p>
+          <p className="text-xs text-slate-500">
+            No verification documents uploaded yet.
+          </p>
         ) : (
           <div className="space-y-2">
             {verification.documents.map((doc) => (
@@ -246,14 +335,22 @@ export default function VerificationReviewCard({
                   <FiFileText size={15} className="shrink-0 text-brand-600" />
                   <div className="min-w-0">
                     <div className="truncate font-medium text-slate-900">
-                      {doc.title} <span className="text-slate-400">({doc.filename})</span>
+                      {doc.title}{" "}
+                      <span className="text-slate-400">({doc.filename})</span>
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      {titleCase(doc.status)} · {Math.max(1, Math.round(doc.sizeBytes / 1024))} KB · {formatDateTime(doc.uploadedAt)}
+                      {titleCase(doc.status)} ·{" "}
+                      {Math.max(1, Math.round(doc.sizeBytes / 1024))} KB ·{" "}
+                      {formatDateTime(doc.uploadedAt)}
                     </div>
                   </div>
                 </div>
-                <Button size="sm" variant="secondary" icon={<FiEye size={13} />} onClick={() => void viewDoc(doc)}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<FiEye size={13} />}
+                  onClick={() => void viewDoc(doc)}
+                >
                   View
                 </Button>
               </div>
@@ -270,13 +367,20 @@ export default function VerificationReviewCard({
           </div>
           <div className="space-y-1.5">
             {[...verification.history].reverse().map((entry, idx) => (
-              <div key={`${entry.at}-${idx}`} className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+              <div
+                key={`${entry.at}-${idx}`}
+                className="flex flex-wrap items-baseline justify-between gap-2 text-xs"
+              >
                 <span className="text-slate-800">
-                  <strong className="font-medium">{titleCase(entry.event.replace(/_/g, " "))}</strong>
+                  <strong className="font-medium">
+                    {titleCase(entry.event.replace(/_/g, " "))}
+                  </strong>
                   {entry.actorName ? ` by ${entry.actorName}` : ""}
                   {entry.note ? ` — ${entry.note}` : ""}
                 </span>
-                <span className="text-[11px] text-slate-400">{formatDateTime(entry.at)}</span>
+                <span className="text-[11px] text-slate-400">
+                  {formatDateTime(entry.at)}
+                </span>
               </div>
             ))}
           </div>
@@ -307,11 +411,21 @@ export default function VerificationReviewCard({
         }
         footer={
           <>
-            <Button variant="secondary" onClick={() => setModal(null)} disabled={busy}>
+            <Button
+              variant="secondary"
+              onClick={() => setModal(null)}
+              disabled={busy}
+            >
               Cancel
             </Button>
             <Button
-              variant={modal === "approve" ? "success" : modal === "reject" ? "danger" : "primary"}
+              variant={
+                modal === "approve"
+                  ? "success"
+                  : modal === "reject"
+                    ? "danger"
+                    : "primary"
+              }
               loading={busy}
               onClick={() => void submitAction()}
             >
@@ -328,7 +442,13 @@ export default function VerificationReviewCard({
       >
         <div className="space-y-3">
           <Field
-            label={modal === "approve" ? "Approval note (optional)" : modal === "reject" ? "Rejection reason (required)" : "Message to user (required)"}
+            label={
+              modal === "approve"
+                ? "Approval note (optional)"
+                : modal === "reject"
+                  ? "Rejection reason (required)"
+                  : "Message to user (required)"
+            }
           >
             <Textarea
               value={note}
@@ -352,7 +472,9 @@ export default function VerificationReviewCard({
                 className="mt-0.5 shrink-0"
               />
               <span>
-                I have manually reviewed all required details, residential/business address, and uploaded government-issued ID documents for this account.
+                I have manually reviewed all required details,
+                residential/business address, and uploaded government-issued ID
+                documents for this account.
               </span>
             </label>
           )}
@@ -360,18 +482,25 @@ export default function VerificationReviewCard({
           {modal === "info" && (
             <>
               <div>
-                <div className="mb-1.5 text-xs font-medium text-slate-700">Flag missing / invalid items</div>
+                <div className="mb-1.5 text-xs font-medium text-slate-700">
+                  Flag missing / invalid items
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {verification.completeness.checks.map((c) => {
                     const checked = missingFields.includes(c.label);
                     return (
-                      <label key={c.key} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs">
+                      <label
+                        key={c.key}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs"
+                      >
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={(e) =>
                             setMissingFields((prev) =>
-                              e.target.checked ? [...prev, c.label] : prev.filter((x) => x !== c.label),
+                              e.target.checked
+                                ? [...prev, c.label]
+                                : prev.filter((x) => x !== c.label),
                             )
                           }
                         />
@@ -384,16 +513,23 @@ export default function VerificationReviewCard({
 
               {verification.documents.length > 0 && (
                 <div>
-                  <div className="mb-1.5 text-xs font-medium text-slate-700">Request re-upload of documents</div>
+                  <div className="mb-1.5 text-xs font-medium text-slate-700">
+                    Request re-upload of documents
+                  </div>
                   <div className="space-y-1.5">
                     {verification.documents.map((doc) => (
-                      <label key={doc.id} className="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+                      <label
+                        key={doc.id}
+                        className="flex cursor-pointer items-center gap-2 text-xs text-slate-700"
+                      >
                         <input
                           type="checkbox"
                           checked={reuploadDocIds.includes(doc.id)}
                           onChange={(e) =>
                             setReuploadDocIds((prev) =>
-                              e.target.checked ? [...prev, doc.id] : prev.filter((x) => x !== doc.id),
+                              e.target.checked
+                                ? [...prev, doc.id]
+                                : prev.filter((x) => x !== doc.id),
                             )
                           }
                         />
@@ -417,10 +553,20 @@ export default function VerificationReviewCard({
         {previewDoc && (
           <div className="max-h-[70vh] overflow-auto rounded-lg bg-slate-100 p-2 text-center">
             {previewDoc.contentType === "application/pdf" ? (
-              <iframe src={previewDoc.url} title={previewDoc.title} className="h-[62vh] w-full border-0 bg-white" />
+              <iframe
+                src={previewDoc.url}
+                title={previewDoc.title}
+                className="h-[62vh] w-full border-0 bg-white"
+              />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={previewDoc.url} alt={previewDoc.title} className="mx-auto max-h-[62vh] rounded object-contain" />
+              <img
+                loading="lazy"
+                decoding="async"
+                src={previewDoc.url}
+                alt={previewDoc.title}
+                className="mx-auto max-h-[62vh] rounded object-contain"
+              />
             )}
           </div>
         )}

@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import { hashPassword, verifyPassword } from "../utils/password.js";
 import Admin from "../models/Admin.js";
 import { HttpError } from "../utils/httpError.js";
 import {
@@ -54,7 +54,9 @@ export async function updateAccount(req) {
 }
 
 export async function changePassword(req) {
-  const admin = await (Admin as any).findById(req.admin._id).select("+passwordHash");
+  const admin = await (Admin as any)
+    .findById(req.admin._id)
+    .select("+passwordHash");
   if (!admin) throw new HttpError(404, "Administrator not found");
 
   const currentPassword = req.body?.currentPassword;
@@ -62,7 +64,7 @@ export async function changePassword(req) {
   if (!currentPassword || !newPassword)
     throw new HttpError(400, "Enter your current and new password.");
 
-  const ok = await bcrypt.compare(currentPassword, admin.passwordHash);
+  const ok = await verifyPassword(currentPassword, admin.passwordHash);
   if (!ok) throw new HttpError(400, "Your current password is incorrect.");
   if (currentPassword === newPassword)
     throw new HttpError(
@@ -75,7 +77,7 @@ export async function changePassword(req) {
     minLength: policy.passwordMinLength,
   });
 
-  admin.passwordHash = await bcrypt.hash(newPassword, 12);
+  admin.passwordHash = await hashPassword(newPassword);
   admin.tokenVersion += 1;
   await admin.save();
   await revokeAllSessions(admin._id, {

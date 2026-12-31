@@ -147,14 +147,23 @@ export async function getDashboard(employerId) {
   };
 }
 
-export async function listWorkers() {
-  const workers = await Worker.find({
-    name: { $exists: true, $nin: [null, ""] },
-  })
+export async function listWorkers(query: { page?: unknown; limit?: unknown } = {}) {
+  const filter = { name: { $exists: true, $nin: [null, ""] } };
+  const hasPagination = query.page !== undefined || query.limit !== undefined;
+  const page = Math.max(1, Number.parseInt(String(query.page ?? "1"), 10) || 1);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(String(query.limit ?? "20"), 10) || 20));
+
+  let dbQuery = Worker.find(filter)
     .select("name skills location gender rating totalReviews createdAt")
-    .sort({ createdAt: -1, _id: 1 })
-    .limit(500)
-    .lean();
+    .sort({ createdAt: -1, _id: 1 });
+  dbQuery = hasPagination
+    ? dbQuery.skip((page - 1) * limit).limit(limit)
+    : dbQuery.limit(500);
+
+  const [workers, total] = await Promise.all([
+    dbQuery.lean(),
+    hasPagination ? Worker.countDocuments(filter) : Promise.resolve(0),
+  ]);
 
   const busyIds = new Set(
     (
@@ -166,8 +175,19 @@ export async function listWorkers() {
     ).map(String),
   );
 
+  const mapped = workers.map((w) => ({ ...w, busy: busyIds.has(String(w._id)) }));
+  if (!hasPagination) return { total: workers.length, workers: mapped };
+  const totalPages = Math.max(1, Math.ceil(total / limit));
   return {
-    total: workers.length,
-    workers: workers.map((w) => ({ ...w, busy: busyIds.has(String(w._id)) })),
+    total,
+    workers: mapped,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+      hasNext: page < totalPages,
+      hasPrevious: page > 1,
+    },
   };
 }

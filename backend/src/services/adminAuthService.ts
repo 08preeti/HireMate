@@ -1,4 +1,8 @@
-import bcrypt from "bcryptjs";
+import {
+  hashPassword,
+  verifyPassword,
+  isLegacyHash,
+} from "../utils/password.js";
 import Admin from "../models/Admin.js";
 import { ADMIN_ACTIVITY } from "../models/AdminLoginActivity.js";
 import { env } from "../config/env.js";
@@ -24,10 +28,7 @@ const LOCKED_MESSAGE = `Too many failed attempts. Please try again in ${env.admi
 let dummyHashPromise;
 // Compared against when the email is unknown so timing does not reveal which emails exist.
 const dummyHash = () =>
-  (dummyHashPromise ||= bcrypt.hash(
-    "not-a-real-admin-password",
-    env.admin.bcryptCost,
-  ));
+  (dummyHashPromise ||= hashPassword("not-a-real-admin-password"));
 
 export const isLocked = (admin) =>
   !!admin.lockedUntil && admin.lockedUntil.getTime() > Date.now();
@@ -52,7 +53,7 @@ export async function registerAdminFailure(admin, ctx, event, reason) {
     { $inc: { failedLoginAttempts: 1 } },
     { new: true },
   );
-  await logAdminActivity(({ admin, event, reason, ctx } as any));
+  await logAdminActivity({ admin, event, reason, ctx } as any);
   const policy = await getSecurityPolicy();
   if (
     updated &&
@@ -67,12 +68,12 @@ export async function registerAdminFailure(admin, ctx, event, reason) {
         },
       },
     );
-    await logAdminActivity(({
+    await logAdminActivity({
       admin,
       event: ADMIN_ACTIVITY.LOGIN_LOCKED,
       reason: "Too many failed attempts",
       ctx,
-    } as any));
+    } as any);
     return true;
   }
   return false;
@@ -92,12 +93,12 @@ export async function completeAdminLogin(admin, ctx, { mfaVerified }) {
   );
   const fresh = await (Admin as any).findById(admin._id);
   const tokens = await createAdminSession(fresh, { ...ctx, mfaVerified });
-  await logAdminActivity(({
+  await logAdminActivity({
     admin: fresh,
     event: ADMIN_ACTIVITY.LOGIN_SUCCESS,
     sessionId: tokens.session._id,
     ctx,
-  } as any));
+  } as any);
   return { stage: "authenticated", admin: publicAdmin(fresh), tokens };
 }
 
@@ -109,32 +110,32 @@ export async function completeAdminLogin(admin, ctx, { mfaVerified }) {
  */
 export async function loginAdmin({ email, password }, ctx) {
   const normalized = normalizeEmail(email);
-  const admin = await (Admin as any).findOne({ email: normalized }).select(
-    ADMIN_SECRET_FIELDS,
-  );
+  const admin = await (Admin as any)
+    .findOne({ email: normalized })
+    .select(ADMIN_SECRET_FIELDS);
 
   if (!admin) {
-    await bcrypt.compare(password, await dummyHash());
-    await logAdminActivity(({
+    await verifyPassword(password, await dummyHash());
+    await logAdminActivity({
       email: normalized,
       event: ADMIN_ACTIVITY.LOGIN_FAILED,
       reason: "Unknown account",
       ctx,
-    } as any));
+    } as any);
     throw new HttpError(401, INVALID_CREDENTIALS);
   }
 
   if (isLocked(admin)) {
-    await logAdminActivity(({
+    await logAdminActivity({
       admin,
       event: ADMIN_ACTIVITY.LOGIN_LOCKED,
       reason: "Sign-in attempted while locked",
       ctx,
-    } as any));
+    } as any);
     throw new HttpError(429, LOCKED_MESSAGE);
   }
 
-  const passwordOk = await bcrypt.compare(password, admin.passwordHash);
+  const passwordOk = await verifyPassword(password, admin.passwordHash);
   if (!passwordOk) {
     const locked = await registerAdminFailure(
       admin,
@@ -148,14 +149,22 @@ export async function loginAdmin({ email, password }, ctx) {
   }
 
   if (admin.status !== ADMIN_STATUS.ACTIVE) {
-    await logAdminActivity(({
+    await logAdminActivity({
       admin,
       event: ADMIN_ACTIVITY.LOGIN_DISABLED,
       reason: "Disabled account",
       ctx,
-    } as any));
+    } as any);
     throw new HttpError(403, "This admin account has been disabled");
   }
+
+  if (isLegacyHash(admin.passwordHash) && Admin.db?.readyState === 1)
+    // Not awaited: a failed upgrade must never block sign-in.
+    void hashPassword(password)
+      .then((h) =>
+        (Admin as any).updateOne({ _id: admin._id }, { passwordHash: h }),
+      )
+      .catch((err) => console.error("Password rehash failed:", err.message));
 
   const mfaRequired =
     admin.accountType === ADMIN_ACCOUNT_TYPES.SUPER_ADMIN ||

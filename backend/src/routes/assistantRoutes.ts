@@ -19,6 +19,12 @@ import {
 
 import { ticket as wakeTicket } from "../controllers/wakeWordController.js";
 
+import { perUserLimiter } from "../middleware/rateLimiter.js";
+
+const aiLimit = perUserLimiter({
+  max: 30,
+  message: "Too many AI requests. Please wait a moment.",
+});
 const router = Router();
 
 // Admin Settings → JARVIS: off blocks every assistant endpoint, voice off blocks the speech ones.
@@ -33,7 +39,7 @@ router.use(authenticate);
 
 router.get("/wake-ticket", requireVoiceEnabled, wakeTicket);
 
-router.post("/message", sendMessage);
+router.post("/message", aiLimit, sendMessage);
 router.get("/greeting", getGreeting);
 router.get("/briefing", getBriefing);
 router.get("/weather", getWeather);

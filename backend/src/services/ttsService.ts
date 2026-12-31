@@ -2,6 +2,7 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
+import { getRedisClient } from "../config/redis.js";
 
 export const ALISHA_VOICE_CONFIG = {
   id: "en-IN-NeerjaNeural",
@@ -357,6 +358,12 @@ export async function generateSpeech({ text, language = "en" }) {
     try {
       fs.writeFileSync(cachedFile, buffer);
     } catch (e) {}
+    const redis = getRedisClient();
+    if (redis) {
+      void redis
+        .set(`tts:${cacheKey}`, buffer.toString("base64"), "PX", CACHE_TTL_MS)
+        .catch(() => {});
+    }
 
     return {
       success: true,
@@ -416,7 +423,21 @@ export function getAudioBuffer(audioId) {
   return null;
 }
 
-export async function fetchAudioStream(audioUrl) {
-  if (!audioUrl) throw new Error("Audio URL is required");
-  return fetch(audioUrl, { signal: AbortSignal.timeout(30_000) });
+/** Async lookup that also checks Redis so TTS clips work across horizontally scaled replicas. */
+export async function getAudioBufferAsync(audioId) {
+  const local = getAudioBuffer(audioId);
+  if (local) return local;
+  if (!audioId || typeof audioId !== "string" || !/^[a-f0-9]{64}$/i.test(audioId))
+    return null;
+  const redis = getRedisClient();
+  if (!redis) return null;
+  try {
+    const b64 = await redis.get(`tts:${audioId}`);
+    if (!b64) return null;
+    const buf = Buffer.from(b64, "base64");
+    audioCache.set(audioId, { buffer: buf, timestamp: Date.now() });
+    return buf;
+  } catch {
+    return null;
+  }
 }

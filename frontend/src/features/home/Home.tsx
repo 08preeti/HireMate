@@ -124,7 +124,11 @@ export default function Home() {
             <img
               src={HERO_PEOPLE}
               alt="Four smiling workers on a rooftop at sunset"
-              className="block w-full select-none rounded-[28px] shadow-[0_18px_44px_rgba(30,60,120,0.20)] ring-4 ring-white"
+              width={900}
+              height={535}
+              fetchPriority="high"
+              decoding="async"
+              className="block h-auto w-full select-none rounded-[28px] shadow-[0_18px_44px_rgba(30,60,120,0.20)] ring-4 ring-white"
               draggable={false}
             />
           </div>
@@ -136,6 +140,10 @@ export default function Home() {
               <img
                 src={ICON_WORKER}
                 alt=""
+                width={264}
+                height={264}
+                loading="lazy"
+                decoding="async"
                 className="h-[68px] w-[68px] shrink-0 rounded-[18px]"
               />
               <div className="min-w-0 flex-1">
@@ -174,6 +182,10 @@ export default function Home() {
               <img
                 src={ICON_EMPLOYER}
                 alt=""
+                width={264}
+                height={264}
+                loading="lazy"
+                decoding="async"
                 className="h-[68px] w-[68px] shrink-0 rounded-[18px]"
               />
               <div className="min-w-0 flex-1">

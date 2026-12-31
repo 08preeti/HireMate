@@ -1,4 +1,8 @@
 import { HttpError } from "../utils/httpError.js";
+import { cacheGet, cacheSet } from "../utils/cache.js";
+import { getCircuitBreaker } from "../utils/circuitBreaker.js";
+
+const translateBreaker = getCircuitBreaker("translate", { failureThreshold: 4, resetTimeoutMs: 30_000 });
 
 const ENDPOINT = "https://api.mymemory.translated.net/get";
 const LANGS = new Set(["en", "hi", "mr"]);
@@ -34,17 +38,20 @@ export async function translateText(rawText, to) {
 
   if (alreadyInTarget(text, to)) return { text, translated: false };
 
-  const key = `${to}:${text}`;
+  const key = `tr:${to}:${text}`;
+  const cached = await cacheGet<string>(key);
+  if (cached !== undefined) return { text: cached, translated: true };
   if (cache.has(key)) return { text: cache.get(key), translated: true };
 
   let out;
   try {
-    out = await fetchTranslation(text, to);
+    out = await translateBreaker.exec(() => fetchTranslation(text, to));
   } catch (err) {
     console.error("translate failed", err?.message);
     throw new HttpError(502, "Translation is not available right now");
   }
   if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value);
   cache.set(key, out);
+  await cacheSet(key, out, 24 * 60 * 60 * 1000);
   return { text: out, translated: out !== text };
 }

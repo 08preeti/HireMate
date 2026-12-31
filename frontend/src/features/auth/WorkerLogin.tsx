@@ -404,6 +404,9 @@ export default function WorkerLogin() {
         <img
           src={HERO_PEOPLE}
           alt="Smiling workers on a rooftop at sunset"
+          width={900}
+          height={535}
+          decoding="async"
           className="relative z-10 mt-6 h-0 min-h-[120px] w-full max-w-[640px] flex-1 rounded-[22px] object-cover object-[center_30%] shadow-[0_18px_44px_rgba(20,50,110,0.18)]"
           draggable={false}
         />

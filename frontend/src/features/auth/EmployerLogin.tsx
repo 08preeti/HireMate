@@ -173,7 +173,10 @@ export default function EmployerLogin() {
         <img
           src="/employer-hero.jpg"
           alt="A business owner standing with a team of smiling workers"
-          className="pointer-events-none absolute bottom-0 left-0 w-full select-none [mask-image:linear-gradient(to_bottom,transparent_0%,#000_22%)]"
+          width={923}
+          height={421}
+          decoding="async"
+          className="pointer-events-none absolute bottom-0 left-0 h-auto w-full select-none [mask-image:linear-gradient(to_bottom,transparent_0%,#000_22%)]"
           draggable={false}
         />
 

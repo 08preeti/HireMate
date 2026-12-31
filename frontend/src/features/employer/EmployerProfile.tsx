@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
   FiCamera,
@@ -132,7 +138,8 @@ export default function EmployerProfile() {
     };
   }, [employer?.email]);
 
-  const company = form.companyName?.trim() || employer?.companyName?.trim() || "—";
+  const company =
+    form.companyName?.trim() || employer?.companyName?.trim() || "—";
   const initials =
     company
       .split(/\s+/)
@@ -190,7 +197,10 @@ export default function EmployerProfile() {
       setRefreshTick((t) => t + 1);
       toast(tr("pf_saved"), "success");
     } catch (caught) {
-      toast(caught instanceof ApiError ? caught.message : tr("pf_saveFailed"), "error");
+      toast(
+        caught instanceof ApiError ? caught.message : tr("pf_saveFailed"),
+        "error",
+      );
     } finally {
       setSavingProfile(false);
     }
@@ -214,7 +224,9 @@ export default function EmployerProfile() {
       if (employer) setEmployer({ ...employer, photo: nextPhoto });
       toast(tr("pf_saved"), "success");
     } catch (caught) {
-      setPhotoError(caught instanceof ApiError ? caught.message : tr("pf_photoFailed"));
+      setPhotoError(
+        caught instanceof ApiError ? caught.message : tr("pf_photoFailed"),
+      );
     } finally {
       setPhotoBusy(false);
     }
@@ -229,7 +241,9 @@ export default function EmployerProfile() {
       if (employer) setEmployer({ ...employer, photo: "" });
       toast(tr("pf_saved"), "success");
     } catch (caught) {
-      setPhotoError(caught instanceof ApiError ? caught.message : tr("pf_photoFailed"));
+      setPhotoError(
+        caught instanceof ApiError ? caught.message : tr("pf_photoFailed"),
+      );
     } finally {
       setPhotoBusy(false);
     }
@@ -259,7 +273,9 @@ export default function EmployerProfile() {
           <h1 className="m-0 text-[20px] font-semibold tracking-tight text-slate-900 sm:text-[22px]">
             {tr("pf_title")}
           </h1>
-          <p className="m-0 mt-1 text-[13.5px] text-slate-500">{tr("pf_sub")}</p>
+          <p className="m-0 mt-1 text-[13.5px] text-slate-500">
+            {tr("pf_sub")}
+          </p>
         </div>
 
         <section className="hm-glass rounded-2xl p-5 sm:p-6">
@@ -271,7 +287,13 @@ export default function EmployerProfile() {
             <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-brand/20 bg-brand-light text-[18px] font-semibold text-brand">
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={photo} alt="" className="h-full w-full object-cover" />
+                <img
+                  loading="lazy"
+                  decoding="async"
+                  src={photo}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 initials
               )}
@@ -279,8 +301,12 @@ export default function EmployerProfile() {
 
             <dl className="m-0 grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
               <div className="min-w-0">
-                <dt className="text-[12px] text-slate-500">{tr("pf_company")}</dt>
-                <dd className="m-0 mt-0.5 truncate text-[14.5px] font-semibold text-slate-900">{company}</dd>
+                <dt className="text-[12px] text-slate-500">
+                  {tr("pf_company")}
+                </dt>
+                <dd className="m-0 mt-0.5 truncate text-[14.5px] font-semibold text-slate-900">
+                  {company}
+                </dd>
               </div>
               <div className="min-w-0">
                 <dt className="text-[12px] text-slate-500">{tr("pf_email")}</dt>
@@ -295,7 +321,9 @@ export default function EmployerProfile() {
                       className={`flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-[11.5px] font-medium transition-colors ${copied ? "bg-emerald-50 text-emerald-700" : "text-slate-500 hover:bg-slate-100 hover:text-brand"}`}
                     >
                       {copied ? <FiCheck /> : <FiCopy />}
-                      <span className="hidden sm:inline">{copied ? tr("pf_copied") : tr("pf_copy")}</span>
+                      <span className="hidden sm:inline">
+                        {copied ? tr("pf_copied") : tr("pf_copy")}
+                      </span>
                     </button>
                   )}
                 </dd>
@@ -334,87 +362,128 @@ export default function EmployerProfile() {
           </div>
 
           {photoError && (
-            <p role="alert" className="mb-3 mt-0 text-[12.5px] font-medium text-rose-600">
+            <p
+              role="alert"
+              className="mb-3 mt-0 text-[12.5px] font-medium text-rose-600"
+            >
               {photoError}
             </p>
           )}
 
-          <form onSubmit={(e) => void handleSave(e)} className="border-t border-slate-100 pt-4">
+          <form
+            onSubmit={(e) => void handleSave(e)}
+            className="border-t border-slate-100 pt-4"
+          >
             <div className="grid gap-3.5 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-slate-700">Company / business name *</span>
+                <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                  Company / business name *
+                </span>
                 <input
                   value={form.companyName}
-                  onChange={(e) => setForm((f) => ({ ...f, companyName: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, companyName: e.target.value }))
+                  }
                   className={inputCls}
                   disabled={loadingProfile}
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-slate-700">Contact person name *</span>
+                <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                  Contact person name *
+                </span>
                 <input
                   value={form.contactName}
-                  onChange={(e) => setForm((f) => ({ ...f, contactName: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, contactName: e.target.value }))
+                  }
                   placeholder="Full name"
                   className={inputCls}
                   disabled={loadingProfile}
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-slate-700">Phone number *</span>
+                <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                  Phone number *
+                </span>
                 <input
                   value={form.phone}
-                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, phone: e.target.value }))
+                  }
                   placeholder="10-digit mobile number"
                   className={inputCls}
                   disabled={loadingProfile}
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-slate-700">Industry / business type *</span>
+                <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                  Industry / business type *
+                </span>
                 <input
                   value={form.industry}
-                  onChange={(e) => setForm((f) => ({ ...f, industry: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, industry: e.target.value }))
+                  }
                   placeholder="e.g. Hospitality, Construction, Logistics"
                   className={inputCls}
                   disabled={loadingProfile}
                 />
               </label>
               <label className="block sm:col-span-2">
-                <span className="mb-1 block text-[12px] font-medium text-slate-700">Complete business address *</span>
+                <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                  Complete business address *
+                </span>
                 <input
                   value={form.address}
-                  onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, address: e.target.value }))
+                  }
                   placeholder="Shop / building no., street, landmark"
                   className={inputCls}
                   disabled={loadingProfile}
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-slate-700">City *</span>
+                <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                  City *
+                </span>
                 <input
                   value={form.city}
-                  onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, city: e.target.value }))
+                  }
                   placeholder="e.g. Nashik"
                   className={inputCls}
                   disabled={loadingProfile}
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-slate-700">State *</span>
+                <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                  State *
+                </span>
                 <input
                   value={form.state}
-                  onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, state: e.target.value }))
+                  }
                   placeholder="e.g. Maharashtra"
                   className={inputCls}
                   disabled={loadingProfile}
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-slate-700">PIN Code *</span>
+                <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                  PIN Code *
+                </span>
                 <input
                   value={form.pincode}
-                  onChange={(e) => setForm((f) => ({ ...f, pincode: e.target.value.replace(/\D/g, "").slice(0, 6) }))}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      pincode: e.target.value.replace(/\D/g, "").slice(0, 6),
+                    }))
+                  }
                   placeholder="6-digit PIN code"
                   maxLength={6}
                   className={inputCls}
@@ -422,20 +491,28 @@ export default function EmployerProfile() {
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-slate-700">Company size</span>
+                <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                  Company size
+                </span>
                 <input
                   value={form.companySize}
-                  onChange={(e) => setForm((f) => ({ ...f, companySize: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, companySize: e.target.value }))
+                  }
                   placeholder="e.g. 10-50 employees"
                   className={inputCls}
                   disabled={loadingProfile}
                 />
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12px] font-medium text-slate-700">Government ID type *</span>
+                <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                  Government ID type *
+                </span>
                 <select
                   value={form.governmentIdType}
-                  onChange={(e) => setForm((f) => ({ ...f, governmentIdType: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, governmentIdType: e.target.value }))
+                  }
                   className={inputCls}
                   disabled={loadingProfile}
                 >
@@ -449,23 +526,38 @@ export default function EmployerProfile() {
               </label>
               <label className="block">
                 <span className="mb-1 block text-[12px] font-medium text-slate-700">
-                  Government ID number *{form.governmentIdMasked ? ` (Saved: ${form.governmentIdMasked})` : ""}
+                  Government ID number *
+                  {form.governmentIdMasked
+                    ? ` (Saved: ${form.governmentIdMasked})`
+                    : ""}
                 </span>
                 <input
                   value={form.governmentIdNumber}
-                  onChange={(e) => setForm((f) => ({ ...f, governmentIdNumber: e.target.value }))}
-                  placeholder={form.governmentIdMasked ? "Enter only to replace saved ID" : "Enter ID number (masked automatically)"}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      governmentIdNumber: e.target.value,
+                    }))
+                  }
+                  placeholder={
+                    form.governmentIdMasked
+                      ? "Enter only to replace saved ID"
+                      : "Enter ID number (masked automatically)"
+                  }
                   className={inputCls}
                   disabled={loadingProfile}
                 />
               </label>
               <label className="block sm:col-span-2">
                 <span className="mb-1 block text-[12px] font-medium text-slate-700">
-                  Website URL <span className="font-normal text-slate-400">(optional)</span>
+                  Website URL{" "}
+                  <span className="font-normal text-slate-400">(optional)</span>
                 </span>
                 <input
                   value={form.website}
-                  onChange={(e) => setForm((f) => ({ ...f, website: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, website: e.target.value }))
+                  }
                   placeholder="Optional (e.g. https://company.com)"
                   className={inputCls}
                   disabled={loadingProfile}
@@ -473,11 +565,15 @@ export default function EmployerProfile() {
               </label>
             </div>
             <label className="mt-3.5 block">
-              <span className="mb-1 block text-[12px] font-medium text-slate-700">Business description / about company *</span>
+              <span className="mb-1 block text-[12px] font-medium text-slate-700">
+                Business description / about company *
+              </span>
               <textarea
                 rows={3}
                 value={form.about}
-                onChange={(e) => setForm((f) => ({ ...f, about: e.target.value }))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, about: e.target.value }))
+                }
                 placeholder="Brief overview of your business"
                 className={inputCls}
                 disabled={loadingProfile}
@@ -489,44 +585,64 @@ export default function EmployerProfile() {
                 disabled={savingProfile || loadingProfile}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand px-4 py-2 text-[13px] font-semibold text-white hover:opacity-95 disabled:opacity-60"
               >
-                <FiSave size={14} /> {savingProfile ? tr("pf_saving") : tr("pf_save")}
+                <FiSave size={14} />{" "}
+                {savingProfile ? tr("pf_saving") : tr("pf_save")}
               </button>
             </div>
           </form>
         </section>
 
-        <ProfileVerificationSection role="employer" refreshTrigger={refreshTick} />
+        <ProfileVerificationSection
+          role="employer"
+          refreshTrigger={refreshTick}
+        />
 
         <section className="hm-glass rounded-2xl p-5 sm:p-6">
           <h2 className="m-0 text-[11.5px] font-semibold uppercase tracking-wider text-slate-500">
             {tr("pf_language")}
           </h2>
-          <p className="m-0 mb-4 mt-1 text-[13px] text-slate-500">{tr("pf_languageSub")}</p>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tr("pf_language")}>
-            {LANGUAGES.filter((l) => enabledLanguages.includes(l.code)).map((l) => {
-              const on = language === l.code;
-              return (
-                <button
-                  key={l.code}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setLanguage(l.code)}
-                  className={`flex h-9 cursor-pointer items-center gap-2 rounded-lg px-4 text-[13px] font-medium transition-colors ${on ? "bg-brand text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
-                >
-                  {on && <FiCheck />}
-                  <span>{l.label}</span>
-                  <span className={`text-[11px] ${on ? "text-white/80" : "text-slate-400"}`}>{l.english}</span>
-                </button>
-              );
-            })}
+          <p className="m-0 mb-4 mt-1 text-[13px] text-slate-500">
+            {tr("pf_languageSub")}
+          </p>
+          <div
+            className="flex flex-wrap gap-2"
+            role="radiogroup"
+            aria-label={tr("pf_language")}
+          >
+            {LANGUAGES.filter((l) => enabledLanguages.includes(l.code)).map(
+              (l) => {
+                const on = language === l.code;
+                return (
+                  <button
+                    key={l.code}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setLanguage(l.code)}
+                    className={`flex h-9 cursor-pointer items-center gap-2 rounded-lg px-4 text-[13px] font-medium transition-colors ${on ? "bg-brand text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
+                  >
+                    {on && <FiCheck />}
+                    <span>{l.label}</span>
+                    <span
+                      className={`text-[11px] ${on ? "text-white/80" : "text-slate-400"}`}
+                    >
+                      {l.english}
+                    </span>
+                  </button>
+                );
+              },
+            )}
           </div>
         </section>
 
         <section className="hm-glass flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 sm:p-6">
           <div className="min-w-0">
-            <h2 className="m-0 text-[15px] font-semibold tracking-tight text-slate-900">{tr("pf_session")}</h2>
-            <p className="m-0 mt-0.5 text-[13px] text-slate-500">{tr("pf_logoutSub")}</p>
+            <h2 className="m-0 text-[15px] font-semibold tracking-tight text-slate-900">
+              {tr("pf_session")}
+            </h2>
+            <p className="m-0 mt-0.5 text-[13px] text-slate-500">
+              {tr("pf_logoutSub")}
+            </p>
           </div>
           <button
             type="button"
