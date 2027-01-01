@@ -43,6 +43,7 @@ jobs:
     env:
       NODE_ENV: test
       MONGO_TEST_URI: mongodb://127.0.0.1:27017/hiremate_test
+      MONGODB_URI: mongodb://127.0.0.1:27017/hiremate_test
       REDIS_URL: redis://127.0.0.1:6379
       JWT_SECRET: ci-test-jwt-secret-please-ignore-0123456789
       ADMIN_JWT_SECRET: ci-test-admin-secret-please-ignore-0123456789
