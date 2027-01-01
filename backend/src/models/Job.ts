@@ -152,6 +152,7 @@ jobSchema.index({ employer: 1, createdAt: -1, _id: 1 });
 jobSchema.index({ status: 1, createdAt: -1, _id: 1 });
 jobSchema.index({ createdAt: -1, _id: -1 });
 
-const Job = mongoose.model("Job", jobSchema);
+const Job = (mongoose.models.Job ||
+  mongoose.model("Job", jobSchema)) as mongoose.Model<any>;
 
 export default Job;

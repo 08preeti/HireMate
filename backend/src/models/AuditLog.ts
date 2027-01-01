@@ -29,4 +29,5 @@ const auditLogSchema = new mongoose.Schema(
 auditLogSchema.index({ occurredAt: -1, _id: -1 });
 auditLogSchema.index({ type: 1, occurredAt: -1 });
 
-export default (mongoose.models.AuditLog as mongoose.Model<any>) || mongoose.model("AuditLog", auditLogSchema);
+export default (mongoose.models.AuditLog ||
+  mongoose.model("AuditLog", auditLogSchema)) as mongoose.Model<any>;
