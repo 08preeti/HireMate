@@ -36,7 +36,7 @@ export default function ActiveWork() {
       <PageHeader
         title={L("Active Work", "सक्रिय काम", "सक्रिय कामे")}
         subtitle={L(
-          "Jobs you have confirmed and are currently doing.",
+          "",
           "वे काम जो आपने पक्के किए हैं और कर रहे हैं।",
           "तुम्ही निश्चित केलेली आणि करत असलेली कामे.",
         )}

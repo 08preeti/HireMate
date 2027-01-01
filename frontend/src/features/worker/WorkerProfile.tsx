@@ -350,11 +350,11 @@ export default function WorkerProfile() {
       <PageContainer>
         <PageHeader
           title={L("My Profile", "मेरी प्रोफ़ाइल", "माझी प्रोफाइल")}
-          subtitle={L(
-            "Keep your details up to date to get better job matches.",
-            "बेहतर नौकरी के लिए अपनी जानकारी अपडेट रखें।",
-            "चांगल्या नोकऱ्यांसाठी माहिती अद्ययावत ठेवा.",
-          )}
+          subtitle={L()
+          // "Keep your details up to date to get better job matches.",
+          // "बेहतर नौकरी के लिए अपनी जानकारी अपडेट रखें।",
+          // "चांगल्या नोकऱ्यांसाठी माहिती अद्ययावत ठेवा.",
+          }
         />
         <LoadingCards count={4} />
       </PageContainer>
@@ -778,11 +778,11 @@ export default function WorkerProfile() {
     <PageContainer>
       <PageHeader
         title={L("My Profile", "मेरी प्रोफ़ाइल", "माझी प्रोफाइल")}
-        subtitle={L(
-          "Keep your details up to date to get better job matches.",
-          "बेहतर नौकरी के लिए अपनी जानकारी अपडेट रखें।",
-          "चांगल्या नोकऱ्यांसाठी माहिती अद्ययावत ठेवा.",
-        )}
+        subtitle={L()
+        // "Keep your details up to date to get better job matches.",
+        // "बेहतर नौकरी के लिए अपनी जानकारी अपडेट रखें।",
+        // "चांगल्या नोकऱ्यांसाठी माहिती अद्ययावत ठेवा.",
+        }
         action={
           <button
             type="button"

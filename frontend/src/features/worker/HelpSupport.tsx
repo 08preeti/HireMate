@@ -78,10 +78,10 @@ export default function HelpSupport() {
     <PageContainer>
       <PageHeader
         title={L("Help & Support", "सहायता", "मदत व सहाय्य")}
-        subtitle={L(
-          "Answers to common questions about using HireMate.",
-          "हायरमेट के उपयोग से जुड़े आम सवालों के जवाब।",
-          "हायरमेट वापरण्याबद्दलच्या सामान्य प्रश्नांची उत्तरे.",
+        subtitle={L(""
+          // "Answers to common questions about using HireMate.",
+          // "हायरमेट के उपयोग से जुड़े आम सवालों के जवाब।",
+          // "हायरमेट वापरण्याबद्दलच्या सामान्य प्रश्नांची उत्तरे.",
         )}
       />
       <SectionCard

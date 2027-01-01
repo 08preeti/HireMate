@@ -139,7 +139,7 @@ export default function WorkerNotifications() {
       <PageHeader
         title={L("Notifications", "सूचनाएं", "सूचना")}
         subtitle={L(
-          "Updates about your applications, offers and new jobs.",
+          "",
           "आपके आवेदन, ऑफर और नए कामों की जानकारी।",
           "तुमचे अर्ज, ऑफर आणि नवीन कामांची माहिती.",
         )}

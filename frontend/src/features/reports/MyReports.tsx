@@ -1065,7 +1065,7 @@ export default function MyReports() {
       <PageHeader
         title={L("My reports", "मेरी रिपोर्ट", "माझ्या तक्रारी")}
         subtitle={L(
-          "Reports you filed, and reports others filed about you.",
+          "",
           "आपकी दर्ज रिपोर्ट और आपके बारे में दूसरों की रिपोर्ट।",
           "तुम्ही केलेल्या आणि तुमच्याबद्दल इतरांनी केलेल्या तक्रारी.",
         )}

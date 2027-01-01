@@ -3,6 +3,7 @@ import { FiDownload, FiPlus, FiRefreshCw } from "react-icons/fi";
 import { useEmployerT } from "@/i18n/employerText";
 
 interface ApplicationsHeaderProps {
+  title?: string;
   total: number;
   activeNow: number;
   refreshing: boolean;
@@ -11,6 +12,7 @@ interface ApplicationsHeaderProps {
 }
 
 export default function ApplicationsHeader({
+  title,
   total,
   activeNow,
   refreshing,
@@ -26,7 +28,7 @@ export default function ApplicationsHeader({
       <div className="max-w-[720px]">
         <div className="flex items-center gap-2.5 flex-wrap">
           <h1 className="m-0 text-[20px] sm:text-[22px] font-semibold tracking-tight text-slate-900">
-            {tr("pageTitle")}
+            {title ?? tr("pageTitle")}
           </h1>
           <span className="rounded-md bg-slate-100 text-slate-600 text-[12px] font-medium px-2 py-0.5 tabular-nums">
             {tr("totalN", { n: total })}

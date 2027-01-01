@@ -537,7 +537,7 @@ export default function Jobs() {
           </div>
           <p className="mt-1 text-[14px] text-[var(--w-text-muted)]">
             {L(
-              "Find jobs near you and start earning today.",
+              "",
               "अपने पास की नौकरी खोजें और आज ही कमाना शुरू करें।",
               "जवळची नोकरी शोधा आणि आजच कमवायला सुरुवात करा.",
             )}
