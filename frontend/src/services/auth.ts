@@ -23,6 +23,19 @@ export async function employerLogin(
   return { role: "employer", token: data.token, user: data.employer };
 }
 
+export function employerForgotPassword(email: string) {
+  return api.post<{ message: string }>("/api/employer/forgot-password", {
+    email,
+  });
+}
+
+export function employerResetPassword(token: string, password: string) {
+  return api.post<{ message: string }>("/api/employer/reset-password", {
+    token,
+    password,
+  });
+}
+
 /** Returns the new employer's session (signed in straight away), or null if the server sent none. */
 export async function employerRegister(
   form: EmployerRegisterForm,

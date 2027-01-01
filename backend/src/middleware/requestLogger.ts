@@ -57,6 +57,12 @@ export function prometheusMetrics(): string {
   return `${lines.join("\n")}\n`;
 }
 
+const QUIET_HEALTH_ROUTES = new Set([
+  "/api/health",
+  "/api/health/live",
+  "/api/health/ready",
+]);
+
 export function requestLogger(req: Request, res: Response, next: NextFunction) {
   const started = process.hrtime.bigint();
   const given = String(req.headers["x-request-id"] || "");
@@ -77,6 +83,13 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
       : "unmatched";
     record(`${req.method} ${route}`, ms, res.statusCode);
     if (process.env.NODE_ENV === "test") return;
+    // Skip noisy routine health checks unless they fail or run slow.
+    if (
+      QUIET_HEALTH_ROUTES.has(route) &&
+      res.statusCode < 400 &&
+      ms < SLOW_MS
+    )
+      return;
     const level =
       res.statusCode >= 500 ? "error" : ms >= SLOW_MS ? "warn" : "info";
     const traceId = (req as any).trace?.traceId;

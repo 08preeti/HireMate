@@ -24,6 +24,16 @@ export const authLimiter = rateLimit({
   message: { error: "Too many attempts. Please try again in 15 minutes." },
 });
 
+// Separate from authLimiter: failed logins must not block the way to reset the password.
+export const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: store("pwreset"),
+  message: { message: "Too many attempts. Please try again in 15 minutes." },
+});
+
 export const perUserLimiter = ({ windowMs = 60 * 1000, max, message }) =>
   rateLimit({
     windowMs,

@@ -1,3 +1,6 @@
+import { createHash, randomBytes } from "node:crypto";
+import { env } from "../config/env.js";
+import { sendPasswordResetEmail } from "./emailService.js";
 import {
   hashPassword,
   verifyPassword,
@@ -97,4 +100,59 @@ export async function loginEmployer({ email: rawEmail, password }) {
       .catch((err) => console.error("Password rehash failed:", err.message));
 
   return session(employer);
+}
+
+const RESET_TTL_MS = 30 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 60 * 1000;
+const sha256 = (value: string) =>
+  createHash("sha256").update(value).digest("hex");
+
+/** Says nothing about whether the email belongs to an account. */
+export async function requestPasswordReset(rawEmail: string) {
+  const employer = await findByEmail(normalizeEmail(rawEmail));
+  if (!employer) return;
+
+  const token = randomBytes(32).toString("hex");
+  const now = Date.now();
+  // One conditional write, so repeated requests cannot flood the inbox.
+  const result = await (Employer as any).updateOne(
+    {
+      _id: employer._id,
+      $or: [
+        { passwordResetExpires: null },
+        {
+          passwordResetExpires: {
+            $lte: new Date(now + RESET_TTL_MS - RESEND_COOLDOWN_MS),
+          },
+        },
+      ],
+    },
+    {
+      passwordResetHash: sha256(token),
+      passwordResetExpires: new Date(now + RESET_TTL_MS),
+    },
+  );
+  if (!result.modifiedCount) return;
+
+  // The token sits after "#", which browsers never send to a server or its logs.
+  const link = `${env.corsOrigins[0]}/employer-reset-password#token=${token}`;
+  // Not awaited: a slow mail server would reveal that the account exists.
+  void sendPasswordResetEmail(employer.email, link);
+}
+
+export async function resetPassword(token: string, password: string) {
+  const hashed = await hashPassword(password);
+  // Matching and clearing in one write makes the link single-use.
+  const employer = await (Employer as any).findOneAndUpdate(
+    {
+      passwordResetHash: sha256(token),
+      passwordResetExpires: { $gt: new Date() },
+    },
+    {
+      $set: { password: hashed, passwordChangedAt: new Date() },
+      $unset: { passwordResetHash: 1, passwordResetExpires: 1 },
+    },
+  );
+  if (!employer)
+    throw new HttpError(400, "This reset link is invalid or has expired");
 }

@@ -19,7 +19,7 @@ function readBearer(req) {
  * URL and the ever-growing verification history) out of the query that runs on EVERY signed-in request.
  */
 export async function resolveIdentity(token, { allowSuspended = false } = {}) {
-  const { id, role } = verifyToken(token);
+  const { id, role, issuedAt } = verifyToken(token);
 
   if (role === ROLES.EMPLOYER) {
     const employer = await (Employer as any).findById(id).select(
@@ -28,6 +28,10 @@ export async function resolveIdentity(token, { allowSuspended = false } = {}) {
         ? "-password -verificationHistory"
         : "-password -photo -verificationHistory",
     );
+    // A password reset signs out every session that started before it.
+    const changedAt = employer?.passwordChangedAt;
+    if (changedAt && issuedAt < Math.floor(changedAt.getTime() / 1000))
+      return null;
     return employer
       ? {
           auth: { id: employer._id.toString(), role },

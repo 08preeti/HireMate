@@ -7,12 +7,38 @@ import { attachTrackingSocket } from "./src/services/trackingSocket.js";
 import { startScheduler } from "./src/services/scheduler.js";
 import { registerBackgroundJobHandlers } from "./src/services/jobHandlers.js";
 import { startJobWorker } from "./src/services/jobQueue.js";
-import { closeRedis } from "./src/config/redis.js";
+import { closeRedis, isRedisConfigured } from "./src/config/redis.js";
 import { flushSpans } from "./src/config/telemetry.js";
 import {
   backfillReportDueDates,
   backfillReportTargets,
 } from "./src/services/reportBackfill.js";
+
+function logActiveServices(opts: { scheduler: boolean; jobWorker: boolean }) {
+  const active: string[] = ["MongoDB", "Core API (/api)"];
+  if (env.admin.enabled) active.push("Admin (/api/admin)");
+  if (env.smtp.host && env.smtp.from) active.push(`SMTP (${env.smtp.host})`);
+  if (env.twilio.accountSid && env.twilio.authToken && env.twilio.phoneNumber)
+    active.push("SMS (Twilio)");
+  if (isRedisConfigured()) active.push("Redis");
+  active.push(env.maps.geoapifyKey ? "Maps (Geoapify + OSM)" : "Maps (OSM)");
+  if (
+    (env.ai.provider === "anthropic" && env.ai.apiKey) ||
+    env.ai.geminiApiKey ||
+    env.ai.openaiApiKey
+  ) {
+    active.push(`AI (${env.ai.provider})`);
+  }
+  if (
+    process.env.WAKEWORD_SERVICE_URL?.trim() &&
+    process.env.WAKEWORD_SECRET?.trim()
+  ) {
+    active.push("Wake-word");
+  }
+  if (opts.scheduler) active.push("Scheduler");
+  if (opts.jobWorker) active.push("Job Worker");
+  console.log(`Active services: ${active.join(" | ")}`);
+}
 
 connectDB()
   .then(async () => {
@@ -42,9 +68,13 @@ connectDB()
     registerBackgroundJobHandlers();
     const jobWorker =
       process.env.JOB_QUEUE_EMBEDDED === "false" ? null : startJobWorker();
-    const server = app.listen(env.port, () =>
-      console.log(`🚀 Server running on http://localhost:${env.port}`),
-    );
+    const server = app.listen(env.port, () => {
+      console.log(`🚀 Server running on http://localhost:${env.port}`);
+      logActiveServices({
+        scheduler: Boolean(scheduler),
+        jobWorker: Boolean(jobWorker),
+      });
+    });
     const io = attachTrackingSocket(server);
 
     // Cut off clients that send their request too slowly. These limit receiving a request, not the

@@ -211,8 +211,6 @@ class JarvisVoiceService {
           return;
         }
 
-        const r: any = response;
-        console.info(`[Alisha] provider=${r.provider} voice=${r.voiceName}`);
         const rawUrl = response.audioUrl;
         audioUrl = rawUrl.startsWith("http") ? rawUrl : `${API_URL}${rawUrl}`;
         this.audioCache.set(cacheKey, audioUrl);

@@ -43,8 +43,8 @@ export default function Providers({ children }: { children: ReactNode }) {
     const register = (): Promise<void> =>
       navigator.serviceWorker
         .register("/sw.js")
-        .then((reg) => console.log("✅ SW registered:", reg.scope))
-        .catch((err) => console.log("SW registration failed:", err));
+        .then(() => undefined)
+        .catch(() => undefined);
 
     if (document.readyState === "complete") register();
     else {

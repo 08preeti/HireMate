@@ -5,6 +5,16 @@ const employerSchema = new mongoose.Schema(
     companyName: { type: String, required: true },
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
+    // Forgot password: only a SHA-256 hash of the emailed token is stored.
+    passwordResetHash: {
+      type: String,
+      select: false,
+      index: true,
+      sparse: true,
+    },
+    passwordResetExpires: { type: Date, select: false },
+    // Sign-in tokens issued before this moment are rejected.
+    passwordChangedAt: Date,
 
     // Optional profile fields used by the Admin portal. Existing employers simply
     // have blanks here; nothing is fabricated.

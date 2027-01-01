@@ -177,15 +177,17 @@ export const env = {
       { min: 60_000 },
     ),
   },
+  // Outgoing email (password reset). Leave SMTP_HOST empty in development to print the link instead.
+  smtp: {
+    host: process.env.SMTP_HOST || "",
+    port: Number(process.env.SMTP_PORT) || 587,
+    user: process.env.SMTP_USER || "",
+    pass: process.env.SMTP_PASS || "",
+    from: process.env.MAIL_FROM || process.env.SMTP_USER || "",
+  },
   twilio: {
     accountSid: process.env.TWILIO_ACCOUNT_SID,
     authToken: process.env.TWILIO_AUTH_TOKEN,
     phoneNumber: process.env.TWILIO_PHONE_NUMBER,
-  },
-  easyPeasy: {
-    apiKey: process.env.EASY_PEASY_API_KEY || "",
-    apiUrl: (
-      process.env.EASY_PEASY_API_URL || "https://easy-peasy.ai/api"
-    ).replace(/\/$/, ""),
   },
 };
