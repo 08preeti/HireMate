@@ -52,8 +52,18 @@ function query(get, label) {
     skip: () => q,
     lean: () => q,
     session: () => q,
-    then: (resolve, reject) => Promise.resolve().then(get).then(resolve, reject),
+
+    cursor: async function* () {
+      const docs = await get();
+      for (const doc of docs) {
+        yield doc;
+      }
+    },
+
+    then: (resolve, reject) =>
+      Promise.resolve().then(get).then(resolve, reject),
   };
+
   return q;
 }
 
@@ -122,9 +132,9 @@ before(() => {
 
   // Application
   patch(Application, "create", async (fields) =>
-    (db.apps.push(
-      makeDoc(fields, { status: "pending", timeline: [{ event: "submitted", by: "worker" }] }),
-    ),
+  (db.apps.push(
+    makeDoc(fields, { status: "pending", timeline: [{ event: "submitted", by: "worker" }] }),
+  ),
     db.apps.at(-1)),
   );
   patch(Application, "findOne", (filter) =>
@@ -300,7 +310,13 @@ test("rejected jobs are also missing from the nearby list", async () => {
   const near = { latitude: 19.99, longitude: 73.78 };
   const good = addJob({ ...near });
   addJob({ ...near, moderationStatus: "rejected" });
-  const ids = (await findNearbyJobs(19.99, 73.78)).map((j) => j._id);
+  const nearbyJobs = await findNearbyJobs(19.99, 73.78);
+
+const ids = nearbyJobs.map((job) =>
+  String((job as { _id: unknown })._id),
+);
+
+assert.deepEqual(ids, [String(good._id)]);
   assert.deepEqual(ids, [good._id]);
 });
 

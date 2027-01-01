@@ -16,7 +16,8 @@
     "admin:recover": "node --import tsx scripts/recoverAdmin.ts",
     "worker": "node --import tsx scripts/worker.ts",
     "db:backup": "node --import tsx scripts/backupDb.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "build": "tsc -p ."
   },
   "keywords": [],
   "author": "",
@@ -31,7 +32,7 @@
     "express-rate-limit": "^7.4.1",
     "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.18.1",
+    "mongoose": "^9.14.2",
     "msedge-tts": "^2.1.1",
     "nodemailer": "^11.4.1",
     "socket.io": "^4.8.1",
@@ -44,7 +45,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.20.8",
     "@types/nodemailer": "^7.0.12",
-    "mongodb-memory-server": "^11.3.0",
+    "mongodb-memory-server": "^12.1.0",
     "nodemon": "^3.1.10",
     "typescript": "5.9"
   },

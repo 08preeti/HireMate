@@ -191,9 +191,13 @@ reportSchema.index(
 );
 
 // Keep openKey in step with status, so closing a report frees the slot with no extra code elsewhere.
-reportSchema.pre("save", function setOpenKey(next) {
+reportSchema.pre("save", function setOpenKey() {
   const trackable =
-    this.type !== "appeal" && this.reporterId && this.subjectId && OPEN_STATUSES.includes(this.status);
+    this.type !== "appeal" &&
+    this.reporterId &&
+    this.subjectId &&
+    OPEN_STATUSES.includes(this.status);
+
   this.openKey = trackable
     ? openReportKey({
         reporterType: this.reporterType,
@@ -202,7 +206,6 @@ reportSchema.pre("save", function setOpenKey(next) {
         subjectId: this.subjectId,
       })
     : undefined;
-  next();
 });
 
 export default (mongoose.models.Report as mongoose.Model<any>) || mongoose.model("Report", reportSchema);
