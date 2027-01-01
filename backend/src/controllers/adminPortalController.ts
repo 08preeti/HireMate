@@ -98,6 +98,8 @@ import { parseDateRange } from "../utils/adminPortalUtils.js";
 import { getBadgeCounts } from "../services/adminPortalBadgeService.js";
 import { exportCsv } from "../services/adminPortalExportService.js";
 import { runBulkAction } from "../services/adminPortalBulkService.js";
+import { AUDIT_EVENTS } from "../constants/auditEvents.js";
+import { auditReadOrExport } from "../services/adminAuditService.js";
 
 const listResponse = (result) => ({
   success: true,
@@ -109,7 +111,9 @@ const dataResponse = (data, extra = {}) => ({ success: true, data, ...extra });
 
 export async function dashboard(req, res) {
   try {
-    res.json(dataResponse(await getDashboardOverview(req.query.days)));
+    const data = await getDashboardOverview(req.query.days);
+    await auditReadOrExport(req, AUDIT_EVENTS.DASHBOARD_VIEWED);
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load the admin dashboard");
   }
@@ -125,7 +129,9 @@ export async function analytics(req, res) {
     if (range.error) {
       return res.status(400).json({ message: range.error });
     }
-    res.json(dataResponse(await getAnalytics(range.start, range.end)));
+    const data = await getAnalytics(range.start, range.end);
+    await auditReadOrExport(req, AUDIT_EVENTS.ANALYTICS_VIEWED);
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load analytics");
   }
@@ -143,6 +149,18 @@ export async function analyticsExport(req, res) {
       from: range.start,
       to: range.end,
     });
+    await auditReadOrExport(
+      req,
+      AUDIT_EVENTS.ANALYTICS_EXPORTED,
+      {
+        exportType: type,
+        format: "csv",
+        rows: csv.split("\r\n").length - 1,
+        bytes: Buffer.byteLength(csv),
+        from: range.start.toISOString(),
+        to: range.end.toISOString(),
+      },
+    );
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader(
       "Content-Disposition",
@@ -164,7 +182,13 @@ export async function workers(req, res) {
 
 export async function workerDetail(req, res) {
   try {
-    res.json(dataResponse(await getWorkerDetail(req.params.id)));
+    const data = await getWorkerDetail(req.params.id);
+    await auditReadOrExport(req, AUDIT_EVENTS.WORKER_VIEWED, {}, {
+      targetType: "worker",
+      targetId: req.params.id,
+      targetLabel: data.fullName,
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load the worker");
   }
@@ -255,7 +279,13 @@ export async function employers(req, res) {
 
 export async function employerDetail(req, res) {
   try {
-    res.json(dataResponse(await getEmployerDetail(req.params.id)));
+    const data = await getEmployerDetail(req.params.id);
+    await auditReadOrExport(req, AUDIT_EVENTS.EMPLOYER_VIEWED, {}, {
+      targetType: "employer",
+      targetId: req.params.id,
+      targetLabel: data.companyName,
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load the employer");
   }
@@ -374,7 +404,13 @@ export async function applications(req, res) {
 
 export async function applicationDetail(req, res) {
   try {
-    res.json(dataResponse(await getApplicationDetail(req.params.id)));
+    const data = await getApplicationDetail(req.params.id);
+    await auditReadOrExport(req, AUDIT_EVENTS.APPLICATION_VIEWED, {}, {
+      targetType: "application",
+      targetId: req.params.id,
+      targetLabel: data.worker?.fullName || "",
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load the application");
   }
@@ -574,7 +610,16 @@ export async function categoryImageDelete(req, res) {
 
 export async function auditLogs(req, res) {
   try {
-    res.json(listResponse(await listAuditLogs(req.query)));
+    const data = await listAuditLogs(req.query);
+    await auditReadOrExport(req, AUDIT_EVENTS.AUDIT_VIEWED, {
+      filters: {
+        module: req.query.module ? String(req.query.module).slice(0, 80) : "",
+        action: req.query.action ? String(req.query.action).slice(0, 120) : "",
+        type: req.query.type ? String(req.query.type).slice(0, 20) : "",
+        search: Boolean(req.query.search),
+      },
+    });
+    res.json(listResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load audit logs");
   }
@@ -582,7 +627,13 @@ export async function auditLogs(req, res) {
 
 export async function auditLogDetail(req, res) {
   try {
-    res.json(dataResponse(await getAuditLog(req.params.id)));
+    const data = await getAuditLog(req.params.id);
+    await auditReadOrExport(req, AUDIT_EVENTS.AUDIT_RECORD_VIEWED, {}, {
+      targetType: "audit",
+      targetId: req.params.id,
+      targetLabel: data.action,
+    });
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load the audit record");
   }
@@ -598,7 +649,9 @@ export async function auditLogOptions(req, res) {
 
 export async function jarvis(req, res) {
   try {
-    res.json(dataResponse(await getJarvisOverview(req.query.days)));
+    const data = await getJarvisOverview(req.query.days);
+    await auditReadOrExport(req, AUDIT_EVENTS.JARVIS_VIEWED);
+    res.json(dataResponse(data));
   } catch (err) {
     sendError(res, err, "Could not load JARVIS telemetry");
   }

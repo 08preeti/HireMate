@@ -201,7 +201,7 @@ export async function reserveVacancy(jobId, session = null) {
         },
       },
     ],
-    { new: true, session },
+    { new: true, session, updatePipeline: true },
   );
   if (!job) {
     const current = await Job.findById(jobId).select("status").session(session);
@@ -239,7 +239,7 @@ export async function releaseVacancy(jobId, session = null) {
         },
       },
     ],
-    { new: true, session },
+    { new: true, session, updatePipeline: true },
   );
 }
 

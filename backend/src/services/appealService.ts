@@ -29,7 +29,7 @@ const accountOf = (auth, user) => ({
 });
 
 const newReference = () =>
-  `APL-${new Date().toISOString().slice(2, 10).replaceAll("-", "")}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  `APL-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 
 const appealDto = (report) =>
   report
