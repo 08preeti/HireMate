@@ -8,8 +8,15 @@ import { HttpError } from "./httpError.js";
 export const JOB_NOT_AVAILABLE = "JOB_NOT_AVAILABLE";
 
 /** Mongo filter fragment: approved, or field missing/null. Spread it into a Job query. */
+const PUBLIC_MODERATION_STATUSES: ("approved" | null)[] = [
+  "approved",
+  null,
+];
+
 export const publicJobFilter = () => ({
-  moderationStatus: { $in: ["approved", null] },
+  moderationStatus: {
+    $in: PUBLIC_MODERATION_STATUSES,
+  },
 });
 
 /** Fields that are internal to admins; only the owning employer may see them. */

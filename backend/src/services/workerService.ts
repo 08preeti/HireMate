@@ -177,20 +177,36 @@ export async function listJobHistory(workerId) {
 }
 
 export async function findNearbyJobs(lat, lng) {
-  if (!lat || !lng) throw new HttpError(400, "lat and lng required");
-  const wLat = parseFloat(lat);
-  const wLng = parseFloat(lng);
-  const jobs = await Job.find({ status: "active", ...publicJobFilter() })
-    .select(`-contactInfo ${ADMIN_ONLY_JOB_FIELDS}`)
-    .sort({ createdAt: -1 });
+  if (lat == null || lng == null) {
+    throw new HttpError(400, "lat and lng required");
+  }
+
+  const wLat = Number(lat);
+  const wLng = Number(lng);
+
+  if (!Number.isFinite(wLat) || !Number.isFinite(wLng)) {
+    throw new HttpError(400, "Invalid coordinates");
+  }
+
+  const jobs = await Job.find({
+  status: "active",
+  moderationStatus: {
+    $in: ["approved", null],
+  },
+})
+  .select(`-contactInfo ${ADMIN_ONLY_JOB_FIELDS}`)
+  .sort({ createdAt: -1 });
+
   return jobs.filter(
     (job) =>
-      job.latitude &&
-      job.longitude &&
-      distanceKm(wLat, wLng, job.latitude, job.longitude) <= NEARBY_RADIUS_KM,
+      job.latitude != null &&
+      job.longitude != null &&
+      Number.isFinite(Number(job.latitude)) &&
+      Number.isFinite(Number(job.longitude)) &&
+      distanceKm(wLat, wLng, Number(job.latitude), Number(job.longitude)) <=
+        NEARBY_RADIUS_KM,
   );
 }
-
 export async function acceptJob(workerId, jobId) {
   const worker = await Worker.findById(workerId);
   if (!worker) throw new HttpError(401, "Account not found");
