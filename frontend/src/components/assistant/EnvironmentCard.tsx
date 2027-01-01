@@ -113,7 +113,6 @@ export function EnvironmentCard({
         </div>
       </div>
 
-      {/* Safety Advice Box */}
       <div
         className={`mt-2 p-2 rounded-lg text-xs border ${
           weather.isOutdoorSafe

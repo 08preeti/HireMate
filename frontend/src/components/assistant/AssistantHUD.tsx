@@ -9,7 +9,7 @@ import { AssistantOrb } from "./AssistantOrb";
 
 export function AssistantHUD() {
   const { user } = useAuth();
-  // Voice switched off in Admin Settings: text-only assistant (no mic, mute or hands-free controls).
+
   const { voiceEnabled } = usePlatformSettings();
   const {
     isOpen,
@@ -80,8 +80,6 @@ export function AssistantHUD() {
   const latestAction = latestAssistantMsg?.action;
 
   const userLocation = (user as any)?.location || weather?.city || "";
-
-  // Role-specific labels / chips come from the shared role profile (Worker, Employer or Admin).
   const quickSuggestions = roleProfile.suggestions;
 
   return (
@@ -90,7 +88,6 @@ export function AssistantHUD() {
       aria-label="HireMate JARVIS Voice Assistant"
       className="fixed bottom-36 right-3 sm:right-6 lg:bottom-24 z-[1000] w-[400px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-10rem)] flex flex-col rounded-3xl bg-slate-950/95 border border-cyan-500/35 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_35px_rgba(0,240,255,0.2)] backdrop-blur-2xl text-slate-100 overflow-hidden font-sans transition-all duration-300 animate-fade-in"
     >
-      {/* ── Top Futuristic HUD Bar ── */}
       <div className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-slate-900 via-slate-950 to-slate-900 border-b border-cyan-500/20 select-none">
         <div className="flex items-center gap-2.5">
           <AssistantOrb state={orbState} size={30} />
@@ -122,14 +119,14 @@ export function AssistantHUD() {
                 {jarvisVoice?.name || "Alisha"}
               </span>
               <span className="text-slate-600">•</span>
-              <span className="text-cyan-400/80">{roleProfile.languageTag}</span>
+              <span className="text-cyan-400/80">
+                {roleProfile.languageTag}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Top Control Icons */}
         <div className="flex items-center gap-1.5">
-          {/* Barge-in Stop Button */}
           {isSpeaking && (
             <button
               type="button"
@@ -141,27 +138,25 @@ export function AssistantHUD() {
             </button>
           )}
 
-          {/* Continuous Voice Toggle Pill */}
           {voiceEnabled && (
-          <button
-            type="button"
-            onClick={toggleContinuousVoice}
-            title={
-              continuousVoice
-                ? "Disable Continuous Voice"
-                : "Enable Hands-free Continuous Voice"
-            }
-            className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer border ${
-              continuousVoice
-                ? "bg-emerald-950/80 text-emerald-300 border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.3)]"
-                : "bg-slate-900 text-slate-500 border-slate-800 hover:text-slate-300"
-            }`}
-          >
-            {continuousVoice ? "🎙️ Auto" : "🎙️ Push"}
-          </button>
+            <button
+              type="button"
+              onClick={toggleContinuousVoice}
+              title={
+                continuousVoice
+                  ? "Disable Continuous Voice"
+                  : "Enable Hands-free Continuous Voice"
+              }
+              className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer border ${
+                continuousVoice
+                  ? "bg-emerald-950/80 text-emerald-300 border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.3)]"
+                  : "bg-slate-900 text-slate-500 border-slate-800 hover:text-slate-300"
+              }`}
+            >
+              {continuousVoice ? "🎙️ Auto" : "🎙️ Push"}
+            </button>
           )}
 
-          {/* Toggle History Log Drawer */}
           {messages.length > 2 && (
             <button
               type="button"
@@ -177,24 +172,22 @@ export function AssistantHUD() {
             </button>
           )}
 
-          {/* Mute Audio Toggle */}
           {voiceEnabled && (
-          <button
-            type="button"
-            onClick={toggleMute}
-            title={isMuted ? "Unmute Voice" : "Mute Voice"}
-            aria-label={isMuted ? "Unmute Voice" : "Mute Voice"}
-            className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-              isMuted
-                ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
-                : "text-slate-400 hover:text-cyan-300 hover:bg-slate-800/80"
-            }`}
-          >
-            {isMuted ? "🔇" : "🔊"}
-          </button>
+            <button
+              type="button"
+              onClick={toggleMute}
+              title={isMuted ? "Unmute Voice" : "Mute Voice"}
+              aria-label={isMuted ? "Unmute Voice" : "Mute Voice"}
+              className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                isMuted
+                  ? "bg-rose-500/20 text-rose-300 border border-rose-500/40"
+                  : "text-slate-400 hover:text-cyan-300 hover:bg-slate-800/80"
+              }`}
+            >
+              {isMuted ? "🔇" : "🔊"}
+            </button>
           )}
 
-          {/* Close Assistant */}
           <button
             type="button"
             onClick={closeAssistant}
@@ -207,7 +200,6 @@ export function AssistantHUD() {
         </div>
       </div>
 
-      {/* ── Browser Autoplay Fallback Banner (Requirement 1) ── */}
       {voiceEnabled && autoplayBlocked && !isMuted && (
         <div className="mx-3.5 my-2 p-2.5 rounded-2xl bg-gradient-to-r from-cyan-950/90 via-slate-900 to-blue-950/90 border border-cyan-400/50 shadow-xl flex items-center justify-between animate-fade-in select-none">
           <div className="flex items-center gap-2">
@@ -231,7 +223,6 @@ export function AssistantHUD() {
         </div>
       )}
 
-      {/* ── Collapsible History Drawer ── */}
       {showHistory && (
         <div
           ref={historyRef}
@@ -264,12 +255,9 @@ export function AssistantHUD() {
         </div>
       )}
 
-      {/* ── Central Acoustic Waveform Stage (Siri / Gemini Core) ── */}
       <div className="px-5 pt-3 pb-2 flex flex-col items-center justify-center relative overflow-hidden bg-gradient-to-b from-slate-900/40 to-transparent">
-        {/* State-specific Waveform or Quantum Visualizer */}
         {isListening ? (
           <div className="flex flex-col items-center gap-2 py-1 w-full animate-fade-in">
-            {/* Dynamic Sound Ripple Ring */}
             <div className="relative flex items-center justify-center">
               <div className="absolute w-14 h-14 rounded-full border border-emerald-400/40 animate-ping" />
               <div className="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-400/60 flex items-center justify-center shadow-[0_0_15px_rgba(16,185,129,0.5)]">
@@ -277,7 +265,6 @@ export function AssistantHUD() {
               </div>
             </div>
 
-            {/* Hearing Subtitle Ticker */}
             <div className="text-center w-full px-2">
               <div className="text-[10px] uppercase font-bold tracking-wider text-emerald-400">
                 Listening to your voice...
@@ -291,7 +278,6 @@ export function AssistantHUD() {
           </div>
         ) : isSpeaking ? (
           <div className="flex flex-col items-center gap-2 py-1 w-full animate-fade-in">
-            {/* 7-Band Dynamic Soundwave Equalizer */}
             <div className="flex items-center justify-center gap-1.5 h-8">
               <span className="w-1 h-3 bg-cyan-400 rounded-full animate-[pulse_0.4s_infinite]" />
               <span className="w-1 h-6 bg-sky-300 rounded-full animate-[pulse_0.6s_infinite]" />
@@ -332,9 +318,7 @@ export function AssistantHUD() {
         )}
       </div>
 
-      {/* ── Active Dialogue Stage (The Siri / Gemini Voice Card) ── */}
       <div className="px-4 pb-3 space-y-3 max-h-[380px] overflow-y-auto scrollbar-none">
-        {/* User's Current Voice Inquiry Pill */}
         {latestUserMsg && (
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 border border-cyan-500/20 text-xs text-cyan-200 shadow-sm animate-fade-in">
             <span className="text-[11px]">🗣️</span>
@@ -345,7 +329,6 @@ export function AssistantHUD() {
           </div>
         )}
 
-        {/* JARVIS Spoken Response */}
         {latestAssistantMsg && (
           <div className="rounded-2xl bg-gradient-to-br from-slate-900/90 via-slate-900/70 to-slate-950 border border-cyan-500/30 p-3.5 shadow-xl space-y-2 relative overflow-hidden animate-fade-in">
             <div className="flex items-center justify-between pb-1.5 border-b border-cyan-500/15">
@@ -366,25 +349,24 @@ export function AssistantHUD() {
               {latestAssistantMsg.content}
             </div>
 
-            {/* Quick links a role attaches to a reply (Admin: jump to the matching screen) */}
-            {latestAssistantMsg.links && latestAssistantMsg.links.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {latestAssistantMsg.links.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={closeAssistant}
-                    className="text-[10.5px] px-2.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/80 transition-colors"
-                  >
-                    Open {item.label}
-                  </Link>
-                ))}
-              </div>
-            )}
+            {latestAssistantMsg.links &&
+              latestAssistantMsg.links.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {latestAssistantMsg.links.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={closeAssistant}
+                      className="text-[10.5px] px-2.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-500/40 text-cyan-200 hover:bg-cyan-900/80 transition-colors"
+                    >
+                      Open {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
           </div>
         )}
 
-        {/* ── Contextual Action Card 1: Profile Diff Card (Worker) ── */}
         {(pendingConfirmation?.action === "update_profile" ||
           latestAction?.type === "update_profile") && (
           <div className="rounded-2xl border-2 border-amber-500/60 bg-amber-950/25 p-3.5 shadow-2xl space-y-3 animate-fade-in">
@@ -441,7 +423,6 @@ export function AssistantHUD() {
           </div>
         )}
 
-        {/* ── Contextual Action Card 2: Candidate Comparison Card (Employer) ── */}
         {latestAction?.type === "compare_candidates" &&
           latestAction.data?.compared && (
             <div className="rounded-2xl border border-cyan-500/40 bg-slate-900/95 p-3.5 shadow-2xl space-y-3 animate-fade-in">
@@ -524,7 +505,6 @@ export function AssistantHUD() {
             </div>
           )}
 
-        {/* ── Contextual Action Card 3: Job Matching Opportunities (Worker) ── */}
         {latestAction?.type === "search_jobs" &&
           latestAction.data?.jobs?.length > 0 && (
             <div className="space-y-2 animate-fade-in">
@@ -570,7 +550,6 @@ export function AssistantHUD() {
             </div>
           )}
 
-        {/* ── Generic Approval Barrier for other actions ── */}
         {pendingConfirmation &&
           pendingConfirmation.action !== "update_profile" && (
             <div className="rounded-2xl border-2 border-amber-500 bg-amber-950/30 p-3.5 shadow-2xl space-y-3 animate-pulse">
@@ -600,7 +579,6 @@ export function AssistantHUD() {
           )}
       </div>
 
-      {/* ── Dynamic Suggested Action Chips (Role & context based, no scrollbar) ── */}
       <div className="px-4 py-2 bg-slate-950/80 border-t border-slate-900 flex items-center gap-1.5 overflow-x-auto scrollbar-none">
         {quickSuggestions.map((query) => (
           <button
@@ -614,74 +592,69 @@ export function AssistantHUD() {
         ))}
       </div>
 
-      {/* ── Voice-First Dock (Siri / Iron Man Core) ── */}
       <div className="p-3.5 bg-gradient-to-t from-slate-950 via-slate-900 to-slate-950 border-t border-cyan-500/20 flex flex-col items-center gap-2.5">
         <div className="flex items-center justify-between w-full px-2">
-          {/* Discrete Keyboard Input Toggle */}
           {voiceEnabled && (
-          <button
-            type="button"
-            onClick={() => setShowTextInput((prev) => !prev)}
-            title="Toggle Keyboard Input"
-            className={`text-xs px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer flex items-center gap-1.5 ${
-              showTextInput
-                ? "bg-cyan-950/60 text-cyan-300 border-cyan-500/50"
-                : "bg-slate-900 text-slate-400 border-slate-800 hover:text-cyan-300 hover:border-slate-700"
-            }`}
-          >
-            <span>⌨️</span>
-            <span>{showTextInput ? "Voice" : "Type"}</span>
-          </button>
-          )}
-
-          {/* Central Pulsing Siri / ARC Reactor Mic Button */}
-          {voiceEnabled && (
-          <div className="relative flex items-center justify-center">
-            {isListening && (
-              <div className="absolute -inset-2.5 rounded-full border-2 border-emerald-400/60 animate-ping" />
-            )}
             <button
               type="button"
-              onClick={handleMicClick}
-              aria-label={
-                isSpeaking
-                  ? "Stop speech"
-                  : isListening
-                    ? "Stop listening"
-                    : "Start speaking to JARVIS"
-              }
-              className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center shadow-2xl transition-transform active:scale-90 cursor-pointer ${
-                isSpeaking
-                  ? "bg-sky-600 text-white shadow-[0_0_25px_rgba(56,189,248,0.7)] animate-pulse"
-                  : isListening
-                    ? "bg-emerald-600 text-white shadow-[0_0_25px_rgba(16,185,129,0.8)] animate-pulse"
-                    : "bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-600 text-white shadow-[0_0_20px_rgba(0,240,255,0.45)] hover:brightness-110"
+              onClick={() => setShowTextInput((prev) => !prev)}
+              title="Toggle Keyboard Input"
+              className={`text-xs px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                showTextInput
+                  ? "bg-cyan-950/60 text-cyan-300 border-cyan-500/50"
+                  : "bg-slate-900 text-slate-400 border-slate-800 hover:text-cyan-300 hover:border-slate-700"
               }`}
             >
-              {isSpeaking ? (
-                <span className="text-base font-bold">⏹</span>
-              ) : isListening ? (
-                <span className="w-4 h-4 rounded-full bg-white animate-pulse" />
-              ) : (
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
-                  />
-                </svg>
-              )}
+              <span>⌨️</span>
+              <span>{showTextInput ? "Voice" : "Type"}</span>
             </button>
-          </div>
+          )}
+          {voiceEnabled && (
+            <div className="relative flex items-center justify-center">
+              {isListening && (
+                <div className="absolute -inset-2.5 rounded-full border-2 border-emerald-400/60 animate-ping" />
+              )}
+              <button
+                type="button"
+                onClick={handleMicClick}
+                aria-label={
+                  isSpeaking
+                    ? "Stop speech"
+                    : isListening
+                      ? "Stop listening"
+                      : "Start speaking to JARVIS"
+                }
+                className={`relative z-10 w-12 h-12 rounded-full flex items-center justify-center shadow-2xl transition-transform active:scale-90 cursor-pointer ${
+                  isSpeaking
+                    ? "bg-sky-600 text-white shadow-[0_0_25px_rgba(56,189,248,0.7)] animate-pulse"
+                    : isListening
+                      ? "bg-emerald-600 text-white shadow-[0_0_25px_rgba(16,185,129,0.8)] animate-pulse"
+                      : "bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-600 text-white shadow-[0_0_20px_rgba(0,240,255,0.45)] hover:brightness-110"
+                }`}
+              >
+                {isSpeaking ? (
+                  <span className="text-base font-bold">⏹</span>
+                ) : isListening ? (
+                  <span className="w-4 h-4 rounded-full bg-white animate-pulse" />
+                ) : (
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
+                    />
+                  </svg>
+                )}
+              </button>
+            </div>
           )}
 
-          {/* Weather / Location Pill */}
           {roleProfile.showWeather && weather ? (
             <div className="text-[10px] text-right text-slate-400">
               <span className="font-extrabold text-cyan-300 text-[11px]">
@@ -698,7 +671,6 @@ export function AssistantHUD() {
           )}
         </div>
 
-        {/* Collapsible Discrete Text Input for Quiet Spaces */}
         {(showTextInput || !voiceEnabled) && (
           <form
             onSubmit={handleSend}

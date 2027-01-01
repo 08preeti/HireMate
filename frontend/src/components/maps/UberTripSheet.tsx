@@ -356,7 +356,6 @@ export default function UberTripSheet({
               </span>
             </div>
 
-            {/* Quick full-screen map toggle icon */}
             <button
               type="button"
               onClick={(e) => {
@@ -384,7 +383,6 @@ export default function UberTripSheet({
         </div>
       </div>
 
-      {/* When Minimized: show quick compact action button if arriving or active */}
       {!isExpanded && (
         <div className="mt-3 flex items-center gap-2">
           {isOnTheWay ? (
@@ -438,7 +436,6 @@ export default function UberTripSheet({
         </div>
       )}
 
-      {/* Expandable Details Container */}
       <div
         ref={detailsRef}
         style={
@@ -461,7 +458,7 @@ export default function UberTripSheet({
         }`}
       >
         <div ref={contentRef}>
-          {/* Trip Progress Bar */}
+
           <div
             className={`mb-4 rounded-xl p-2.5 border ${isNight ? "bg-slate-900/80 border-slate-800 text-slate-300" : "bg-slate-50 border-slate-200 text-slate-600"}`}
           >
@@ -492,7 +489,6 @@ export default function UberTripSheet({
             </div>
           </div>
 
-          {/* Near site alert */}
           {nearSite && !isArrived && (
             <div className="mb-3 flex items-center gap-2 rounded-xl border border-emerald-400 bg-emerald-950/80 px-3.5 py-2.5 text-[13.5px] font-bold text-emerald-200 shadow-sm animate-pulse">
               <FiCheckCircle size={18} className="text-emerald-400 shrink-0" />
@@ -515,7 +511,6 @@ export default function UberTripSheet({
             </div>
           )}
 
-          {/* Destination & Employer Details */}
           <div
             className={`mb-3.5 flex items-center justify-between gap-3 rounded-2xl border p-3 shadow-sm ${
               isNight
@@ -552,12 +547,11 @@ export default function UberTripSheet({
             ) : null}
           </div>
 
-          {/* Location Share Status Accordion / Sub-panel */}
           <div className="mb-3">
             <LocationSharePanel app={app} />
           </div>
 
-          {/* Action Buttons */}
+
           <div className="flex flex-col gap-2.5">
             {isConfirmed && (
               <button
@@ -623,7 +617,7 @@ export default function UberTripSheet({
               </div>
             )}
 
-            {/* Secondary Bar: Simulation & Google Maps */}
+   
             <div className="flex items-center gap-2 pt-1">
               <button
                 type="button"

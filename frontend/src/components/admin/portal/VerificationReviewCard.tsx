@@ -278,7 +278,6 @@ export default function VerificationReviewCard({
         </div>
       )}
 
-      {/* Checklist */}
       <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
           Required & optional profile checks
@@ -315,7 +314,6 @@ export default function VerificationReviewCard({
         </div>
       </div>
 
-      {/* Documents */}
       <div className="mt-4">
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
           Uploaded verification documents ({verification.documents.length})
@@ -359,7 +357,6 @@ export default function VerificationReviewCard({
         )}
       </div>
 
-      {/* History */}
       {verification.history.length > 0 && (
         <div className="mt-4 border-t border-slate-100 pt-3">
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -387,7 +384,6 @@ export default function VerificationReviewCard({
         </div>
       )}
 
-      {/* Action Modal */}
       <Modal
         open={modal !== null}
         onClose={() => setModal(null)}
@@ -544,7 +540,6 @@ export default function VerificationReviewCard({
         </div>
       </Modal>
 
-      {/* Document Viewer Modal */}
       <Modal
         open={previewDoc !== null}
         onClose={() => setPreviewDoc(null)}
@@ -559,7 +554,6 @@ export default function VerificationReviewCard({
                 className="h-[62vh] w-full border-0 bg-white"
               />
             ) : (
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 loading="lazy"
                 decoding="async"

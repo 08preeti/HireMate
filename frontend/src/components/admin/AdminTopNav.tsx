@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FiExternalLink, FiLogOut, FiMenu, FiShield, FiUser } from "react-icons/fi";
+import {
+  FiExternalLink,
+  FiLogOut,
+  FiMenu,
+  FiShield,
+  FiUser,
+} from "react-icons/fi";
 import { useAdminAuth } from "@/context/AdminAuthContext";
 import { cn } from "@/lib/cn";
 
@@ -33,8 +39,12 @@ export default function AdminTopNav({ title, onMenu }: AdminTopNavProps) {
           <FiMenu size={20} />
         </button>
         <div className="min-w-0">
-          <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">HireMate Admin</div>
-          <h1 className="truncate text-base font-semibold text-slate-900 sm:text-lg">{title}</h1>
+          <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            HireMate Admin
+          </div>
+          <h1 className="truncate text-base font-semibold text-slate-900 sm:text-lg">
+            {title}
+          </h1>
         </div>
       </div>
 
@@ -43,7 +53,8 @@ export default function AdminTopNav({ title, onMenu }: AdminTopNavProps) {
           href="/admin/security"
           className={cn(
             "hidden items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 sm:inline-flex",
-            pathname.startsWith("/admin/security") && "border-brand-200 bg-brand-50 text-brand-700",
+            pathname.startsWith("/admin/security") &&
+              "border-brand-200 bg-brand-50 text-brand-700",
           )}
         >
           <FiShield size={14} />
@@ -57,10 +68,17 @@ export default function AdminTopNav({ title, onMenu }: AdminTopNavProps) {
           View app
         </a>
         {admin && (
-          <Link href="/admin/account" className="hidden text-right leading-tight sm:block">
-            <span className="block text-sm font-medium text-slate-900">{admin.name}</span>
+          <Link
+            href="/admin/account"
+            className="hidden text-right leading-tight sm:block"
+          >
+            <span className="block text-sm font-medium text-slate-900">
+              {admin.name}
+            </span>
             <span className="block text-[11px] text-slate-500">
-              {admin.accountType === "super_admin" ? "Super Admin" : "Staff Admin"}
+              {admin.accountType === "super_admin"
+                ? "Super Admin"
+                : "Staff Admin"}
             </span>
           </Link>
         )}

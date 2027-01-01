@@ -41,7 +41,6 @@ interface Props {
   onFitOverview: () => void;
 }
 
-/** Parses instruction text or modifier to determine the appropriate turn icon. */
 function getManeuverIcon(step: ManeuverInfo | null) {
   if (!step) return <FiArrowUp size={28} className="text-white" />;
   const mod = (step.modifier || "").toLowerCase();
@@ -150,7 +149,6 @@ export default function UberNavHUD({
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] p-3 sm:p-4">
       <div className="mx-auto flex max-w-lg flex-col gap-2">
-        {/* Top Turn-by-Turn Card */}
         <div className="pointer-events-auto flex items-stretch overflow-hidden rounded-2xl bg-[#0b132b]/95 text-white shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-md border border-slate-700/60">
           {/* Maneuver Icon Box */}
           <div className="flex w-20 shrink-0 flex-col items-center justify-center border-r border-slate-800 bg-[#1c2541]/90 p-3">
@@ -162,7 +160,6 @@ export default function UberNavHUD({
             )}
           </div>
 
-          {/* Instruction Text & Distance */}
           <div className="flex flex-1 flex-col justify-center px-4 py-3 min-w-0">
             {isRerouting ? (
               <div className="flex items-center gap-2">
@@ -207,7 +204,6 @@ export default function UberNavHUD({
             )}
           </div>
 
-          {/* Quick HUD controls inside top banner */}
           <div className="flex flex-col justify-between border-l border-slate-800/80 bg-[#141d36]/60 p-1.5">
             <button
               type="button"
@@ -244,9 +240,7 @@ export default function UberNavHUD({
           </div>
         </div>
 
-        {/* Floating Quick Action Row */}
         <div className="flex items-center justify-between px-1">
-          {/* Follow Worker / Re-center Pill */}
           {!isFollowing && (
             <button
               type="button"
@@ -264,7 +258,6 @@ export default function UberNavHUD({
             </button>
           )}
 
-          {/* Overview button */}
           <div className="ml-auto pointer-events-auto">
             <button
               type="button"

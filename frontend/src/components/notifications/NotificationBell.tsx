@@ -52,7 +52,6 @@ export default function NotificationBell({
   const [unread, setUnread] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Mirrors of state, so the single long-lived interval/listeners never read stale values.
   const openRef = useRef(false);
   const filterRef = useRef<NotificationFilter>("all");
   const pageRef = useRef(1);
@@ -87,7 +86,7 @@ export default function NotificationBell({
   }, []);
 
   const reportFailure = useCallback((what: string, err: unknown) => {
-    if (failing.current) return; // log once per outage, not every 5s
+    if (failing.current) return; 
     failing.current = true;
     console.error(`[notifications] ${what} failed:`, err);
   }, []);
@@ -103,7 +102,7 @@ export default function NotificationBell({
         failing.current = false;
         if (id !== listSeq.current || !mounted.current) return;
         if (pendingWrites.current > 0 || writeVersion.current !== version)
-          return; // raced a write; resync follows
+          return; 
         setItems((prev) =>
           p === 1
             ? d.notifications
