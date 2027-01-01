@@ -1,0 +1,41 @@
+name: Deploy with Smoke Check & Auto-Rollback
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Trigger deployment
+        if: ${{ env.DEPLOY_HOOK_URL != '' }}
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "$DEPLOY_HOOK_URL"
+
+      - name: Wait for readiness check
+        if: ${{ env.PROD_HEALTH_URL != '' }}
+        id: smoke
+        env:
+          PROD_HEALTH_URL: ${{ secrets.PROD_HEALTH_URL }}
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 5 "$PROD_HEALTH_URL" | grep -q '"status":"ready"'; then
+              echo "Readiness check passed on attempt $i"
+              exit 0
+            fi
+            echo "Attempt $i failed; retrying in 10s..."
+            sleep 10
+          done
+          exit 1
+
+      - name: Automated rollback on failure
+        if: failure() && env.ROLLBACK_HOOK_URL != ''
+        env:
+          ROLLBACK_HOOK_URL: ${{ secrets.ROLLBACK_HOOK_URL }}
+        run: |
+          echo "Smoke check failed — triggering automated rollback"
+          curl -fsS -X POST "$ROLLBACK_HOOK_URL"

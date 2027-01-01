@@ -83,7 +83,7 @@ export default function MyApplications() {
       <PageHeader
         title={L("My Applications", "मेरे आवेदन", "माझे अर्ज")}
         subtitle={L(
-          "Track every job you applied for and what happened next.",
+          "",
           "आपने जिन कामों के लिए आवेदन किया उनकी स्थिति देखें।",
           "तुम्ही अर्ज केलेल्या कामांची स्थिती पहा.",
         )}

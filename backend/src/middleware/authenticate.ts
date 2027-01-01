@@ -2,7 +2,10 @@ import Employer from "../models/Employer.js";
 import Worker from "../models/Worker.js";
 import { ROLES } from "../constants/roles.js";
 import { verifyToken } from "../utils/token.js";
-import { accountSuspendedError, isAccountSuspended } from "../utils/accountStatus.js";
+import {
+  accountSuspendedError,
+  isAccountSuspended,
+} from "../utils/accountStatus.js";
 import { sendError } from "../utils/httpError.js";
 
 function readBearer(req) {
@@ -11,11 +14,24 @@ function readBearer(req) {
   return scheme === "Bearer" && token ? token : null;
 }
 
-export async function resolveIdentity(token) {
-  const { id, role } = verifyToken(token);
+/**
+ * `omit` keeps large fields that no request handler reads from `req.user` (the employer's photo data
+ * URL and the ever-growing verification history) out of the query that runs on EVERY signed-in request.
+ */
+export async function resolveIdentity(token, { allowSuspended = false } = {}) {
+  const { id, role, issuedAt } = verifyToken(token);
 
   if (role === ROLES.EMPLOYER) {
-    const employer = await (Employer as any).findById(id).select("-password");
+    const employer = await (Employer as any).findById(id).select(
+      // /auth/me (allowSuspended) returns the photo; nothing returns an employer's history from here.
+      allowSuspended
+        ? "-password -verificationHistory"
+        : "-password -photo -verificationHistory",
+    );
+    // A password reset signs out every session that started before it.
+    const changedAt = employer?.passwordChangedAt;
+    if (changedAt && issuedAt < Math.floor(changedAt.getTime() / 1000))
+      return null;
     return employer
       ? {
           auth: { id: employer._id.toString(), role },
@@ -26,7 +42,10 @@ export async function resolveIdentity(token) {
   }
   if (role === ROLES.WORKER) {
     const worker = await Worker.findById(id).select(
-      "-otp -otpExpires -otpAttempts",
+      // /auth/me returns the whole worker record, history included, so it is only omitted elsewhere.
+      allowSuspended
+        ? "-otp -otpExpires -otpAttempts"
+        : "-otp -otpExpires -otpAttempts -verificationHistory",
     );
     return worker
       ? {
@@ -51,7 +70,7 @@ async function authenticateWith(req, res, next, { allowSuspended }) {
   if (!token)
     return res.status(401).json({ message: "Authentication required" });
   try {
-    const identity = await resolveIdentity(token);
+    const identity = await resolveIdentity(token, { allowSuspended });
     if (!identity)
       return res.status(401).json({ message: "Account not found" });
     if (identity.suspended && !allowSuspended)

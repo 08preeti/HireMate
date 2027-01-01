@@ -29,6 +29,7 @@ import {
 } from "./vacancyService.js";
 import { notifyJobClosed, notifyJobUpdated } from "./notificationService.js";
 import { resolvePhotos } from "./jobPhotos.js";
+import { withSchemaDefaults } from "../utils/leanDefaults.js";
 import { getJobCategories } from "./platformSettings.js";
 import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
 import { resolveJobCategoryMedia } from "../utils/jobCategories.js";
@@ -76,7 +77,9 @@ function shape(job, stats = emptyStats(), categories = []) {
     ...counted,
     ...media,
     moderationStatus,
-    moderationReason: isJobPublic(counted) ? "" : counted.moderationReason || "",
+    moderationReason: isJobPublic(counted)
+      ? ""
+      : counted.moderationReason || "",
     applicationCount: stats.total,
     stats: {
       ...stats,
@@ -123,13 +126,23 @@ export function summarize(jobs) {
 }
 
 export async function listEmployerJobs(employerId) {
-  const docs = await Job.find({ employer: employerId }).sort({ createdAt: -1 });
-  await Promise.all(
-    docs.filter((j) => j.status === "filled").map((j) => healJobStatus(j._id)),
-  );
-  const fresh = await Job.find({ employer: employerId }).sort({
-    createdAt: -1,
-  });
+  const read = async (): Promise<any[]> =>
+    withSchemaDefaults(
+      Job.schema,
+      await Job.find({ employer: employerId })
+        .sort({ createdAt: -1, _id: 1 })
+        .lean(),
+    );
+  let fresh = await read();
+  // Re-open any "filled" job that has a free place again. Only employers with filled jobs pay for the
+  // extra write, and the list is read a second time only if something actually changed.
+  if (fresh.some((j) => j.status === "filled")) {
+    const healed = await Job.updateMany(
+      { employer: employerId, status: "filled", $expr: hasFreeVacancy },
+      { $set: { status: "active" } },
+    );
+    if (healed.modifiedCount) fresh = await read();
+  }
   const [stats, categories] = await Promise.all([
     statsByJob(
       employerId,
@@ -224,11 +237,11 @@ export async function updateEmployerJob(employerId, jobId, body) {
     throw new HttpError(409, "A completed job cannot be edited");
 
   // Existing jobs keep their category; only changing it to a disabled/unknown one is refused.
-  const patch: any = parseJobInput(body, ({
+  const patch: any = parseJobInput(body, {
     partial: true,
     categories: await getJobCategories(),
     currentCategory: job.category,
-  } as any));
+  } as any);
 
   const photoInput = patch.photos;
   delete patch.photos;

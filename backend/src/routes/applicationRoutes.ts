@@ -18,6 +18,7 @@ import {
 import { authenticate } from "../middleware/authenticate.js";
 import { requireRole } from "../middleware/requireRole.js";
 import { requireVerifiedAccount } from "../middleware/requireVerified.js";
+import { idempotency } from "../middleware/idempotency.js";
 import { ROLES } from "../constants/roles.js";
 
 const router = Router();
@@ -41,6 +42,6 @@ router.put("/status/:id", ...verifiedWorker, updateStatus);
 router.put("/location-consent/:id", ...verifiedWorker, locationConsent);
 router.put("/withdraw/:id", ...verifiedWorker, withdraw);
 router.put("/completion-request/:id", ...verifiedWorker, completionRequest);
-router.post("/:jobId/apply", ...verifiedWorker, apply);
+router.post("/:jobId/apply", ...verifiedWorker, idempotency(), apply);
 
 export default router;

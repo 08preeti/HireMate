@@ -5,6 +5,11 @@ import { requireRole } from "../middleware/requireRole.js";
 import { requireVerifiedAccount } from "../middleware/requireVerified.js";
 import { ROLES } from "../constants/roles.js";
 
+import { perUserLimiter } from "../middleware/rateLimiter.js";
+const aiLimit = perUserLimiter({
+  max: 30,
+  message: "Too many AI requests. Please wait a moment.",
+});
 const router = Router();
 
 router.post(
@@ -12,12 +17,14 @@ router.post(
   authenticate,
   requireRole(ROLES.WORKER),
   requireVerifiedAccount,
+  aiLimit,
   suggestions,
 );
 router.post(
   "/career-tips",
   authenticate,
   requireRole(ROLES.WORKER),
+  aiLimit,
   careerTips,
 );
 

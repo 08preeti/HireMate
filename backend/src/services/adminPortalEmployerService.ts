@@ -16,7 +16,11 @@ import {
   jobSummary,
 } from "./adminPortalShapers.js";
 import { auditFromRequest } from "./adminAuditService.js";
-import { reportsAgainstAccount, reporterStandingForAccount, strikesForAccount } from "./adminAccountReports.js";
+import {
+  reportsAgainstAccount,
+  reporterStandingForAccount,
+  strikesForAccount,
+} from "./adminAccountReports.js";
 import {
   adminApproveProfile,
   adminRejectProfile,
@@ -39,9 +43,11 @@ const mapById = (docs) => new Map(docs.map((doc) => [String(doc._id), doc]));
 /** Shared by the list endpoint and the CSV export so both always apply identical filters. */
 export function buildEmployerFilter(rawQuery: any = {}) {
   const filter: any = {};
-  if (["suspended", "pending", "rejected"].includes(rawQuery.status)) filter.status = rawQuery.status;
+  if (["suspended", "pending", "rejected"].includes(rawQuery.status))
+    filter.status = rawQuery.status;
   // A missing status means "active" (employers created before the approval flow).
-  else if (rawQuery.status === "active") filter.status = { $nin: ["suspended", "pending", "rejected"] };
+  else if (rawQuery.status === "active")
+    filter.status = { $nin: ["suspended", "pending", "rejected"] };
   const industry = cleanText(rawQuery.industry, 100);
   if (industry) filter.industry = new RegExp(`^${escapeRegex(industry)}$`, "i");
   const location = cleanText(rawQuery.location, 100);
@@ -56,7 +62,10 @@ export function buildEmployerFilter(rawQuery: any = {}) {
       {
         $or: [
           { verificationStatus: "pending" },
-          { status: "pending", verificationStatus: { $ne: "more_info_requested" } },
+          {
+            status: "pending",
+            verificationStatus: { $ne: "more_info_requested" },
+          },
         ],
       },
     ];
@@ -72,7 +81,10 @@ export function buildEmployerFilter(rawQuery: any = {}) {
         $or: [
           { verificationStatus: "approved" },
           { verified: true },
-          { status: { $nin: ["pending", "rejected", "suspended"] }, verificationStatus: { $exists: false } },
+          {
+            status: { $nin: ["pending", "rejected", "suspended"] },
+            verificationStatus: { $exists: false },
+          },
         ],
       },
     ];
@@ -99,7 +111,13 @@ export async function listEmployers(rawQuery: any = {}) {
 
   const sort = SORTS[rawQuery.sort] || SORTS.newest;
   const [rows, total] = await Promise.all([
-    (Employer as any).find(filter).sort(sort).skip(skip).limit(limit).lean(),
+    (Employer as any)
+      .find(filter)
+      .select("-password -photo -verificationHistory")
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .lean(),
     Employer.countDocuments(filter),
   ]);
 
@@ -117,7 +135,9 @@ export async function listEmployers(rawQuery: any = {}) {
       ])
     : [[], []];
   const jobsMap = new Map(jobCounts.map((row) => [String(row._id), row.count]));
-  const appsMap = new Map(applicationCounts.map((row) => [String(row._id), row.count]));
+  const appsMap = new Map(
+    applicationCounts.map((row) => [String(row._id), row.count]),
+  );
 
   return paginated(
     rows.map((employer) => ({
@@ -132,12 +152,16 @@ export async function listEmployers(rawQuery: any = {}) {
 }
 
 export async function getEmployerDetail(id) {
-  if (!mongoose.isValidObjectId(id)) throw new HttpError(404, "Employer not found");
+  if (!mongoose.isValidObjectId(id))
+    throw new HttpError(404, "Employer not found");
   const employer = await (Employer as any).findById(id).lean();
   if (!employer) throw new HttpError(404, "Employer not found");
 
   const [jobs, applications, completedWork] = await Promise.all([
-    Job.find({ employer: employer._id }).sort({ createdAt: -1, _id: -1 }).limit(50).lean(),
+    Job.find({ employer: employer._id })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(50)
+      .lean(),
     Application.find({ employer: employer._id })
       .sort({ createdAt: -1, _id: -1 })
       .limit(50)
@@ -145,8 +169,22 @@ export async function getEmployerDetail(id) {
     Application.countDocuments({ employer: employer._id, status: "completed" }),
   ]);
 
-  const workerIds = [...new Set(applications.map((a) => a.worker).filter(Boolean).map(String))];
-  const jobIds = [...new Set(applications.map((a) => a.job).filter(Boolean).map(String))];
+  const workerIds = [
+    ...new Set(
+      applications
+        .map((a) => a.worker)
+        .filter(Boolean)
+        .map(String),
+    ),
+  ];
+  const jobIds = [
+    ...new Set(
+      applications
+        .map((a) => a.job)
+        .filter(Boolean)
+        .map(String),
+    ),
+  ];
   const [workers, appJobs, jobStats] = await Promise.all([
     workerIds.length ? Worker.find({ _id: { $in: workerIds } }).lean() : [],
     jobIds.length ? Job.find({ _id: { $in: jobIds } }).lean() : [],
@@ -164,7 +202,9 @@ export async function getEmployerDetail(id) {
         { $group: { _id: "$job", count: { $sum: 1 } } },
       ])
     : [];
-  const appCountByJob = new Map(applicationCounts.map((row) => [String(row._id), row.count]));
+  const appCountByJob = new Map(
+    applicationCounts.map((row) => [String(row._id), row.count]),
+  );
 
   const [reports, strikes, reportingActivity, docs] = await Promise.all([
     reportsAgainstAccount("employer", employer._id),
@@ -172,7 +212,12 @@ export async function getEmployerDetail(id) {
     reporterStandingForAccount("employer", employer._id),
     listVerificationDocuments("employer", employer._id, { forAdmin: true }),
   ]);
-  const verification = await buildVerificationSummary("employer", employer, docs, { forAdmin: true });
+  const verification = await buildVerificationSummary(
+    "employer",
+    employer,
+    docs,
+    { forAdmin: true },
+  );
 
   return {
     ...employerSummary(employer),
@@ -181,10 +226,10 @@ export async function getEmployerDetail(id) {
     reportingActivity,
     verification,
     jobs: jobs.map((job) =>
-      jobSummary(job, ({
+      jobSummary(job, {
         employer,
         applicationCount: appCountByJob.get(String(job._id)) || 0,
-      } as any)),
+      } as any),
     ),
     applications: applications.map((application) =>
       applicationSummary(application, {
@@ -194,7 +239,9 @@ export async function getEmployerDetail(id) {
       }),
     ),
     completedWork,
-    jobStats: Object.fromEntries(jobStats.map((row) => [row._id || "approved", row.count])),
+    jobStats: Object.fromEntries(
+      jobStats.map((row) => [row._id || "approved", row.count]),
+    ),
     reports,
   };
 }
@@ -205,10 +252,15 @@ export async function suspendEmployer(req) {
   if (employer.status === "suspended")
     throw new HttpError(409, "This employer is already suspended.");
   if (["pending", "rejected"].includes(employer.status))
-    throw new HttpError(409, "Reject this unapproved employer instead of suspending it.");
+    throw new HttpError(
+      409,
+      "Reject this unapproved employer instead of suspending it.",
+    );
   const reason = cleanText(req.body?.reason, 1000);
-  if (reason.length < 5) throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
-  if (req.body?.confirmation !== true) throw new HttpError(400, "Confirm this action before continuing.");
+  if (reason.length < 5)
+    throw new HttpError(400, "Provide a clear reason (at least 5 characters).");
+  if (req.body?.confirmation !== true)
+    throw new HttpError(400, "Confirm this action before continuing.");
 
   const duration = req.body?.duration || "permanent";
   const suspendedUntil = suspendedUntilFor(duration);
@@ -235,7 +287,8 @@ export async function suspendEmployer(req) {
 export async function reactivateEmployer(req) {
   const employer = await (Employer as any).findById(req.params.id);
   if (!employer) throw new HttpError(404, "Employer not found");
-  if (employer.status === "active") throw new HttpError(409, "This employer is already active.");
+  if (employer.status === "active")
+    throw new HttpError(409, "This employer is already active.");
   if (employer.status !== "suspended")
     throw new HttpError(409, "Only a suspended employer can be reactivated.");
   const previousReason = employer.suspensionReason;
@@ -253,7 +306,10 @@ export async function reactivateEmployer(req) {
     targetType: "employer",
     targetId: employer._id,
     targetLabel: employer.companyName,
-    details: { reason: cleanText(req.body?.reason, 1000), previousSuspensionReason: previousReason },
+    details: {
+      reason: cleanText(req.body?.reason, 1000),
+      previousSuspensionReason: previousReason,
+    },
   });
 
   return { status: employer.status };
@@ -269,7 +325,8 @@ export const approveEmployer = (req) => adminApproveProfile(req, "employer");
 /** Rejects an employer that is waiting for approval. The reason is shown to the employer. */
 export const rejectEmployer = (req) => adminRejectProfile(req, "employer");
 
-export const requestEmployerVerificationInfo = (req) => adminRequestMoreInfo(req, "employer");
+export const requestEmployerVerificationInfo = (req) =>
+  adminRequestMoreInfo(req, "employer");
 
 export const getEmployerVerificationDocument = (req) =>
   streamVerificationDoc("employer", req.params.id, req.params.docId);

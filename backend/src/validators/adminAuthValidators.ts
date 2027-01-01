@@ -52,7 +52,7 @@ export function validateAdminPassword(password, { email = "", minLength = 12 } =
   if (password.length < minLength)
     throw new HttpError(400, `Password must be at least ${minLength} characters`);
   if (Buffer.byteLength(password, "utf8") > 72)
-    throw new HttpError(400, "Password must be 72 bytes or fewer (bcrypt limit)");
+    throw new HttpError(400, "Password must be 72 bytes or fewer");
   if (
     !/[a-z]/.test(password) ||
     !/[A-Z]/.test(password) ||

@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import { hashPassword, verifyPassword } from "../utils/password.js";
 import Admin from "../models/Admin.js";
 import { ADMIN_ACTIVITY } from "../models/AdminLoginActivity.js";
 import { env } from "../config/env.js";
@@ -58,7 +58,7 @@ export async function consumeRecoveryCode(admin, input) {
   const normalized = normalizeRecoveryCode(input);
   for (const rc of admin.recoveryCodes || []) {
     if (rc.usedAt) continue;
-    if (await bcrypt.compare(normalized, rc.hash)) {
+    if (await verifyPassword(normalized, rc.hash)) {
       const res = await (Admin as any).updateOne(
         {
           _id: admin._id,
@@ -75,7 +75,7 @@ export async function consumeRecoveryCode(admin, input) {
 const hashRecoveryCodes = (codes) =>
   Promise.all(
     codes.map(async (c) => ({
-      hash: await bcrypt.hash(normalizeRecoveryCode(c), env.admin.bcryptCost),
+      hash: await hashPassword(normalizeRecoveryCode(c)),
     })),
   );
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { runOptimistic } from "@/lib/optimistic";
 import { useRouter } from "next/navigation";
 import { FiBell } from "react-icons/fi";
 import NotificationPanel from "./NotificationPanel";
@@ -51,7 +52,6 @@ export default function NotificationBell({
   const [unread, setUnread] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Mirrors of state, so the single long-lived interval/listeners never read stale values.
   const openRef = useRef(false);
   const filterRef = useRef<NotificationFilter>("all");
   const pageRef = useRef(1);
@@ -86,7 +86,7 @@ export default function NotificationBell({
   }, []);
 
   const reportFailure = useCallback((what: string, err: unknown) => {
-    if (failing.current) return; // log once per outage, not every 5s
+    if (failing.current) return; 
     failing.current = true;
     console.error(`[notifications] ${what} failed:`, err);
   }, []);
@@ -102,7 +102,7 @@ export default function NotificationBell({
         failing.current = false;
         if (id !== listSeq.current || !mounted.current) return;
         if (pendingWrites.current > 0 || writeVersion.current !== version)
-          return; // raced a write; resync follows
+          return; 
         setItems((prev) =>
           p === 1
             ? d.notifications
@@ -242,11 +242,19 @@ export default function NotificationBell({
     if (openRef.current) void loadList(filterRef.current, 1);
   }, [fetchCount, loadList]);
 
-  const write = (action: () => Promise<unknown>, what: string) => {
+  const write = (
+    action: () => Promise<unknown>,
+    what: string,
+    rollback?: () => void,
+  ) => {
     pendingWrites.current += 1;
     writeVersion.current += 1;
     action()
-      .catch((err) => console.error(`[notifications] ${what} failed:`, err))
+      .catch((err) => {
+        console.error(`[notifications] ${what} failed:`, err);
+        rollback?.();
+        toast(`Could not ${what}. Please try again.`, "error");
+      })
       .finally(() => {
         pendingWrites.current -= 1;
         writeVersion.current += 1;
@@ -256,11 +264,35 @@ export default function NotificationBell({
 
   const openItem = (n: AppNotification) => {
     if (!n.isRead) {
-      setItems((prev) =>
-        prev.map((x) => (x._id === n._id ? { ...x, isRead: true } : x)),
-      );
-      setUnreadCount(Math.max(0, unreadRef.current - 1));
-      write(() => markNotificationRead(n._id), "mark read");
+      const prevItems = items;
+      const prevCount = unreadRef.current;
+      void runOptimistic({
+        apply: () => {
+          setItems((prev) =>
+            prev.map((x) => (x._id === n._id ? { ...x, isRead: true } : x)),
+          );
+          setUnreadCount(Math.max(0, prevCount - 1));
+        },
+        commit: () =>
+          new Promise<void>((resolve, reject) => {
+            write(
+              () =>
+                markNotificationRead(n._id).then(
+                  () => resolve(),
+                  (err) => {
+                    reject(err);
+                    throw err;
+                  },
+                ),
+              "mark read",
+            );
+          }),
+        rollback: () => {
+          if (!mounted.current) return;
+          setItems(prevItems);
+          setUnreadCount(prevCount);
+        },
+      });
     }
     setOpen(false);
     router.push(targetFor(role, n));
@@ -268,9 +300,33 @@ export default function NotificationBell({
   };
 
   const markAll = () => {
-    setItems((prev) => prev.map((x) => ({ ...x, isRead: true })));
-    setUnreadCount(0);
-    write(() => markAllNotificationsRead(), "mark all read");
+    const prevItems = items;
+    const prevCount = unreadRef.current;
+    void runOptimistic({
+      apply: () => {
+        setItems((prev) => prev.map((x) => ({ ...x, isRead: true })));
+        setUnreadCount(0);
+      },
+      commit: () =>
+        new Promise<void>((resolve, reject) => {
+          write(
+            () =>
+              markAllNotificationsRead().then(
+                () => resolve(),
+                (err) => {
+                  reject(err);
+                  throw err;
+                },
+              ),
+            "mark all read",
+          );
+        }),
+      rollback: () => {
+        if (!mounted.current) return;
+        setItems(prevItems);
+        setUnreadCount(prevCount);
+      },
+    });
   };
 
   const dismiss = (n: AppNotification) => {

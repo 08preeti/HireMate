@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -146,6 +152,25 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
   const { worker, logout } = useAuth();
   const { language, setLanguage, enabledLanguages } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!langOpen) return;
+    const close = (e: Event) => {
+      if (
+        e instanceof KeyboardEvent
+          ? e.key === "Escape"
+          : !langRef.current?.contains(e.target as Node)
+      )
+        setLangOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [langOpen]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [query, setQuery] = useState("");
@@ -228,7 +253,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
   };
 
   const navList = (
-    <ul className="m-0 list-none space-y-1 p-0">
+    <ul className="m-0 list-none space-y-1 p-0 lg:space-y-0.5">
       {NAV_ITEMS.map((item) => {
         const active = isActive(item.path);
         const Icon = item.icon;
@@ -237,7 +262,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
             <Link
               href={item.path}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px] no-underline transition-colors ${active ? "bg-[var(--w-sidebar-active-bg)] font-semibold text-[var(--w-sidebar-active-fg)] shadow-sm" : "text-[var(--w-sidebar-text)] hover:bg-[var(--w-sidebar-hover)]"}`}
+              className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px] no-underline transition-colors lg:py-2 ${active ? "bg-[var(--w-sidebar-active-bg)] font-semibold text-[var(--w-sidebar-active-fg)] shadow-sm" : "text-[var(--w-sidebar-text)] hover:bg-[var(--w-sidebar-hover)]"}`}
             >
               <Icon size={19} aria-hidden="true" />
               {label(item)}
@@ -250,7 +275,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
         <button
           type="button"
           onClick={() => setConfirmLogout(true)}
-          className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-[14.5px] text-[var(--w-sidebar-text)] opacity-90 transition-colors hover:bg-[var(--w-sidebar-hover)] hover:opacity-100"
+          className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-[14.5px] text-[var(--w-sidebar-text)] opacity-90 transition-colors hover:bg-[var(--w-sidebar-hover)] hover:opacity-100 lg:py-2"
         >
           <FiLogOut size={19} aria-hidden="true" />{" "}
           {L("Logout", "लॉगआउट", "लॉगआउट")}
@@ -259,13 +284,26 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
     </ul>
   );
 
+  const profileHint = profileDone
+    ? L(
+        "Ready to get better job matches!",
+        "बेहतर नौकरी मैच के लिए तैयार!",
+        "चांगल्या नोकरी जुळवणीसाठी तयार!",
+      )
+    : L(
+        "Complete your profile to get better job matches.",
+        "बेहतर नौकरी के लिए प्रोफ़ाइल पूरी करें।",
+        "चांगल्या नोकऱ्यांसाठी प्रोफाइल पूर्ण करा.",
+      );
+
   const profileCard = (
     <Link
       href="/worker-profile"
-      className="mt-5 block rounded-xl border border-[var(--w-border)] bg-[var(--w-surface)] p-4 no-underline transition-colors hover:bg-[var(--w-surface-subtle)]"
+      title={profileHint}
+      className="block rounded-xl border border-[var(--w-border)] bg-[var(--w-surface)] px-3.5 py-2.5 no-underline transition-colors hover:bg-[var(--w-surface-subtle)]"
     >
       <div
-        className={`flex items-center gap-2 text-[14px] font-semibold ${profileDone ? "text-[var(--w-success-text)]" : "text-[var(--w-text)]"}`}
+        className={`flex items-center gap-2 text-[13.5px] font-semibold ${profileDone ? "text-[var(--w-success-text)]" : "text-[var(--w-text)]"}`}
       >
         {profileDone ? (
           <FiCheckCircle size={16} aria-hidden="true" />
@@ -274,7 +312,8 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
         )}
         {profileDone
           ? L("Profile Complete", "प्रोफ़ाइल पूरी", "प्रोफाइल पूर्ण")
-          : `${L("Profile", "प्रोफ़ाइल", "प्रोफाइल")} ${profilePct}%`}
+          : L("Complete Profile", "प्रोफ़ाइल पूरी करें", "प्रोफाइल पूर्ण करा")}
+        {!profileDone && <span className="ml-auto">{profilePct}%</span>}
       </div>
       {!profileDone && (
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--w-track)]">
@@ -284,19 +323,6 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
           />
         </div>
       )}
-      <div className="mt-1.5 text-[12.5px] leading-snug text-[var(--w-text-muted)]">
-        {profileDone
-          ? L(
-              "Ready to get better job matches!",
-              "बेहतर नौकरी मैच के लिए तैयार!",
-              "चांगल्या नोकरी जुळवणीसाठी तयार!",
-            )
-          : L(
-              "Complete your profile to get better job matches.",
-              "बेहतर नौकरी के लिए प्रोफ़ाइल पूरी करें।",
-              "चांगल्या नोकऱ्यांसाठी प्रोफाइल पूर्ण करा.",
-            )}
-      </div>
     </Link>
   );
 
@@ -326,9 +352,6 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
               HireMate
             </span>
           </Link>
-          <span className="ml-1 hidden rounded-full border border-white/35 bg-white/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white lg:inline">
-            {L("Worker Portal", "कामगार पोर्टल", "कामगार पोर्टल")}
-          </span>
         </div>
 
         <form
@@ -356,26 +379,42 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
         </form>
 
         <div className="flex items-center gap-2.5 sm:gap-4">
-          <label className="hm-worker-glass-subtle relative flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[14px] text-[var(--w-text-secondary)] hover:border-[var(--w-accent)]">
-            <FiGlobe size={16} aria-hidden="true" />
-            <select
-              value={language}
-              onChange={(e) => setLanguage(e.target.value as Language)}
+          <div ref={langRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setLangOpen((v) => !v)}
               aria-label={L("Language", "भाषा", "भाषा")}
-              className="cursor-pointer appearance-none bg-transparent pr-5 text-[14px] text-[var(--w-text)] outline-none"
+              aria-expanded={langOpen}
+              className="hm-worker-glass-subtle flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-[14px] text-[var(--w-text)] hover:border-[var(--w-accent)]"
             >
-              {enabledLanguages.map((code) => (
-                <option key={code} value={code} className="bg-white text-[#1f1914]">
-                  {LANGUAGE_META[code].label}
-                </option>
-              ))}
-            </select>
-            <FiChevronDown
-              size={14}
-              className="pointer-events-none absolute right-2.5"
-              aria-hidden="true"
-            />
-          </label>
+              <FiGlobe size={16} aria-hidden="true" />
+              {LANGUAGE_META[language].label}
+              <FiChevronDown
+                size={14}
+                className={`transition-transform ${langOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            {langOpen && (
+              <ul className="absolute right-0 top-full z-50 m-0 mt-2 min-w-full w-40 list-none rounded-xl border border-[var(--w-divider)] bg-white p-1.5 shadow-lg">
+                {enabledLanguages.map((code: Language) => (
+                  <li key={code}>
+                    <button
+                      type="button"
+                      aria-current={code === language}
+                      onClick={() => {
+                        setLanguage(code);
+                        setLangOpen(false);
+                      }}
+                      className={`w-full cursor-pointer rounded-lg px-3 py-2 text-left text-[14px] ${code === language ? "bg-[var(--w-accent-soft)] font-semibold text-[var(--w-accent-text)]" : "text-[#1f1914] hover:bg-[var(--w-surface-hover)]"}`}
+                    >
+                      {LANGUAGE_META[code].label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
           <NotificationBell
             role="worker"
@@ -464,24 +503,20 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
               "कामगार नेविगेशन",
               "कामगार नेव्हिगेशन",
             )}
-            className="hm-worker-glass-sidebar sticky top-[68px] flex h-[calc(100vh-68px)] flex-col overflow-y-auto px-3.5 py-5 text-white [scrollbar-color:rgba(255,255,255,0.45)_transparent] [scrollbar-width:thin]"
+            className="hm-worker-glass-sidebar sticky top-[68px] flex h-[calc(100vh-68px)] flex-col px-3.5 py-3 text-white"
           >
-            {navList}
-            {profileCard}
-            <div className="mt-auto pt-4">
-              <div className="rounded-lg border border-white/25 bg-white/15 p-3.5">
-                <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wide text-white">
-                  <FiShield size={15} className="text-white" aria-hidden="true" />{" "}
-                  {L("Verified Payouts", "सत्यापित भुगतान", "सत्यापित पेमेंट")}
-                </div>
-                <div className="mt-1.5 text-[12.5px] leading-snug text-white/90">
-                  {L(
-                    "Every gig on HireMate is protected by fair wage escrow guarantee.",
-                    "हायरमेट पर हर काम उचित मज़दूरी एस्क्रो गारंटी से सुरक्षित है।",
-                    "हायरमेटवरील प्रत्येक काम योग्य मजुरी एस्क्रो हमीने सुरक्षित आहे.",
-                  )}
-                </div>
-              </div>
+            <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:rgba(255,255,255,0.45)_transparent] [scrollbar-width:thin]">
+              {navList}
+            </div>
+            <div className="shrink-0 space-y-2 pt-2">
+              {profileCard}
+              <div
+                title={L(
+                  "Every gig on HireMate is protected by fair wage escrow guarantee.",
+                  "हायरमेट पर हर काम उचित मज़दूरी एस्क्रो गारंटी से सुरक्षित है।",
+                  "हायरमेटवरील प्रत्येक काम योग्य मजुरी एस्क्रो हमीने सुरक्षित आहे.",
+                )}
+              ></div>
             </div>
           </nav>
         </aside>
@@ -513,7 +548,7 @@ export default function WorkerShell({ children }: { children: ReactNode }) {
               </button>
             </div>
             {navList}
-            {profileCard}
+            <div className="mt-5 shrink-0">{profileCard}</div>
           </nav>
         </div>
       )}

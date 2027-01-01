@@ -32,9 +32,10 @@ export default function WorkerSettings() {
       <PageHeader
         title={L("Settings", "सेटिंग्स", "सेटिंग्ज")}
         subtitle={L(
-          "Language and account options.",
-          "भाषा और खाता विकल्प।",
-          "भाषा आणि खाते पर्याय.",
+          "",
+          // "Language and account options.",
+          // "भाषा और खाता विकल्प।",
+          // "भाषा आणि खाते पर्याय.",
         )}
       />
 
@@ -68,13 +69,17 @@ export default function WorkerSettings() {
       >
         <dl className="m-0 space-y-2 text-[14.5px]">
           <div className="flex justify-between gap-4">
-            <dt className="text-[var(--w-text-muted)]">{L("Name", "नाम", "नाव")}</dt>
+            <dt className="text-[var(--w-text-muted)]">
+              {L("Name", "नाम", "नाव")}
+            </dt>
             <dd className="m-0 font-medium text-[var(--w-text)]">
               {worker?.name || "—"}
             </dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-[var(--w-text-muted)]">{L("Phone", "फ़ोन", "फोन")}</dt>
+            <dt className="text-[var(--w-text-muted)]">
+              {L("Phone", "फ़ोन", "फोन")}
+            </dt>
             <dd className="m-0 font-medium text-[var(--w-text)]">
               {worker?.phone || worker?.contact || "—"}
             </dd>

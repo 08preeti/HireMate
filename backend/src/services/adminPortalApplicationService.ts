@@ -27,12 +27,18 @@ async function resolveSearchIds(search) {
       .select("_id")
       .limit(RESOLVE_LIMIT)
       .lean(),
-    (Employer as any).find({ $or: [{ companyName: rx }, { email: rx }] })
+    (Employer as any)
+      .find({ $or: [{ companyName: rx }, { email: rx }] })
       .select("_id")
       .limit(RESOLVE_LIMIT)
       .lean(),
     Job.find({
-      $or: [{ "jobTitle.en": rx }, { "jobTitle.hi": rx }, { "jobTitle.mr": rx }, { category: rx }],
+      $or: [
+        { "jobTitle.en": rx },
+        { "jobTitle.hi": rx },
+        { "jobTitle.mr": rx },
+        { category: rx },
+      ],
     })
       .select("_id")
       .limit(RESOLVE_LIMIT)
@@ -46,11 +52,23 @@ async function resolveSearchIds(search) {
 }
 
 async function loadReferences(rows) {
-  const ids = (key) => [...new Set(rows.map((row) => row[key]).filter(Boolean).map(String))];
+  const ids = (key) => [
+    ...new Set(
+      rows
+        .map((row) => row[key])
+        .filter(Boolean)
+        .map(String),
+    ),
+  ];
   const [workers, employers, jobs] = rows.length
     ? await Promise.all([
-        Worker.find({ _id: { $in: ids("worker") } }).lean(),
-        (Employer as any).find({ _id: { $in: ids("employer") } }).lean(),
+        Worker.find({ _id: { $in: ids("worker") } })
+          .select("-otp -otpExpires -otpAttempts -verificationHistory")
+          .lean(),
+        (Employer as any)
+          .find({ _id: { $in: ids("employer") } })
+          .select("-password -photo -verificationHistory")
+          .lean(),
         Job.find({ _id: { $in: ids("job") } }).lean(),
       ])
     : [[], [], []];
@@ -98,7 +116,11 @@ export async function listApplications(rawQuery: any = {}) {
   }
 
   const [rows, total] = await Promise.all([
-    Application.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+    Application.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
     Application.countDocuments(filter),
   ]);
   const refs = await loadReferences(rows);
@@ -118,10 +140,15 @@ export async function listApplications(rawQuery: any = {}) {
 }
 
 export async function getApplicationDetail(id) {
-  if (!mongoose.isValidObjectId(id)) throw new HttpError(404, "Application not found");
-  const application = await Application.findById(id).select("-liveLocation").lean();
+  if (!mongoose.isValidObjectId(id))
+    throw new HttpError(404, "Application not found");
+  const application = await Application.findById(id)
+    .select("-liveLocation")
+    .lean();
   if (!application) throw new HttpError(404, "Application not found");
-  const { workerById, employerById, jobById } = await loadReferences([application]);
+  const { workerById, employerById, jobById } = await loadReferences([
+    application,
+  ]);
   return applicationSummary(application, {
     worker: workerById.get(String(application.worker)),
     employer: employerById.get(String(application.employer)),
@@ -131,9 +158,10 @@ export async function getApplicationDetail(id) {
 
 export async function listWork(rawQuery: any = {}) {
   const { page, limit, skip } = parsePagination(rawQuery);
-  const statuses = rawQuery.status && WORK_STATUS_DB_FILTERS[rawQuery.status]
-    ? WORK_STATUS_DB_FILTERS[rawQuery.status]
-    : ["confirmed", "on_the_way", "arrived", "completed", "cancelled"];
+  const statuses =
+    rawQuery.status && WORK_STATUS_DB_FILTERS[rawQuery.status]
+      ? WORK_STATUS_DB_FILTERS[rawQuery.status]
+      : ["confirmed", "on_the_way", "arrived", "completed", "cancelled"];
   const filter: any = { status: { $in: statuses } };
 
   const search = cleanText(rawQuery.search);
@@ -149,7 +177,11 @@ export async function listWork(rawQuery: any = {}) {
   }
 
   const [rows, total] = await Promise.all([
-    Application.find(filter).sort({ updatedAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+    Application.find(filter)
+      .sort({ updatedAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
     Application.countDocuments(filter),
   ]);
   const refs = await loadReferences(rows);
@@ -169,12 +201,21 @@ export async function listWork(rawQuery: any = {}) {
 }
 
 export async function getWorkDetail(id) {
-  if (!mongoose.isValidObjectId(id)) throw new HttpError(404, "Work record not found");
-  const application = await Application.findById(id).select("-liveLocation").lean();
+  if (!mongoose.isValidObjectId(id))
+    throw new HttpError(404, "Work record not found");
+  const application = await Application.findById(id)
+    .select("-liveLocation")
+    .lean();
   if (!application) throw new HttpError(404, "Work record not found");
-  if (!["confirmed", "on_the_way", "arrived", "completed", "cancelled"].includes(application.status))
+  if (
+    !["confirmed", "on_the_way", "arrived", "completed", "cancelled"].includes(
+      application.status,
+    )
+  )
     throw new HttpError(404, "Work has not started for this application");
-  const { workerById, employerById, jobById } = await loadReferences([application]);
+  const { workerById, employerById, jobById } = await loadReferences([
+    application,
+  ]);
   return workRecord(application, {
     worker: workerById.get(String(application.worker)),
     employer: employerById.get(String(application.employer)),

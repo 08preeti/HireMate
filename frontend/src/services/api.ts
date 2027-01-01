@@ -30,7 +30,9 @@ type UnauthorizedHandler = () => void;
 let onUnauthorized: UnauthorizedHandler | null = null;
 
 /** AuthProvider registers this so a 401 on a protected call signs the user out everywhere. */
-export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+export function setUnauthorizedHandler(
+  handler: UnauthorizedHandler | null,
+): void {
   onUnauthorized = handler;
 }
 
@@ -43,8 +45,15 @@ interface RequestOptions {
   auth?: boolean | string;
 }
 
-async function request<T>(method: string, path: string, { body, auth = false }: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+async function send<T>(
+  method: string,
+  path: string,
+  { body, auth = false }: RequestOptions = {},
+): Promise<T> {
+  // Only a request with a body declares a content type: on a public GET the header alone would force
+  // the browser to send a CORS preflight first.
+  const headers: Record<string, string> =
+    body === undefined ? {} : { "Content-Type": "application/json" };
   if (auth) {
     const token = typeof auth === "string" ? auth : getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -82,20 +91,22 @@ async function request<T>(method: string, path: string, { body, auth = false }: 
     };
     // A suspended account is blocked by the server (code ACCOUNT_SUSPENDED): send it to the appeal screen.
     if (res.status === 403 && auth && raw.code === "ACCOUNT_SUSPENDED") {
-      if (typeof window !== "undefined" && window.location.pathname !== "/account-suspended")
+      if (
+        typeof window !== "undefined" &&
+        window.location.pathname !== "/account-suspended"
+      )
         window.location.assign("/account-suspended");
     }
     if (
       res.status === 403 &&
       auth &&
-      (raw.code === "ACCOUNT_NOT_VERIFIED" || raw.code === "EMPLOYER_NOT_APPROVED")
+      (raw.code === "ACCOUNT_NOT_VERIFIED" ||
+        raw.code === "EMPLOYER_NOT_APPROVED")
     ) {
       const role = raw.role || readSession()?.role || "worker";
       const status: VerificationStatus =
         raw.verificationStatus ||
-        (raw.accountStatus === "rejected"
-          ? "rejected"
-          : "pending");
+        (raw.accountStatus === "rejected" ? "rejected" : "pending");
       publishVerificationGate({
         role,
         status,
@@ -103,7 +114,9 @@ async function request<T>(method: string, path: string, { body, auth = false }: 
         hasDocuments: Boolean(raw.hasDocuments),
         rejectionReason: raw.rejectionReason,
         notes: raw.notes,
-        missingFields: Array.isArray(raw.missingFields) ? raw.missingFields : [],
+        missingFields: Array.isArray(raw.missingFields)
+          ? raw.missingFields
+          : [],
       });
     }
     throw new ApiError(
@@ -116,12 +129,49 @@ async function request<T>(method: string, path: string, { body, auth = false }: 
   return data;
 }
 
+/** Identical GETs that are still in flight (keyed by token + path), so two components share one call. */
+const pendingGets = new Map<string, Promise<unknown>>();
+
+function request<T>(
+  method: string,
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  if (method !== "GET") {
+    // Anything read before or during a write may be stale: later GETs must go to the server again.
+    pendingGets.clear();
+    return send<T>(method, path, options).finally(() => pendingGets.clear());
+  }
+  const token = options.auth
+    ? typeof options.auth === "string"
+      ? options.auth
+      : getToken()
+    : "";
+  const key = `${token ?? ""} ${path}`;
+  const running = pendingGets.get(key) as Promise<T> | undefined;
+  // A joining caller gets its own copy, so one screen cannot mutate another screen's data.
+  if (running) return running.then((data) => structuredClone(data));
+  const started: Promise<T> = send<T>(method, path, options).finally(() => {
+    if (pendingGets.get(key) === started) pendingGets.delete(key);
+  });
+  pendingGets.set(key, started);
+  return started;
+}
+
 const api = {
-  get: <T>(path: string, auth: boolean | string = false) => request<T>("GET", path, { auth }),
-  post: <T>(path: string, body: unknown, auth: boolean | string = false) => request<T>("POST", path, { body, auth }),
-  put: <T>(path: string, body: unknown, auth: boolean | string = false) => request<T>("PUT", path, { body, auth }),
-  patch: <T>(path: string, body: unknown = {}, auth: boolean | string = false) => request<T>("PATCH", path, { body, auth }),
-  delete: <T>(path: string, auth: boolean | string = false) => request<T>("DELETE", path, { auth }),
+  get: <T>(path: string, auth: boolean | string = false) =>
+    request<T>("GET", path, { auth }),
+  post: <T>(path: string, body: unknown, auth: boolean | string = false) =>
+    request<T>("POST", path, { body, auth }),
+  put: <T>(path: string, body: unknown, auth: boolean | string = false) =>
+    request<T>("PUT", path, { body, auth }),
+  patch: <T>(
+    path: string,
+    body: unknown = {},
+    auth: boolean | string = false,
+  ) => request<T>("PATCH", path, { body, auth }),
+  delete: <T>(path: string, auth: boolean | string = false) =>
+    request<T>("DELETE", path, { auth }),
 };
 
 export default api;

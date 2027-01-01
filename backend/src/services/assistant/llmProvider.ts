@@ -1,5 +1,8 @@
 import { env } from "../../config/env.js";
 import { HttpError } from "../../utils/httpError.js";
+import { getCircuitBreaker, CircuitOpenError } from "../../utils/circuitBreaker.js";
+
+const aiBreaker = getCircuitBreaker("anthropic", { failureThreshold: 4, resetTimeoutMs: 30_000 });
 
 const RETRYABLE = new Set([429, 500, 502, 503, 529]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -39,17 +42,24 @@ export function createAnthropicProvider(cfg = env.ai, fetchImpl = fetch) {
       for (let attempt = 0; attempt < 2; attempt++) {
         let res;
         try {
-          res = await fetchImpl(`${cfg.baseUrl}/v1/messages`, {
-            method: "POST",
-            headers: {
-              "content-type": "application/json",
-              "x-api-key": cfg.apiKey,
-              "anthropic-version": "2023-06-01",
-            },
-            body: JSON.stringify(body),
-            signal: AbortSignal.timeout(cfg.timeoutMs),
-          });
+          res = await aiBreaker.exec(() =>
+            fetchImpl(`${cfg.baseUrl}/v1/messages`, {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                "x-api-key": cfg.apiKey,
+                "anthropic-version": "2023-06-01",
+              },
+              body: JSON.stringify(body),
+              signal: AbortSignal.timeout(cfg.timeoutMs),
+            }),
+          );
         } catch (err) {
+          if (err instanceof CircuitOpenError) {
+            throw new HttpError(503, "The assistant is temporarily unavailable", {
+              code: "AI_CIRCUIT_OPEN",
+            });
+          }
           if (attempt === 0) {
             await sleep(400);
             continue;

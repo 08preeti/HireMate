@@ -1,7 +1,7 @@
 import Employer from "../models/Employer.js";
 import Job from "../models/Job.js";
 import Worker from "../models/Worker.js";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../utils/password.js";
 
 const DEMO_JOBS = [
   {
@@ -62,9 +62,11 @@ const DEMO_JOBS = [
 
 export async function seedDevelopmentData() {
   try {
-    let employer = await (Employer as any).findOne({ email: "demo@hiremate.com" });
+    let employer = await (Employer as any).findOne({
+      email: "demo@hiremate.com",
+    });
     if (!employer) {
-      const hash = await bcrypt.hash("demo1234", 10);
+      const hash = await hashPassword("demo1234");
       employer = await (Employer as any).create({
         companyName: "HireMate Demo Builders",
         name: "Demo Employer",

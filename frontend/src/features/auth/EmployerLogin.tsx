@@ -30,6 +30,23 @@ const FIELD =
 const INPUT =
   "w-full min-w-0 bg-transparent py-3 text-[15px] text-[#0d2250] outline-none placeholder:text-[#a9b3c5]";
 
+function Logo({ size = "lg" }: { size?: "lg" | "sm" }) {
+  return (
+    <Link href="/" className="flex items-center gap-3 no-underline">
+      <span
+        className={`flex items-center justify-center rounded-xl bg-[#1a6cf0] font-extrabold text-white ${size === "lg" ? "h-10 w-11 text-[17px]" : "h-9 w-10 text-[15px]"}`}
+      >
+        HM
+      </span>
+      <span
+        className={`font-extrabold text-[#0d2250] ${size === "lg" ? "text-[22px]" : "text-[19px]"}`}
+      >
+        HireMate
+      </span>
+    </Link>
+  );
+}
+
 export default function EmployerLogin() {
   const { language } = useLanguage();
   const [form, setForm] = useState<EmployerLoginForm>({
@@ -47,6 +64,7 @@ export default function EmployerLogin() {
       sub: "Login to manage your jobs",
       email: "Email",
       password: "Password",
+      forgot: "Forgot password?",
       login: "Login",
       loggingIn: "Logging in...",
       noAccount: "New business owner?",
@@ -61,6 +79,7 @@ export default function EmployerLogin() {
       sub: "अपने खाते में लॉगिन करें",
       email: "ईमेल",
       password: "पासवर्ड",
+      forgot: "पासवर्ड भूल गए?",
       login: "लॉगिन",
       loggingIn: "लॉगिन हो रहा है...",
       noAccount: "नए बिज़नेस ओनर?",
@@ -75,6 +94,7 @@ export default function EmployerLogin() {
       sub: "तुमच्या खात्यात लॉगिन करा",
       email: "ईमेल",
       password: "पासवर्ड",
+      forgot: "पासवर्ड विसरलात?",
       login: "लॉगिन",
       loggingIn: "लॉगिन होत आहे...",
       noAccount: "नवीन व्यवसाय मालक?",
@@ -147,21 +167,6 @@ export default function EmployerLogin() {
     }
   };
 
-  const Logo = ({ size = "lg" }: { size?: "lg" | "sm" }) => (
-    <Link href="/" className="flex items-center gap-3 no-underline">
-      <span
-        className={`flex items-center justify-center rounded-xl bg-[#1a6cf0] font-extrabold text-white ${size === "lg" ? "h-10 w-11 text-[17px]" : "h-9 w-10 text-[15px]"}`}
-      >
-        HM
-      </span>
-      <span
-        className={`font-extrabold text-[#0d2250] ${size === "lg" ? "text-[22px]" : "text-[19px]"}`}
-      >
-        HireMate
-      </span>
-    </Link>
-  );
-
   return (
     <div className="font-poppins min-h-screen bg-white lg:grid lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
       {/* ───────── Left: brand panel (desktop only) ───────── */}
@@ -173,7 +178,10 @@ export default function EmployerLogin() {
         <img
           src="/employer-hero.jpg"
           alt="A business owner standing with a team of smiling workers"
-          className="pointer-events-none absolute bottom-0 left-0 w-full select-none [mask-image:linear-gradient(to_bottom,transparent_0%,#000_22%)]"
+          width={923}
+          height={421}
+          decoding="async"
+          className="pointer-events-none absolute bottom-0 left-0 h-auto w-full select-none [mask-image:linear-gradient(to_bottom,transparent_0%,#000_22%)]"
           draggable={false}
         />
 
@@ -274,9 +282,17 @@ export default function EmployerLogin() {
                   />
                 </div>
 
-                <label className={LABEL} htmlFor="password">
-                  {t.password}
-                </label>
+                <div className="flex items-baseline justify-between gap-3">
+                  <label className={LABEL} htmlFor="password">
+                    {t.password}
+                  </label>
+                  <Link
+                    href="/employer-forgot-password"
+                    className="mb-1.5 text-[13px] font-semibold text-[#1a6cf0] no-underline hover:underline"
+                  >
+                    {t.forgot}
+                  </Link>
+                </div>
                 <div className={`${FIELD} mb-5`}>
                   <LuLock
                     size={17}

@@ -74,15 +74,19 @@ before(() => {
     if (doc) applyUpdate(doc, update);
     return doc ?? null;
   });
-  patch(Worker, "findOneAndUpdate", async (filter, update, options: any = {}) => {
-    let doc = findIn(workers, filter);
-    if (!doc && options.upsert) {
-      doc = makeDoc({ ...filter });
-      workers.set(String(doc._id), doc);
-    }
-    if (doc) applyUpdate(doc, update);
-    return doc;
-  });
+  patch(
+    Worker,
+    "findOneAndUpdate",
+    async (filter, update, options: any = {}) => {
+      let doc = findIn(workers, filter);
+      if (!doc && options.upsert) {
+        doc = makeDoc({ ...filter });
+        workers.set(String(doc._id), doc);
+      }
+      if (doc) applyUpdate(doc, update);
+      return doc;
+    },
+  );
 
   patch(Employer, "findById", (id) => ({
     select: async () => employers.get(String(id)) ?? null,
@@ -268,7 +272,7 @@ const withOtp = (extra = {}) => ({
 test("suspended worker is blocked at OTP verify with a clear message and no token", async () => {
   const worker = addWorker(withOtp(SUSPENDED_FIELDS));
   await assert.rejects(
-    () => verifyWorkerOtp(({ phone: worker.phone, otp: OTP } as any)),
+    () => verifyWorkerOtp({ phone: worker.phone, otp: OTP } as any),
     (err: any) =>
       err.status === 403 &&
       err.extra.code === ACCOUNT_SUSPENDED &&
@@ -281,7 +285,7 @@ test("suspended worker is blocked at OTP verify with a clear message and no toke
 test("a wrong OTP never reveals the suspension to someone who does not own the phone", async () => {
   const worker = addWorker(withOtp(SUSPENDED_FIELDS));
   await assert.rejects(
-    () => verifyWorkerOtp(({ phone: worker.phone, otp: "000000" } as any)),
+    () => verifyWorkerOtp({ phone: worker.phone, otp: "000000" } as any),
     (err: any) => err.status === 400 && !err.extra?.code,
   );
 });
@@ -301,13 +305,13 @@ test("suspended worker is also blocked from the register endpoint", async () => 
   const worker = addWorker(withOtp(SUSPENDED_FIELDS));
   await assert.rejects(
     () =>
-      registerWorker(({
+      registerWorker({
         name: "New Name",
         skills: "Mason",
         location: "Nashik",
         contact: worker.phone,
         otp: OTP,
-      } as any)),
+      } as any),
     (err: any) => err.status === 403 && err.extra.code === ACCOUNT_SUSPENDED,
   );
   assert.equal(worker.name, "Test Worker", "profile must not be changed");
@@ -316,16 +320,16 @@ test("suspended worker is also blocked from the register endpoint", async () => 
 test("worker can sign in again after reactivation", async () => {
   const worker = addWorker(withOtp(SUSPENDED_FIELDS));
   await assert.rejects(
-    () => verifyWorkerOtp(({ phone: worker.phone, otp: OTP } as any)),
+    () => verifyWorkerOtp({ phone: worker.phone, otp: OTP } as any),
     (err: any) => err.extra?.code === ACCOUNT_SUSPENDED,
   );
 
   Object.assign(worker, { status: "active", suspensionReason: "" });
   await sendWorkerOtp(worker.phone); // fresh OTP, as the real flow does
-  const result = await verifyWorkerOtp(({
+  const result = await verifyWorkerOtp({
     phone: worker.phone,
     otp: worker.otp,
-  } as any));
+  } as any);
   assert.equal(result.success, true);
   assert.ok(result.token);
   const { res } = await callApi(result.token);
@@ -334,7 +338,10 @@ test("worker can sign in again after reactivation", async () => {
 
 test("active worker with a legacy record (no status) can still sign in", async () => {
   const worker = addWorker(withOtp());
-  const result = await verifyWorkerOtp(({ phone: worker.phone, otp: OTP } as any));
+  const result = await verifyWorkerOtp({
+    phone: worker.phone,
+    otp: OTP,
+  } as any);
   assert.ok(result.token);
 });
 

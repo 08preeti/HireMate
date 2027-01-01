@@ -20,7 +20,10 @@ import { useEmployerT, type EmployerKey } from "@/i18n/employerText";
 import { getSeenCount } from "@/lib/seenApplications";
 import { ApiError } from "@/services/api";
 import { getEmployerDashboard, getWorkersList } from "@/services/employer";
-import { noticeFromSessionUser, publishVerificationGate } from "@/lib/verificationGate";
+import {
+  noticeFromSessionUser,
+  publishVerificationGate,
+} from "@/lib/verificationGate";
 import type { WorkerListItem } from "@/types";
 
 type SortKey = "newest" | "rating" | "name";
@@ -108,7 +111,10 @@ export default function Workers() {
       setFailed(false);
       setVerificationBlocked(false);
     } catch (caught) {
-      if (caught instanceof ApiError && caught.code === "ACCOUNT_NOT_VERIFIED") {
+      if (
+        caught instanceof ApiError &&
+        caught.code === "ACCOUNT_NOT_VERIFIED"
+      ) {
         setVerificationBlocked(true);
         setFailed(false);
       } else {
@@ -121,7 +127,9 @@ export default function Workers() {
 
   useEffect(() => {
     load();
-    const timer = setInterval(load, POLL_MS);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, POLL_MS);
     const onVisible = () => {
       if (document.visibilityState === "visible") load();
     };
@@ -341,15 +349,20 @@ export default function Workers() {
         ) : verificationBlocked ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-8 text-center">
             <p className="m-0 text-[15px] font-semibold text-amber-950">
-              Account verification is required before browsing and hiring workers.
+              Account verification is required before browsing and hiring
+              workers.
             </p>
             <p className="m-0 mt-1 text-[13px] text-amber-800">
-              Complete your company profile, address, and government ID verification first.
+              Complete your company profile, address, and government ID
+              verification first.
             </p>
             <button
               type="button"
               onClick={() => {
-                if (employer) publishVerificationGate(noticeFromSessionUser(employer, "employer"));
+                if (employer)
+                  publishVerificationGate(
+                    noticeFromSessionUser(employer, "employer"),
+                  );
               }}
               className="mt-4 h-9 cursor-pointer rounded-lg bg-[#0b2a5c] px-4 text-[13px] font-semibold text-white hover:bg-[#09214a]"
             >

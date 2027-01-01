@@ -149,7 +149,7 @@ export default function ProfileDocuments({ worker }: { worker: Worker }) {
       w.document.write(
         d.type === "application/pdf"
           ? `<iframe src="${d.dataUrl}" style="border:0;width:100%;height:100vh"></iframe>`
-          : `<img src="${d.dataUrl}" style="max-width:100%">`,
+          : `<img loading="lazy" decoding="async" src="${d.dataUrl}" style="max-width:100%">`,
       );
       w.document.title = d.name;
     }

@@ -7,7 +7,10 @@ import { shapeForWorker } from "./applicationService.js";
 import { getEmployerSummaries } from "./workLifecycleService.js";
 import { assertJobOpen, healJobStatus } from "./vacancyService.js";
 import { distanceKm } from "../utils/geo.js";
-import { ADMIN_ONLY_JOB_FIELDS, publicJobFilter } from "../utils/jobModeration.js";
+import {
+  ADMIN_ONLY_JOB_FIELDS,
+  publicJobFilter,
+} from "../utils/jobModeration.js";
 import {
   ACCOUNT_NOT_VERIFIED_CODE,
   isValidPincode,
@@ -31,20 +34,17 @@ export async function getProfile(workerId) {
   const worker: any = await Worker.findById(workerId);
   if (!worker) throw new HttpError(404, "Worker not found");
 
-  const reviews = await Application.find({
-    worker: worker._id,
-    isCompleted: true,
-    rating: { $gt: 0 },
-  });
-  const avgRating = reviews.length
-    ? reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length
-    : 0;
+  const [reviews] = await Application.aggregate([
+    { $match: { worker: worker._id, isCompleted: true, rating: { $gt: 0 } } },
+    { $group: { _id: null, avg: { $avg: "$rating" }, total: { $sum: 1 } } },
+  ]);
+  const avgRating: number = reviews?.avg ?? 0;
 
   const { otp, otpExpires, otpAttempts, ...safe } = worker._doc;
   return {
     ...safe,
     rating: avgRating.toFixed(1),
-    totalReviews: reviews.length,
+    totalReviews: reviews?.total ?? 0,
   };
 }
 
@@ -67,15 +67,22 @@ export async function updateProfile(workerId, body) {
     governmentIdNumber,
   } = body;
   const set: any = {
-    ...(location !== undefined && { location: String(location).trim().slice(0, 120) }),
+    ...(location !== undefined && {
+      location: String(location).trim().slice(0, 120),
+    }),
     ...(name && { name: String(name).trim().slice(0, 80) }),
-    ...(skills !== undefined && { skills: String(skills).trim().slice(0, 200) }),
+    ...(skills !== undefined && {
+      skills: String(skills).trim().slice(0, 200),
+    }),
     ...((gender === "male" || gender === "female") && { gender }),
   };
   if (address !== undefined) {
     const cleanAddr = String(address).trim().slice(0, 200);
     if (cleanAddr && cleanAddr.length < 5) {
-      throw new HttpError(400, "Residential address must be at least 5 characters.");
+      throw new HttpError(
+        400,
+        "Residential address must be at least 5 characters.",
+      );
     }
     set.address = cleanAddr;
   }
@@ -89,9 +96,17 @@ export async function updateProfile(workerId, body) {
     set.pincode = cleanPin;
   }
   if (governmentIdType !== undefined || governmentIdNumber !== undefined) {
-    const existing = await Worker.findById(workerId).select("governmentIdType +governmentIdNumber").lean();
-    const idType = governmentIdType !== undefined ? governmentIdType : existing?.governmentIdType;
-    const idNum = governmentIdNumber !== undefined ? governmentIdNumber : existing?.governmentIdNumber;
+    const existing = await Worker.findById(workerId)
+      .select("governmentIdType +governmentIdNumber")
+      .lean();
+    const idType =
+      governmentIdType !== undefined
+        ? governmentIdType
+        : existing?.governmentIdType;
+    const idNum =
+      governmentIdNumber !== undefined
+        ? governmentIdNumber
+        : existing?.governmentIdNumber;
     if (idType || idNum) {
       const gov = validateGovernmentId(idType, idNum);
       set.governmentIdType = gov.governmentIdType;
@@ -115,7 +130,9 @@ export async function updateProfile(workerId, body) {
     }
   }
   if (serviceAreas !== undefined)
-    set.serviceAreas = serviceAreas.map((a) => String(a).trim()).filter(Boolean);
+    set.serviceAreas = serviceAreas
+      .map((a) => String(a).trim())
+      .filter(Boolean);
   if (availability !== undefined) {
     const { isAvailable, days, from, to } = availability;
     if (isAvailable !== undefined)
@@ -136,7 +153,9 @@ export async function updateProfile(workerId, body) {
 export async function listMyApplications(workerId, phone) {
   const applications = await Application.find({
     $or: [{ worker: workerId }, { applicantContact: phone }],
-  }).populate("job");
+  })
+    .sort({ _id: 1 })
+    .populate("job");
   const summaries = await getEmployerSummaries(
     applications.map((a) => a.employer),
   );
@@ -151,9 +170,9 @@ export async function listMyApplications(workerId, phone) {
 }
 
 export async function listJobHistory(workerId) {
-  const applications = await Application.find({ worker: workerId }).populate(
-    "job",
-  );
+  const applications = await Application.find({ worker: workerId })
+    .sort({ _id: 1 })
+    .populate("job");
   return applications.map(shapeForWorker);
 }
 

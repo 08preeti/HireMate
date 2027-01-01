@@ -142,19 +142,23 @@ export function withVacancyCounts(job) {
 }
 
 export async function withVacancyCountsFor(jobs) {
-  return Promise.all(
-    jobs.map(async (job) => {
-      const plain =
-        typeof job.toObject === "function" ? job.toObject() : { ...job };
-      if (!Number.isInteger(plain.filledPositions)) {
-        plain.filledPositions = await Application.countDocuments({
-          job: plain._id,
-          status: { $in: RESERVING_STATUSES },
-        });
-      }
-      return withVacancyCounts(plain);
-    }),
+  const plains = jobs.map((job) =>
+    typeof job.toObject === "function" ? job.toObject() : { ...job },
   );
+  // Legacy jobs carry no counter: count all of them in ONE query instead of one query each.
+  const missing = plains.filter((p) => !Number.isInteger(p.filledPositions));
+  if (missing.length) {
+    const ids = [...new Set<string>(missing.map((p) => String(p._id)))].map(
+      (id: string) => new mongoose.Types.ObjectId(id),
+    );
+    const rows = await Application.aggregate([
+      { $match: { job: { $in: ids }, status: { $in: RESERVING_STATUSES } } },
+      { $group: { _id: "$job", n: { $sum: 1 } } },
+    ]);
+    const held = new Map(rows.map((r) => [String(r._id), r.n]));
+    for (const p of missing) p.filledPositions = held.get(String(p._id)) || 0;
+  }
+  return plains.map(withVacancyCounts);
 }
 
 export function assertJobOpen(job) {

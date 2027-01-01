@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { publishEvent, subscribeEvent } from "../config/redis.js";
 import CategoryImage from "../models/CategoryImage.js";
 import Setting, { DEFAULT_JOB_CATEGORIES } from "../models/Setting.js";
 import { HttpError } from "../utils/httpError.js";
@@ -117,6 +118,7 @@ async function load() {
 }
 
 export async function getPlatformSettings() {
+  ensureSettingsSubscription();
   if (cache && cache.expiresAt > Date.now()) return cache.value;
   if (inflight) return inflight;
   const started = generation;
@@ -133,11 +135,26 @@ export async function getPlatformSettings() {
   return pending;
 }
 
-/** Drop the cached settings so the next read goes to the database (admin Settings save). */
-export function clearSettingsCache() {
+const SETTINGS_INVALIDATE_CHANNEL = "hm:settings:invalidate";
+let settingsSubscribed = false;
+
+function ensureSettingsSubscription() {
+  if (settingsSubscribed) return;
+  settingsSubscribed = true;
+  subscribeEvent(SETTINGS_INVALIDATE_CHANNEL, () => dropLocalSettingsCache());
+}
+
+function dropLocalSettingsCache() {
   generation += 1;
   cache = null;
   inflight = null;
+}
+
+/** Drop the cached settings so the next read goes to the database (admin Settings save). */
+export function clearSettingsCache() {
+  dropLocalSettingsCache();
+  ensureSettingsSubscription();
+  void publishEvent(SETTINGS_INVALIDATE_CHANNEL, { at: Date.now() });
 }
 
 /** Test helper: serve `raw` (a Setting-shaped object) from the cache without a database. */

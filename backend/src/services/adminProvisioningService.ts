@@ -1,6 +1,5 @@
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../utils/password.js";
 import Admin from "../models/Admin.js";
-import { env } from "../config/env.js";
 import { ADMIN_ACCOUNT_TYPES, ADMIN_STATUS } from "../constants/adminRoles.js";
 import { HttpError } from "../utils/httpError.js";
 import {
@@ -20,7 +19,8 @@ async function assertSingleSuperAdminIndex() {
     (i) =>
       i.unique === true &&
       i.key?.accountType === 1 &&
-      i.partialFilterExpression?.accountType === ADMIN_ACCOUNT_TYPES.SUPER_ADMIN,
+      i.partialFilterExpression?.accountType ===
+        ADMIN_ACCOUNT_TYPES.SUPER_ADMIN,
   );
   if (!ok)
     throw new Error(
@@ -43,7 +43,7 @@ export async function provisionSuperAdmin({ name, email, password }) {
   if (await Admin.exists({ accountType: ADMIN_ACCOUNT_TYPES.SUPER_ADMIN }))
     throw new HttpError(409, SUPER_ADMIN_EXISTS);
 
-  const passwordHash = await bcrypt.hash(password, env.admin.bcryptCost);
+  const passwordHash = await hashPassword(password);
   try {
     const admin = await (Admin as any).create({
       name: name.trim(),

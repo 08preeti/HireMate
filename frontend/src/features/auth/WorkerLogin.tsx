@@ -160,6 +160,35 @@ const SKILL_OPTIONS: SkillOption[] = [
 const STEPS = { PHONE: "phone", OTP: "otp", PROFILE: "profile" } as const;
 type Step = (typeof STEPS)[keyof typeof STEPS];
 
+function ErrorBox({ error }: { error: string }) {
+  return error ? (
+    <div
+      role="alert"
+      className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-[13px] text-danger"
+    >
+      <LuTriangleAlert className="shrink-0" size={16} aria-hidden="true" />{" "}
+      {error}
+    </div>
+  ) : null;
+}
+
+function Logo({ size = "lg" }: { size?: "lg" | "sm" }) {
+  return (
+    <Link href="/" className="flex items-center gap-3 no-underline">
+      <span
+        className={`flex items-center justify-center rounded-xl bg-[#1a6cf0] font-extrabold text-white ${size === "lg" ? "h-10 w-11 text-[17px]" : "h-9 w-10 text-[15px]"}`}
+      >
+        HM
+      </span>
+      <span
+        className={`font-extrabold text-[#0d2250] ${size === "lg" ? "text-[22px]" : "text-[19px]"}`}
+      >
+        HireMate
+      </span>
+    </Link>
+  );
+}
+
 export default function WorkerLogin() {
   const router = useRouter();
   const { language } = useLanguage();
@@ -208,8 +237,9 @@ export default function WorkerLogin() {
           ? err.message
           : "Server error. Please try again.",
       );
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const verifyOTP = async () => {
@@ -245,8 +275,9 @@ export default function WorkerLogin() {
             : "Verification failed. Please try again.",
         );
       }
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const completeProfile = async () => {
@@ -290,8 +321,9 @@ export default function WorkerLogin() {
           ? err.message
           : "Registration failed. Please try again.",
       );
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const L = (en: string, hi: string, mr: string) =>
@@ -335,29 +367,6 @@ export default function WorkerLogin() {
 
   const primaryBtn = (enabled: boolean) =>
     `${PRIMARY} ${enabled ? "bg-[linear-gradient(180deg,#1a73f5_0%,#0b57d0_100%)] shadow-[0_10px_24px_rgba(11,87,208,0.30)] hover:brightness-95 cursor-pointer" : "bg-[#b4c2d8] cursor-not-allowed"}`;
-
-  const ErrorBox = () =>
-    error ? (
-      <div className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-[13px] text-danger">
-        <LuTriangleAlert className="shrink-0" size={16} aria-hidden="true" />{" "}
-        {error}
-      </div>
-    ) : null;
-
-  const Logo = ({ size = "lg" }: { size?: "lg" | "sm" }) => (
-    <Link href="/" className="flex items-center gap-3 no-underline">
-      <span
-        className={`flex items-center justify-center rounded-xl bg-[#1a6cf0] font-extrabold text-white ${size === "lg" ? "h-10 w-11 text-[17px]" : "h-9 w-10 text-[15px]"}`}
-      >
-        HM
-      </span>
-      <span
-        className={`font-extrabold text-[#0d2250] ${size === "lg" ? "text-[22px]" : "text-[19px]"}`}
-      >
-        HireMate
-      </span>
-    </Link>
-  );
 
   return (
     <div className="font-poppins min-h-screen bg-white lg:grid lg:h-screen lg:grid-cols-2 lg:overflow-hidden">
@@ -404,6 +413,9 @@ export default function WorkerLogin() {
         <img
           src={HERO_PEOPLE}
           alt="Smiling workers on a rooftop at sunset"
+          width={900}
+          height={535}
+          decoding="async"
           className="relative z-10 mt-6 h-0 min-h-[120px] w-full max-w-[640px] flex-1 rounded-[22px] object-cover object-[center_30%] shadow-[0_18px_44px_rgba(20,50,110,0.18)]"
           draggable={false}
         />
@@ -539,7 +551,7 @@ export default function WorkerLogin() {
                     />
                   </div>
 
-                  <ErrorBox />
+                  <ErrorBox error={error} />
 
                   <button
                     onClick={sendOTP}
@@ -596,7 +608,7 @@ export default function WorkerLogin() {
                     className={`${INPUT} mb-6 py-4 text-center text-[24px] tracking-[8px]`}
                   />
 
-                  <ErrorBox />
+                  <ErrorBox error={error} />
 
                   <button
                     onClick={verifyOTP}
@@ -691,6 +703,7 @@ export default function WorkerLogin() {
                     {SKILL_OPTIONS.map((skill) => (
                       <button
                         key={skill.value}
+                        type="button"
                         onClick={() => setSelectedSkill(skill.value)}
                         className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 px-1 py-2.5 transition-all duration-150 hover:border-[#1a6cf0]/50 ${selectedSkill === skill.value ? "border-[#1a6cf0] bg-[#eaf2ff]" : "border-[#e3e9f3] bg-[#f8fafd]"}`}
                       >
@@ -724,7 +737,7 @@ export default function WorkerLogin() {
                     className={`${INPUT} mb-6`}
                   />
 
-                  <ErrorBox />
+                  <ErrorBox error={error} />
 
                   <button
                     onClick={completeProfile}

@@ -41,6 +41,20 @@ export function validateEmployerLogin({ email, password }: any = {}) {
     throw new HttpError(400, "Invalid email or password");
 }
 
+export function validateForgotPassword({ email }: any = {}) {
+  if (!isString(email) || email.length > 254 || !EMAIL.test(email.trim()))
+    throw new HttpError(400, "Enter a valid email address");
+}
+
+export function validateResetPassword({ token, password }: any = {}) {
+  if (!isString(token) || !/^[a-f0-9]{64}$/.test(token))
+    throw new HttpError(400, "This reset link is invalid or has expired");
+  if (!isString(password) || password.length < 8)
+    throw new HttpError(400, "Password must be at least 8 characters");
+  if (password.length > 72)
+    throw new HttpError(400, "Password must be 72 characters or fewer");
+}
+
 export function validatePhone(phone) {
   if (!isString(phone) || !PHONE.test(phone))
     throw new HttpError(400, "Valid phone number required");

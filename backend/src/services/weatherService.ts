@@ -1,3 +1,6 @@
+import { getCircuitBreaker } from "../utils/circuitBreaker.js";
+
+const weatherBreaker = getCircuitBreaker("open-meteo", { failureThreshold: 5, resetTimeoutMs: 60_000 });
 const cache = new Map();
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
@@ -101,8 +104,8 @@ export async function getWeatherAndAirQuality({
     const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi,us_aqi,pm10,pm2_5`;
 
     const [weatherRes, aqiRes] = await Promise.allSettled([
-      fetch(weatherUrl, { signal: AbortSignal.timeout(4000) }),
-      fetch(aqiUrl, { signal: AbortSignal.timeout(4000) }),
+      weatherBreaker.exec(() => fetch(weatherUrl, { signal: AbortSignal.timeout(4000) })),
+      weatherBreaker.exec(() => fetch(aqiUrl, { signal: AbortSignal.timeout(4000) })),
     ]);
 
     let weatherData = null;

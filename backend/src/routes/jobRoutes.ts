@@ -21,13 +21,14 @@ import {
 import { requireRole, allowVisitorOr } from "../middleware/requireRole.js";
 import { requireVerifiedAccount, requireVerifiedIfAuthenticated } from "../middleware/requireVerified.js";
 import { reportLimiter } from "../middleware/rateLimiter.js";
+import { idempotency } from "../middleware/idempotency.js";
 import { ROLES } from "../constants/roles.js";
 
 const router = Router();
 const employerOnly = [authenticate, requireRole(ROLES.EMPLOYER)];
 const verifiedEmployer = [...employerOnly, requireVerifiedAccount];
 
-router.post("/", ...verifiedEmployer, postJob);
+router.post("/", ...verifiedEmployer, idempotency(), postJob);
 
 router.get("/mine", ...employerOnly, myJobs);
 router.get("/mine/:id", ...employerOnly, myJob);

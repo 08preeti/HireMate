@@ -97,7 +97,11 @@ const applicationSchema = new mongoose.Schema(
         _id: false,
         event: { type: String, enum: TIMELINE_EVENTS, required: true },
         at: { type: Date, default: Date.now },
-        by: { type: String, enum: ["worker", "employer", "admin"], required: true },
+        by: {
+          type: String,
+          enum: ["worker", "employer", "admin"],
+          required: true,
+        },
         note: String,
       },
     ],
@@ -134,6 +138,16 @@ applicationSchema.index(
 );
 
 applicationSchema.index({ "liveLocation.updatedAt": 1 }, { sparse: true });
+
+// Hot read paths (the unique { job, worker } index above already serves lookups by job).
+applicationSchema.index({ employer: 1, createdAt: -1, _id: 1 });
+applicationSchema.index({ job: 1, status: 1 });
+applicationSchema.index({ employer: 1, status: 1 });
+applicationSchema.index({ worker: 1, status: 1 });
+applicationSchema.index({ applicantContact: 1 });
+applicationSchema.index({ applicantName: 1 });
+applicationSchema.index({ status: 1, updatedAt: -1 });
+applicationSchema.index({ createdAt: -1, _id: -1 });
 
 const Application = mongoose.model("Application", applicationSchema);
 Application.on("index", (err) => {

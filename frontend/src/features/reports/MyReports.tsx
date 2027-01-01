@@ -29,7 +29,11 @@ import {
   type MyReportStatus,
   type ReportAboutMe,
 } from "@/services/reports";
-import { APPEAL_MAX_CHARS, APPEAL_MIN_CHARS, submitAppeal } from "@/services/appeals";
+import {
+  APPEAL_MAX_CHARS,
+  APPEAL_MIN_CHARS,
+  submitAppeal,
+} from "@/services/appeals";
 import EvidenceThumbnails from "@/components/ui/EvidenceThumbnails";
 
 const STATUS_TONE: Record<MyReportStatus, string> = {
@@ -206,9 +210,14 @@ function FiledReports() {
     usePagedReports<MyReport>(getMyReports);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [details, setDetails] = useState<Record<string, MyReport>>({});
-  const [activeAction, setActiveAction] = useState<{ id: string; kind: "details" | "withdraw" | "rereview" } | null>(null);
+  const [activeAction, setActiveAction] = useState<{
+    id: string;
+    kind: "details" | "withdraw" | "rereview";
+  } | null>(null);
   const [actionText, setActionText] = useState("");
-  const [actionPhotos, setActionPhotos] = useState<EvidenceAttachmentInput[]>([]);
+  const [actionPhotos, setActionPhotos] = useState<EvidenceAttachmentInput[]>(
+    [],
+  );
   const [actionError, setActionError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -251,17 +260,28 @@ function FiledReports() {
     }
   };
 
-  const openAction = (id: string, kind: "details" | "withdraw" | "rereview") => {
-    setActiveAction((cur) => (cur?.id === id && cur.kind === kind ? null : { id, kind }));
+  const openAction = (
+    id: string,
+    kind: "details" | "withdraw" | "rereview",
+  ) => {
+    setActiveAction((cur) =>
+      cur?.id === id && cur.kind === kind ? null : { id, kind },
+    );
     setActionText("");
     setActionPhotos([]);
     setActionError("");
   };
 
-  const pickDetailPhotos = async (files: FileList | null, existingCount: number) => {
+  const pickDetailPhotos = async (
+    files: FileList | null,
+    existingCount: number,
+  ) => {
     if (!files || !files.length) return;
     setActionError("");
-    const room = Math.max(0, MAX_REPORT_EVIDENCE - existingCount - actionPhotos.length);
+    const room = Math.max(
+      0,
+      MAX_REPORT_EVIDENCE - existingCount - actionPhotos.length,
+    );
     if (files.length > room) {
       setActionError(
         L(
@@ -276,13 +296,24 @@ function FiledReports() {
       try {
         next.push(await readEvidenceFile(file));
       } catch (err) {
-        setActionError(err instanceof Error ? err.message : L("Could not read photo.", "फ़ोटो नहीं पढ़ा जा सका।", "फोटो वाचता आला नाही."));
+        setActionError(
+          err instanceof Error
+            ? err.message
+            : L(
+                "Could not read photo.",
+                "फ़ोटो नहीं पढ़ा जा सका।",
+                "फोटो वाचता आला नाही.",
+              ),
+        );
       }
     }
     if (next.length) setActionPhotos((prev) => [...prev, ...next]);
   };
 
-  const submitReporterAction = async (id: string, kind: "details" | "withdraw" | "rereview") => {
+  const submitReporterAction = async (
+    id: string,
+    kind: "details" | "withdraw" | "rereview",
+  ) => {
     const trimmed = actionText.trim();
     if (kind === "details" && trimmed.length < 3 && actionPhotos.length === 0) {
       setActionError(
@@ -299,7 +330,11 @@ function FiledReports() {
     try {
       const res =
         kind === "details"
-          ? await addReportDetails(id, trimmed, actionPhotos.length ? actionPhotos : undefined)
+          ? await addReportDetails(
+              id,
+              trimmed,
+              actionPhotos.length ? actionPhotos : undefined,
+            )
           : kind === "withdraw"
             ? await withdrawMyReport(id, trimmed || undefined)
             : await requestReportReReview(id, trimmed || undefined);
@@ -312,7 +347,11 @@ function FiledReports() {
       setActionError(
         err instanceof Error
           ? err.message
-          : L("Action failed. Please try again.", "कार्रवाई विफल रही। पुनः प्रयास करें।", "कृती अयशस्वी झाली. पुन्हा प्रयत्न करा."),
+          : L(
+              "Action failed. Please try again.",
+              "कार्रवाई विफल रही। पुनः प्रयास करें।",
+              "कृती अयशस्वी झाली. पुन्हा प्रयत्न करा.",
+            ),
       );
     } finally {
       setSubmitting(false);
@@ -446,12 +485,20 @@ function FiledReports() {
                     onClick={() => openAction(r.id, "rereview")}
                     className="cursor-pointer rounded-lg border border-amber-200 bg-amber-50 px-3 py-1 text-[12.5px] font-semibold text-amber-800 hover:bg-amber-100"
                   >
-                    {L("Request re-review", "पुनः समीक्षा का अनुरोध", "पुन्हा पुनरावलोकनाची विनंती")}
+                    {L(
+                      "Request re-review",
+                      "पुनः समीक्षा का अनुरोध",
+                      "पुन्हा पुनरावलोकनाची विनंती",
+                    )}
                   </button>
                 )}
                 {r.reReviewRequestedAt && (
                   <span className="text-[12px] font-medium text-amber-700">
-                    {L("Re-review requested", "पुनः समीक्षा अनुरोधित", "पुन्हा पुनरावलोकनाची विनंती केली")}
+                    {L(
+                      "Re-review requested",
+                      "पुनः समीक्षा अनुरोधित",
+                      "पुन्हा पुनरावलोकनाची विनंती केली",
+                    )}
                   </span>
                 )}
               </div>
@@ -460,10 +507,22 @@ function FiledReports() {
                 <div className="mt-3 space-y-2 rounded-lg border border-[#e1e2f5] bg-[#f7f9fd] p-3">
                   <label className="block text-[12.5px] font-semibold text-[#1b1a3f]">
                     {activeAction.kind === "details"
-                      ? L("Add details (visible to admins only)", "अतिरिक्त विवरण जोड़ें (केवल एडमिन को दिखेगा)", "अधिक तपशील जोडा (फक्त अ‍ॅडमिनना दिसेल)")
+                      ? L(
+                          "Add details (visible to admins only)",
+                          "अतिरिक्त विवरण जोड़ें (केवल एडमिन को दिखेगा)",
+                          "अधिक तपशील जोडा (फक्त अ‍ॅडमिनना दिसेल)",
+                        )
                       : activeAction.kind === "withdraw"
-                        ? L("Withdraw report (optional reason)", "रिपोर्ट वापस लें (वैकल्पिक कारण)", "तक्रार मागे घ्या (पर्यायी कारण)")
-                        : L("Reason for re-review (optional)", "पुनः समीक्षा का कारण (वैकल्पिक)", "पुन्हा पुनरावलोकनाचे कारण (पर्यायी)")}
+                        ? L(
+                            "Withdraw report (optional reason)",
+                            "रिपोर्ट वापस लें (वैकल्पिक कारण)",
+                            "तक्रार मागे घ्या (पर्यायी कारण)",
+                          )
+                        : L(
+                            "Reason for re-review (optional)",
+                            "पुनः समीक्षा का कारण (वैकल्पिक)",
+                            "पुन्हा पुनरावलोकनाचे कारण (पर्यायी)",
+                          )}
                   </label>
                   <textarea
                     rows={3}
@@ -474,16 +533,24 @@ function FiledReports() {
                   />
                   {activeAction.kind === "details" && (
                     <div className="space-y-2">
-                      {(r.attachments?.length ?? 0) + actionPhotos.length < MAX_REPORT_EVIDENCE && (
+                      {(r.attachments?.length ?? 0) + actionPhotos.length <
+                        MAX_REPORT_EVIDENCE && (
                         <label className="inline-block cursor-pointer rounded-lg border border-[#e1e2f5] bg-white px-3 py-1 text-[12px] font-semibold text-[#4338ca] hover:bg-[#f2f2fd]">
-                          {L("Attach photos (JPG/PNG/WebP)", "फ़ोटो जोड़ें (JPG/PNG/WebP)", "फोटो जोडा (JPG/PNG/WebP)")}
+                          {L(
+                            "Attach photos (JPG/PNG/WebP)",
+                            "फ़ोटो जोड़ें (JPG/PNG/WebP)",
+                            "फोटो जोडा (JPG/PNG/WebP)",
+                          )}
                           <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
                             multiple
                             className="hidden"
                             onChange={(e) => {
-                              void pickDetailPhotos(e.target.files, r.attachments?.length ?? 0);
+                              void pickDetailPhotos(
+                                e.target.files,
+                                r.attachments?.length ?? 0,
+                              );
                               e.target.value = "";
                             }}
                           />
@@ -492,12 +559,25 @@ function FiledReports() {
                       {actionPhotos.length > 0 && (
                         <div className="flex flex-wrap gap-2">
                           {actionPhotos.map((p, idx) => (
-                            <div key={`${p.name}-${idx}`} className="relative h-14 w-16 overflow-hidden rounded-lg border border-[#e1e2f5]">
+                            <div
+                              key={`${p.name}-${idx}`}
+                              className="relative h-14 w-16 overflow-hidden rounded-lg border border-[#e1e2f5]"
+                            >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={p.dataUrl} alt={p.name} className="h-full w-full object-cover" />
+                              <img
+                                loading="lazy"
+                                decoding="async"
+                                src={p.dataUrl}
+                                alt={p.name}
+                                className="h-full w-full object-cover"
+                              />
                               <button
                                 type="button"
-                                onClick={() => setActionPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                                onClick={() =>
+                                  setActionPhotos((prev) =>
+                                    prev.filter((_, i) => i !== idx),
+                                  )
+                                }
                                 aria-label="Remove photo"
                                 className="absolute right-0.5 top-0.5 flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border-0 bg-black/70 text-[10px] text-white"
                               >
@@ -509,7 +589,11 @@ function FiledReports() {
                       )}
                     </div>
                   )}
-                  {actionError && <p className="m-0 text-[12.5px] font-medium text-rose-700">{actionError}</p>}
+                  {actionError && (
+                    <p className="m-0 text-[12.5px] font-medium text-rose-700">
+                      {actionError}
+                    </p>
+                  )}
                   <div className="flex flex-wrap justify-end gap-2">
                     <button
                       type="button"
@@ -522,13 +606,19 @@ function FiledReports() {
                     <button
                       type="button"
                       disabled={submitting}
-                      onClick={() => void submitReporterAction(r.id, activeAction.kind)}
+                      onClick={() =>
+                        void submitReporterAction(r.id, activeAction.kind)
+                      }
                       className="cursor-pointer rounded-lg border-0 bg-[#4338ca] px-3.5 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60"
                     >
                       {submitting
                         ? L("Saving…", "सहेजा जा रहा है…", "जतन करत आहे…")
                         : activeAction.kind === "withdraw"
-                          ? L("Confirm withdraw", "वापस लेने की पुष्टि करें", "मागे घेण्याची पुष्टी करा")
+                          ? L(
+                              "Confirm withdraw",
+                              "वापस लेने की पुष्टि करें",
+                              "मागे घेण्याची पुष्टी करा",
+                            )
                           : L("Submit", "सबमिट करें", "सबमिट करा")}
                     </button>
                   </div>
@@ -600,7 +690,9 @@ function ReportsAboutMe() {
     r: ReportAboutMe,
     kind: "reply" | "fixed" | "appeal_warning" | "appeal_job",
   ) => {
-    setActiveAction((cur) => (cur?.id === r.id && cur.kind === kind ? null : { id: r.id, kind }));
+    setActiveAction((cur) =>
+      cur?.id === r.id && cur.kind === kind ? null : { id: r.id, kind },
+    );
     setText(kind === "reply" && r.reply?.text ? r.reply.text : "");
     setActionError("");
     setAppealSuccess(null);
@@ -611,7 +703,12 @@ function ReportsAboutMe() {
     kind: "reply" | "fixed" | "appeal_warning" | "appeal_job",
   ) => {
     const trimmed = text.trim();
-    const min = kind === "appeal_warning" || kind === "appeal_job" ? APPEAL_MIN_CHARS : kind === "reply" ? 5 : 3;
+    const min =
+      kind === "appeal_warning" || kind === "appeal_job"
+        ? APPEAL_MIN_CHARS
+        : kind === "reply"
+          ? 5
+          : 3;
     if (trimmed.length < min) {
       setActionError(
         L(
@@ -649,7 +746,11 @@ function ReportsAboutMe() {
       setActionError(
         err instanceof Error
           ? err.message
-          : L("Could not save. Please try again.", "सहेजा नहीं जा सका। पुनः प्रयास करें।", "जतन करता आले नाही. पुन्हा प्रयत्न करा."),
+          : L(
+              "Could not save. Please try again.",
+              "सहेजा नहीं जा सका। पुनः प्रयास करें।",
+              "जतन करता आले नाही. पुन्हा प्रयत्न करा.",
+            ),
       );
     } finally {
       setSubmitting(false);
@@ -760,15 +861,27 @@ function ReportsAboutMe() {
                     <span className="mt-0.5 block whitespace-pre-wrap break-words">
                       {n.message}
                     </span>
-                    {n.canAppeal && (n.kind === "warning" || n.kind === "job_suspended") && (
-                      <button
-                        type="button"
-                        onClick={() => openAction(r, n.kind === "warning" ? "appeal_warning" : "appeal_job")}
-                        className="mt-2 cursor-pointer rounded-md border border-current/30 bg-white/80 px-2.5 py-1 text-[12px] font-semibold hover:bg-white"
-                      >
-                        {L("Appeal this action", "इस कार्रवाई के खिलाफ अपील करें", "या कारवाईविरुद्ध अपील करा")}
-                      </button>
-                    )}
+                    {n.canAppeal &&
+                      (n.kind === "warning" || n.kind === "job_suspended") && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openAction(
+                              r,
+                              n.kind === "warning"
+                                ? "appeal_warning"
+                                : "appeal_job",
+                            )
+                          }
+                          className="mt-2 cursor-pointer rounded-md border border-current/30 bg-white/80 px-2.5 py-1 text-[12px] font-semibold hover:bg-white"
+                        >
+                          {L(
+                            "Appeal this action",
+                            "इस कार्रवाई के खिलाफ अपील करें",
+                            "या कारवाईविरुद्ध अपील करा",
+                          )}
+                        </button>
+                      )}
                   </li>
                 ))}
               </ul>
@@ -778,42 +891,65 @@ function ReportsAboutMe() {
               <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 text-[13.5px]">
                 <p className="m-0 text-[12px] font-semibold text-indigo-900">
                   {L("Your reply", "आपका जवाब", "तुमचे उत्तर")}
-                  <span className="ml-2 font-normal opacity-75">{fmt(r.reply.updatedAt || r.reply.createdAt)}</span>
+                  <span className="ml-2 font-normal opacity-75">
+                    {fmt(r.reply.updatedAt || r.reply.createdAt)}
+                  </span>
                 </p>
-                <p className="mb-0 mt-1 whitespace-pre-wrap break-words text-[#1b1a3f]">{r.reply.text}</p>
+                <p className="mb-0 mt-1 whitespace-pre-wrap break-words text-[#1b1a3f]">
+                  {r.reply.text}
+                </p>
               </div>
             )}
 
             {r.jobFixedAt && (
               <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-[13.5px]">
                 <p className="m-0 text-[12px] font-semibold text-emerald-900">
-                  {L("Marked job fixed", "नौकरी ठीक होने की सूचना भेजी गई", "नोकरी दुरुस्त केल्याचे कळवले")}
-                  <span className="ml-2 font-normal opacity-75">{fmt(r.jobFixedAt)}</span>
+                  {L(
+                    "Marked job fixed",
+                    "नौकरी ठीक होने की सूचना भेजी गई",
+                    "नोकरी दुरुस्त केल्याचे कळवले",
+                  )}
+                  <span className="ml-2 font-normal opacity-75">
+                    {fmt(r.jobFixedAt)}
+                  </span>
                 </p>
-                {r.jobFixedNote && <p className="mb-0 mt-1 whitespace-pre-wrap break-words text-[#1b1a3f]">{r.jobFixedNote}</p>}
+                {r.jobFixedNote && (
+                  <p className="mb-0 mt-1 whitespace-pre-wrap break-words text-[#1b1a3f]">
+                    {r.jobFixedNote}
+                  </p>
+                )}
               </div>
             )}
 
             {!r.isClosed && (
               <div className="mt-3 flex flex-wrap gap-2">
-                {r.status === "under_review" && (!r.reply || r.reply.canEdit) && (
-                  <button
-                    type="button"
-                    onClick={() => openAction(r, "reply")}
-                    className="cursor-pointer rounded-lg border border-[#e1e2f5] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#4338ca] hover:bg-[#f2f2fd]"
-                  >
-                    {r.reply
-                      ? L("Edit reply", "जवाब संपादित करें", "उत्तर संपादित करा")
-                      : L("Reply", "जवाब दें", "उत्तर द्या")}
-                  </button>
-                )}
+                {r.status === "under_review" &&
+                  (!r.reply || r.reply.canEdit) && (
+                    <button
+                      type="button"
+                      onClick={() => openAction(r, "reply")}
+                      className="cursor-pointer rounded-lg border border-[#e1e2f5] bg-white px-3 py-1 text-[12.5px] font-semibold text-[#4338ca] hover:bg-[#f2f2fd]"
+                    >
+                      {r.reply
+                        ? L(
+                            "Edit reply",
+                            "जवाब संपादित करें",
+                            "उत्तर संपादित करा",
+                          )
+                        : L("Reply", "जवाब दें", "उत्तर द्या")}
+                    </button>
+                  )}
                 {r.subjectType === "job" && (
                   <button
                     type="button"
                     onClick={() => openAction(r, "fixed")}
                     className="cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1 text-[12.5px] font-semibold text-emerald-800 hover:bg-emerald-100"
                   >
-                    {L("Mark fixed", "ठीक किया गया चिह्नित करें", "दुरुस्त केले म्हणून नोंदवा")}
+                    {L(
+                      "Mark fixed",
+                      "ठीक किया गया चिह्नित करें",
+                      "दुरुस्त केले म्हणून नोंदवा",
+                    )}
                   </button>
                 )}
               </div>
@@ -842,12 +978,21 @@ function ReportsAboutMe() {
                 </label>
                 <textarea
                   rows={3}
-                  maxLength={activeAction.kind === "appeal_warning" || activeAction.kind === "appeal_job" ? APPEAL_MAX_CHARS : SUBJECT_REPLY_MAX}
+                  maxLength={
+                    activeAction.kind === "appeal_warning" ||
+                    activeAction.kind === "appeal_job"
+                      ? APPEAL_MAX_CHARS
+                      : SUBJECT_REPLY_MAX
+                  }
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   className="w-full rounded-lg border border-[#e1e2f5] bg-white px-3 py-2 text-[13.5px] text-[#1b1a3f]"
                 />
-                {actionError && <p className="m-0 text-[12.5px] font-medium text-rose-700">{actionError}</p>}
+                {actionError && (
+                  <p className="m-0 text-[12.5px] font-medium text-rose-700">
+                    {actionError}
+                  </p>
+                )}
                 <div className="flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
@@ -860,7 +1005,9 @@ function ReportsAboutMe() {
                   <button
                     type="button"
                     disabled={submitting}
-                    onClick={() => void submitAboutMeAction(r.id, activeAction.kind)}
+                    onClick={() =>
+                      void submitAboutMeAction(r.id, activeAction.kind)
+                    }
                     className="cursor-pointer rounded-lg border-0 bg-[#4338ca] px-3.5 py-1.5 text-[12.5px] font-semibold text-white disabled:opacity-60"
                   >
                     {submitting
@@ -871,7 +1018,9 @@ function ReportsAboutMe() {
               </div>
             )}
             {appealSuccess && (
-              <p className="mb-0 mt-2 text-[12.5px] font-medium text-emerald-700">{appealSuccess}</p>
+              <p className="mb-0 mt-2 text-[12.5px] font-medium text-emerald-700">
+                {appealSuccess}
+              </p>
             )}
           </li>
         ))}
@@ -916,7 +1065,7 @@ export default function MyReports() {
       <PageHeader
         title={L("My reports", "मेरी रिपोर्ट", "माझ्या तक्रारी")}
         subtitle={L(
-          "Reports you filed, and reports others filed about you.",
+          "",
           "आपकी दर्ज रिपोर्ट और आपके बारे में दूसरों की रिपोर्ट।",
           "तुम्ही केलेल्या आणि तुमच्याबद्दल इतरांनी केलेल्या तक्रारी.",
         )}

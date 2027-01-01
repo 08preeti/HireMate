@@ -186,6 +186,8 @@ export default function EmployerRegister() {
             <Field label={t.company} icon={<FiBriefcase />}>
               <input
                 required
+                minLength={2}
+                maxLength={100}
                 autoComplete="organization"
                 placeholder={t.companyPh}
                 value={form.companyName ?? ""}
@@ -212,6 +214,8 @@ export default function EmployerRegister() {
               <input
                 type={showPw ? "text" : "password"}
                 required
+                minLength={8}
+                maxLength={72}
                 autoComplete="new-password"
                 placeholder={t.passwordPh}
                 value={form.password ?? ""}

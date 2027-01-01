@@ -147,6 +147,11 @@ const jobSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Hot read paths: an employer's own jobs, the public "active jobs" list, and the admin lists.
+jobSchema.index({ employer: 1, createdAt: -1, _id: 1 });
+jobSchema.index({ status: 1, createdAt: -1, _id: 1 });
+jobSchema.index({ createdAt: -1, _id: -1 });
+
 const Job = mongoose.model("Job", jobSchema);
 
 export default Job;

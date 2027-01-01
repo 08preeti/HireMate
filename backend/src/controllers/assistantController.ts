@@ -4,11 +4,7 @@ import { generatePersonalizedGreeting } from "../services/greetingService.js";
 import { generateDailyBriefing } from "../services/briefingService.js";
 import { getWeatherAndAirQuality } from "../services/weatherService.js";
 import { executeTool } from "../services/toolRegistry.js";
-import {
-  generateSpeech,
-  getAudioBuffer,
-  fetchAudioStream,
-} from "../services/ttsService.js";
+import { generateSpeech, getAudioBufferAsync } from "../services/ttsService.js";
 import { recordJarvisEvent } from "../services/adminPortalJarvisService.js";
 
 export async function sendMessage(req, res, next) {
@@ -193,16 +189,25 @@ export async function executeAction(req, res, next) {
       const updatedCtx = { ...conv.pendingContext };
       delete updatedCtx.awaitingConfirmation;
       if (targetTool === "decide_application" && targetParams.applicationId) {
-        if (updatedCtx.selectedApplicant?.applicationId === targetParams.applicationId) {
+        if (
+          updatedCtx.selectedApplicant?.applicationId ===
+          targetParams.applicationId
+        ) {
           updatedCtx.selectedApplicant = {
             ...updatedCtx.selectedApplicant,
-            status: targetParams.decision || result?.status || updatedCtx.selectedApplicant.status,
+            status:
+              targetParams.decision ||
+              result?.status ||
+              updatedCtx.selectedApplicant.status,
           };
         }
         if (Array.isArray(updatedCtx.lastApplicants)) {
           updatedCtx.lastApplicants = updatedCtx.lastApplicants.map((a) =>
             a.applicationId === targetParams.applicationId
-              ? { ...a, status: targetParams.decision || result?.status || a.status }
+              ? {
+                  ...a,
+                  status: targetParams.decision || result?.status || a.status,
+                }
               : a,
           );
         }
@@ -219,10 +224,12 @@ export async function executeAction(req, res, next) {
 
 export async function getPreferences(req, res, next) {
   try {
-    const conv = await (AssistantConversation as any).findOne({
-      userId: req.auth.id,
-      userRole: req.auth.role,
-    }).lean();
+    const conv = await (AssistantConversation as any)
+      .findOne({
+        userId: req.auth.id,
+        userRole: req.auth.role,
+      })
+      .lean();
     return res.json({
       voiceSettings: conv?.voiceSettings || {
         enabled: true,
@@ -301,11 +308,11 @@ export async function textToSpeech(req, res, next) {
         .json({ message: "Text is required to generate speech." });
     }
 
-    const result = await generateSpeech(({
+    const result = await generateSpeech({
       text,
       language,
       voiceId,
-    } as any));
+    } as any);
 
     return res.json(result);
   } catch (err) {
@@ -315,12 +322,12 @@ export async function textToSpeech(req, res, next) {
 
 export async function streamAudio(req, res, next) {
   try {
-    const { id, url } = req.query;
+    const { id } = req.query;
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
 
     if (id) {
-      const buffer = getAudioBuffer(id);
+      const buffer = await getAudioBufferAsync(id);
       if (buffer) {
         res.setHeader("Content-Type", "audio/mpeg");
         res.setHeader("Content-Length", buffer.length);
@@ -332,22 +339,7 @@ export async function streamAudio(req, res, next) {
         .json({ message: "Audio clip not found or expired." });
     }
 
-    if (url) {
-      const remoteRes = await fetchAudioStream(url);
-      if (!remoteRes.ok) {
-        return res.status(remoteRes.status).send("Failed to stream audio");
-      }
-
-      res.setHeader(
-        "Content-Type",
-        remoteRes.headers.get("content-type") || "audio/mpeg",
-      );
-      res.setHeader("Cache-Control", "public, max-age=86400");
-      const arrayBuffer = await remoteRes.arrayBuffer();
-      return res.send(Buffer.from(arrayBuffer));
-    }
-
-    return res.status(400).json({ message: "Audio id or url is required." });
+    return res.status(400).json({ message: "Audio id is required." });
   } catch (err) {
     return next(err);
   }
@@ -361,7 +353,9 @@ export function createAssistantHandlers({
 }) {
   const assertOwner = (req, p) => {
     if (p.sub !== req.auth.id || p.role !== req.auth.role) {
-      const err: any = new Error("This confirmation belongs to a different account");
+      const err: any = new Error(
+        "This confirmation belongs to a different account",
+      );
       err.status = 403;
       throw err;
     }

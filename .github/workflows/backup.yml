@@ -1,0 +1,36 @@
+name: Automated MongoDB Backup
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      BACKUP_DIR: ./backups
+      BACKUP_RETENTION_DAYS: "14"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run database backup
+        if: ${{ env.MONGODB_URI != '' }}
+        run: npm run db:backup
+      - name: Upload backup artifact
+        if: ${{ env.MONGODB_URI != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hiremate-mongo-backup-${{ github.run_id }}
+          path: backend/backups/*
+          retention-days: 14

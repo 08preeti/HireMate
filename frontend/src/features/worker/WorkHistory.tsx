@@ -79,7 +79,7 @@ export default function WorkHistory() {
       <PageHeader
         title={L("Work History", "कार्य इतिहास", "कामाचा इतिहास")}
         subtitle={L(
-          "Work you have finished or that was cancelled, with payment and reviews.",
+          "",
           "आपका पूरा या रद्द हुआ काम, भुगतान और समीक्षा।",
           "तुमचे पूर्ण किंवा रद्द झालेले काम, पेमेंट आणि पुनरावलोकन.",
         )}

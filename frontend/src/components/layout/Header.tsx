@@ -53,14 +53,12 @@ export default function Header() {
           {t.home}
         </Link>
 
-        {/* Jobs: visitors and workers only (employers manage jobs from their dashboard) */}
         {role !== "employer" && (
           <Link className={navClass("/jobs")} href="/jobs">
             {t.jobs}
           </Link>
         )}
 
-        {/* Worker links */}
         {role === "worker" && (
           <>
             <Link
@@ -84,7 +82,6 @@ export default function Header() {
           </>
         )}
 
-        {/* Employer links */}
         {role === "employer" && (
           <>
             <Link className={navClass("/applications")} href="/applications">
@@ -99,7 +96,6 @@ export default function Header() {
           </>
         )}
 
-        {/* Language selector */}
         <select
           value={language}
           onChange={(e) => setLanguage(e.target.value as Language)}
@@ -112,7 +108,6 @@ export default function Header() {
           ))}
         </select>
 
-        {/* Sign-in area: nothing until the session has been read (no flashing of the wrong buttons) */}
         {!loading && role === "worker" && (
           <button
             onClick={handleLogout}

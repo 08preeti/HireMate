@@ -18,6 +18,8 @@ export const STANDALONE_PATHS: readonly string[] = [
   "/worker-register",
   "/employer-login",
   "/employer-register",
+  "/employer-forgot-password",
+  "/employer-reset-password",
 ];
 export const isStandalonePath = (pathname: string): boolean =>
   STANDALONE_PATHS.includes(pathname);

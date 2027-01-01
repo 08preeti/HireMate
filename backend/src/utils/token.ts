@@ -22,5 +22,5 @@ export function verifyToken(token) {
   const decoded: any = jwt.verify(token, env.jwtSecret);
 
   const role = decoded.role || (decoded.phone ? ROLES.WORKER : ROLES.EMPLOYER);
-  return { id: decoded.id, role };
+  return { id: decoded.id, role, issuedAt: decoded.iat as number };
 }

@@ -8,7 +8,6 @@ import WorkerShell from "@/components/layout/WorkerShell";
 import { useAuth } from "@/context/AuthContext";
 import { isStandalonePath } from "@/config/routes";
 
-// "/admin" is the separate Super Admin portal: it brings its own shell and no Worker/Employer chrome.
 const BARE_PATHS = ["/navigate", "/onboarding", "/admin", "/account-suspended"];
 
 export default function AppShell({ children }: { children: ReactNode }) {

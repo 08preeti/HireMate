@@ -1,11 +1,15 @@
 import rateLimit from "express-rate-limit";
 import { env } from "../config/env.js";
+import { HybridRateLimitStore } from "./redisRateLimitStore.js";
+
+const store = (name: string) => new HybridRateLimitStore(`rl:${name}:`);
 
 export const otpLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: env.isProduction ? 5 : 500,
   standardHeaders: true,
   legacyHeaders: false,
+  store: store("otp"),
   message: {
     message: "Too many OTP requests. Please try again in 15 minutes.",
   },
@@ -16,7 +20,18 @@ export const authLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
+  store: store("auth"),
   message: { error: "Too many attempts. Please try again in 15 minutes." },
+});
+
+// Separate from authLimiter: failed logins must not block the way to reset the password.
+export const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: store("pwreset"),
+  message: { message: "Too many attempts. Please try again in 15 minutes." },
 });
 
 export const perUserLimiter = ({ windowMs = 60 * 1000, max, message }) =>
@@ -25,6 +40,7 @@ export const perUserLimiter = ({ windowMs = 60 * 1000, max, message }) =>
     max,
     standardHeaders: true,
     legacyHeaders: false,
+    store: store(`user:${max}:${windowMs}`),
     keyGenerator: (req: any) => `${req.auth?.role}:${req.auth?.id}`,
     message: { message },
   });
@@ -34,6 +50,7 @@ export const apiLimiter = rateLimit({
   max: 3000,
   standardHeaders: true,
   legacyHeaders: false,
+  store: store("api"),
   message: {
     message: "Too many requests. Please slow down and try again shortly.",
   },

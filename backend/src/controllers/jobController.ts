@@ -32,7 +32,7 @@ export async function postJob(req, res) {
 export async function listJobs(req, res) {
   try {
     res.set("Cache-Control", "no-store");
-    res.json(await listActiveJobs());
+    res.json(await listActiveJobs(req.query));
   } catch (err) {
     sendError(res, err, "Failed to fetch jobs");
   }

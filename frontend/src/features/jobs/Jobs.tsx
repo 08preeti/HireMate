@@ -1,5 +1,6 @@
 "use client";
 
+import { useDebouncedValue } from "@/hooks/usePortalData";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -189,6 +190,8 @@ export default function Jobs() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  // The box updates on every key; the list is filtered once typing pauses.
+  const query = useDebouncedValue(search, 250);
   const [area, setArea] = useState("");
   const [radius, setRadius] = useState<number>(0);
   const [filterUrgent, setFilterUrgent] = useState(false);
@@ -322,8 +325,8 @@ export default function Jobs() {
 
   const filtered = jobs
     .filter((job) => {
-      if (search) {
-        const s = search.toLowerCase();
+      if (query) {
+        const s = query.toLowerCase();
         const hay = [
           job.jobTitle?.[language],
           job.jobTitle?.en,
@@ -534,7 +537,7 @@ export default function Jobs() {
           </div>
           <p className="mt-1 text-[14px] text-[var(--w-text-muted)]">
             {L(
-              "Find jobs near you and start earning today.",
+              "",
               "अपने पास की नौकरी खोजें और आज ही कमाना शुरू करें।",
               "जवळची नोकरी शोधा आणि आजच कमवायला सुरुवात करा.",
             )}
@@ -575,7 +578,11 @@ export default function Jobs() {
               aria-label={L("Distance", "दूरी", "अंतर")}
             >
               {RADIUS_OPTIONS.map((r) => (
-                <option key={r} value={r} className="bg-[var(--w-surface-strong)] text-[var(--w-text)]">
+                <option
+                  key={r}
+                  value={r}
+                  className="bg-[var(--w-surface-strong)] text-[var(--w-text)]"
+                >
                   {r === 0
                     ? L("Any distance", "कोई भी दूरी", "कोणतेही अंतर")
                     : `${L("Within", "के अंदर", "आत")} ${r} km`}
@@ -1101,7 +1108,11 @@ export default function Jobs() {
             onClick={allowLocation}
             className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--w-border)] bg-[var(--w-surface-subtle)] px-6 py-2.5 text-[14px] font-semibold text-[var(--w-text)] shadow-sm hover:border-[var(--w-accent)]"
           >
-            <FiMapPin size={16} className="text-[var(--w-accent-text)]" aria-hidden="true" />{" "}
+            <FiMapPin
+              size={16}
+              className="text-[var(--w-accent-text)]"
+              aria-hidden="true"
+            />{" "}
             {L(
               "Allow Location",
               "लोकेशन की अनुमति दें",

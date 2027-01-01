@@ -78,17 +78,19 @@ export function shapeForWorker(application) {
 }
 
 async function attachJobCounts(applications) {
-  await Promise.all(
-    applications.map(async (a) => {
-      if (a.job && typeof a.job === "object")
-        a.job = (await withVacancyCountsFor([a.job]))[0];
-    }),
+  // One call for the whole list, so older jobs without a counter are counted in a single query.
+  const withJob = applications.filter(
+    (a) => a.job && typeof a.job === "object",
   );
+  const counted = await withVacancyCountsFor(withJob.map((a) => a.job));
+  withJob.forEach((a, i) => {
+    a.job = counted[i];
+  });
 }
 
 export async function listEmployerApplications(employerId) {
   const applications = await Application.find({ employer: employerId })
-    .sort({ createdAt: -1 })
+    .sort({ createdAt: -1, _id: 1 }) // _id keeps records with equal timestamps in their previous order
     .populate("job")
     .populate("worker", WORKER_FIELDS_FOR_EMPLOYER)
     .lean();
@@ -102,6 +104,7 @@ export async function listLiveApplications(employerId) {
     isCompleted: false,
     status: { $nin: UNDECIDED },
   })
+    .sort({ _id: 1 }) // the order clients already receive, now that an index can serve this query
     .populate("job")
     .populate("worker", WORKER_FIELDS_FOR_EMPLOYER)
     .lean();
@@ -487,12 +490,16 @@ export async function setLocationConsent(auth, applicationId, consent) {
 }
 
 export async function getRatingByName(name) {
-  const apps = await Application.find({
-    applicantName: name,
-    isCompleted: true,
-    rating: { $gt: 0 },
-  });
-  if (!apps.length) return { rating: 0, total: 0 };
-  const avg = apps.reduce((sum, a) => sum + (a.rating || 0), 0) / apps.length;
-  return { rating: avg.toFixed(1), total: apps.length };
+  const [row] = await Application.aggregate([
+    {
+      $match: {
+        applicantName: String(name),
+        isCompleted: true,
+        rating: { $gt: 0 },
+      },
+    },
+    { $group: { _id: null, avg: { $avg: "$rating" }, total: { $sum: 1 } } },
+  ]);
+  if (!row) return { rating: 0, total: 0 };
+  return { rating: row.avg.toFixed(1), total: row.total };
 }

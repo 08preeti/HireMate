@@ -1,26 +1,43 @@
 "use client";
 
-import { useEffect, useId, useMemo, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { FiAlertCircle, FiChevronLeft, FiChevronRight, FiInbox, FiLoader, FiRefreshCw, FiX } from "react-icons/fi";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from "react";
+import {
+  FiAlertCircle,
+  FiChevronLeft,
+  FiChevronRight,
+  FiInbox,
+  FiLoader,
+  FiRefreshCw,
+  FiX,
+} from "react-icons/fi";
 import type { IconType } from "react-icons";
 import { cn } from "@/lib/cn";
 
-// ── Formatting helpers ───────────────────────────────────────────────────────
-
 export const titleCase = (value?: string | null): string =>
   value
-    ? value
-        .replace(/[_-]+/g, " ")
-        .replace(/\b\w/g, (c) => c.toUpperCase())
+    ? value.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
     : "—";
 
 export const formatNumber = (value?: number | null): string =>
-  typeof value === "number" && Number.isFinite(value) ? value.toLocaleString() : "0";
+  typeof value === "number" && Number.isFinite(value)
+    ? value.toLocaleString()
+    : "0";
 
 export const formatDate = (iso?: string | null): string => {
   if (!iso) return "—";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString(undefined, { dateStyle: "medium" });
+  return Number.isNaN(d.getTime())
+    ? "—"
+    : d.toLocaleDateString(undefined, { dateStyle: "medium" });
 };
 
 export const formatDateTime = (iso?: string | null): string => {
@@ -47,14 +64,22 @@ export const formatRelative = (iso?: string | null): string => {
 };
 
 export const formatMoney = (value?: number | null, period?: string): string => {
-  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return "—";
-  const amount = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(value);
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0)
+    return "—";
+  const amount = new Intl.NumberFormat("en-IN", {
+    maximumFractionDigits: 0,
+  }).format(value);
   return period ? `₹${amount}/${period}` : `₹${amount}`;
 };
 
-// ── Badge ────────────────────────────────────────────────────────────────────
-
-export type Tone = "neutral" | "brand" | "success" | "warning" | "danger" | "info" | "slate";
+export type Tone =
+  | "neutral"
+  | "brand"
+  | "success"
+  | "warning"
+  | "danger"
+  | "info"
+  | "slate";
 
 const TONES: Record<Tone, string> = {
   neutral: "bg-slate-100 text-slate-700 ring-slate-200",
@@ -66,7 +91,15 @@ const TONES: Record<Tone, string> = {
   slate: "bg-slate-800 text-white ring-slate-800",
 };
 
-export function Badge({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
+export function Badge({
+  tone = "neutral",
+  children,
+  className,
+}: {
+  tone?: Tone;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
@@ -82,18 +115,60 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone; 
 
 export function statusTone(status?: string | null): Tone {
   const value = String(status || "").toLowerCase();
-  if (["active", "approved", "hired", "completed", "published", "resolved", "sent", "available", "open"].includes(value))
+  if (
+    [
+      "active",
+      "approved",
+      "hired",
+      "completed",
+      "published",
+      "resolved",
+      "sent",
+      "available",
+      "open",
+    ].includes(value)
+  )
     return "success";
-  if (["pending", "scheduled", "under_review", "not_started", "important", "medium", "draft"].includes(value))
+  if (
+    [
+      "pending",
+      "scheduled",
+      "under_review",
+      "not_started",
+      "important",
+      "medium",
+      "draft",
+    ].includes(value)
+  )
     return "warning";
-  if (["rejected", "suspended", "suspended", "failed", "critical", "urgent", "cancelled", "deactivated", "disabled"].includes(value))
+  if (
+    [
+      "rejected",
+      "suspended",
+      "suspended",
+      "failed",
+      "critical",
+      "urgent",
+      "cancelled",
+      "deactivated",
+      "disabled",
+    ].includes(value)
+  )
     return "danger";
-  if (["closed", "filled", "archived", "withdrawn", "shortlisted", "normal"].includes(value)) return "neutral";
+  if (
+    [
+      "closed",
+      "filled",
+      "archived",
+      "withdrawn",
+      "shortlisted",
+      "normal",
+    ].includes(value)
+  )
+    return "neutral";
   if (["approved", "info"].includes(value)) return "info";
   return "neutral";
 }
-
-// ── Button ───────────────────────────────────────────────────────────────────
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "success";
 type ButtonSize = "sm" | "md";
@@ -103,9 +178,12 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
     "bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:outline-brand-600 disabled:bg-brand-300",
   secondary:
     "border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:outline-slate-400",
-  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-slate-400",
-  danger: "bg-danger-500 text-white shadow-sm hover:bg-danger-700 focus-visible:outline-danger-500 disabled:bg-danger-100",
-  success: "bg-success-500 text-white shadow-sm hover:bg-success-700 focus-visible:outline-success-500 disabled:bg-success-100",
+  ghost:
+    "text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-slate-400",
+  danger:
+    "bg-danger-500 text-white shadow-sm hover:bg-danger-700 focus-visible:outline-danger-500 disabled:bg-danger-100",
+  success:
+    "bg-success-500 text-white shadow-sm hover:bg-success-700 focus-visible:outline-success-500 disabled:bg-success-100",
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
@@ -154,7 +232,10 @@ export function IconButton({
   icon: Icon,
   className,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; icon: IconType }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  label: string;
+  icon: IconType;
+}) {
   return (
     <button
       type="button"
@@ -171,10 +252,23 @@ export function IconButton({
   );
 }
 
-// ── Layout ───────────────────────────────────────────────────────────────────
-
-export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-xl border border-slate-200 bg-white shadow-card", className)}>{children}</div>;
+export function Card({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "rounded-xl border border-slate-200 bg-white shadow-card",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function SectionCard({
@@ -197,10 +291,16 @@ export function SectionCard({
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
           <div>
-            {title && <h2 className="text-sm font-semibold text-slate-900">{title}</h2>}
-            {description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}
+            {title && (
+              <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+            )}
+            {description && (
+              <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+            )}
           </div>
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+          {actions && (
+            <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          )}
         </div>
       )}
       <div className={cn("p-5", bodyClassName)}>{children}</div>
@@ -222,11 +322,21 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        {eyebrow && <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-brand-600">{eyebrow}</div>}
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        {description && <p className="mt-1 max-w-3xl text-sm text-slate-500">{description}</p>}
+        {eyebrow && (
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-brand-600">
+            {eyebrow}
+          </div>
+        )}
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          {title}
+        </h1>
+        {description && (
+          <p className="mt-1 max-w-3xl text-sm text-slate-500">{description}</p>
+        )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      )}
     </div>
   );
 }
@@ -259,21 +369,30 @@ export function StatCard({
     <Card className="p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
+          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            {label}
+          </div>
           <div className="mt-2 text-2xl font-semibold text-slate-900">
-            {loading ? <span className="inline-block h-7 w-16 animate-pulse rounded bg-slate-100" /> : value}
+            {loading ? (
+              <span className="inline-block h-7 w-16 animate-pulse rounded bg-slate-100" />
+            ) : (
+              value
+            )}
           </div>
           {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
         </div>
-        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", toneClass[tone])}>
+        <span
+          className={cn(
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+            toneClass[tone],
+          )}
+        >
           <Icon size={17} />
         </span>
       </div>
     </Card>
   );
 }
-
-// ── Form controls ────────────────────────────────────────────────────────────
 
 export function Field({
   label,
@@ -292,7 +411,10 @@ export function Field({
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={htmlFor} className="block text-xs font-medium text-slate-700">
+      <label
+        htmlFor={htmlFor}
+        className="block text-xs font-medium text-slate-700"
+      >
         {label}
       </label>
       {children}
@@ -308,11 +430,18 @@ export function Field({
 const CONTROL =
   "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:bg-slate-50";
 
-export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({
+  className,
+  ...rest
+}: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(CONTROL, className)} {...rest} />;
 }
 
-export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+export function Select({
+  className,
+  children,
+  ...rest
+}: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select className={cn(CONTROL, "pr-8", className)} {...rest}>
       {children}
@@ -320,8 +449,16 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
   );
 }
 
-export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(CONTROL, "min-h-[96px] resize-y", className)} {...rest} />;
+export function Textarea({
+  className,
+  ...rest
+}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={cn(CONTROL, "min-h-[96px] resize-y", className)}
+      {...rest}
+    />
+  );
 }
 
 export function Toggle({
@@ -338,10 +475,21 @@ export function Toggle({
   disabled?: boolean;
 }) {
   return (
-    <label className={cn("flex items-start justify-between gap-4", disabled && "opacity-60")}>
+    <label
+      className={cn(
+        "flex items-start justify-between gap-4",
+        disabled && "opacity-60",
+      )}
+    >
       <span>
-        <span className="block text-sm font-medium text-slate-800">{label}</span>
-        {description && <span className="mt-0.5 block text-xs text-slate-500">{description}</span>}
+        <span className="block text-sm font-medium text-slate-800">
+          {label}
+        </span>
+        {description && (
+          <span className="mt-0.5 block text-xs text-slate-500">
+            {description}
+          </span>
+        )}
       </span>
       <button
         type="button"
@@ -364,8 +512,6 @@ export function Toggle({
     </label>
   );
 }
-
-// ── Modal ────────────────────────────────────────────────────────────────────
 
 export function Modal({
   open,
@@ -400,22 +546,48 @@ export function Modal({
   }, [open, onClose]);
 
   if (!open) return null;
-  const widths = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" };
+  const widths = {
+    sm: "max-w-sm",
+    md: "max-w-lg",
+    lg: "max-w-2xl",
+    xl: "max-w-4xl",
+  };
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby={id}>
-      <button type="button" aria-label="Close" className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
-      <div className={cn("relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-soft sm:rounded-2xl", widths[size])}>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={id}
+    >
+      <button
+        type="button"
+        aria-label="Close"
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <div
+        className={cn(
+          "relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-soft sm:rounded-2xl",
+          widths[size],
+        )}
+      >
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
           <div>
             <h3 id={id} className="text-base font-semibold text-slate-900">
               {title}
             </h3>
-            {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
+            {description && (
+              <p className="mt-0.5 text-sm text-slate-500">{description}</p>
+            )}
           </div>
           <IconButton label="Close dialog" icon={FiX} onClick={onClose} />
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-25 px-5 py-3">{footer}</div>}
+        {footer && (
+          <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-25 px-5 py-3">
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -451,7 +623,11 @@ export function ConfirmDialog({
           <Button variant="secondary" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
-          <Button variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm} loading={loading}>
+          <Button
+            variant={tone === "danger" ? "danger" : "primary"}
+            onClick={onConfirm}
+            loading={loading}
+          >
             {confirmLabel}
           </Button>
         </>
@@ -461,9 +637,6 @@ export function ConfirmDialog({
     </Modal>
   );
 }
-
-// ── States ───────────────────────────────────────────────────────────────────
-
 export function EmptyState({
   title,
   description,
@@ -481,22 +654,38 @@ export function EmptyState({
         <Icon size={20} />
       </span>
       <p className="mt-3 text-sm font-medium text-slate-900">{title}</p>
-      {description && <p className="mt-1 max-w-sm text-xs text-slate-500">{description}</p>}
+      {description && (
+        <p className="mt-1 max-w-sm text-xs text-slate-500">{description}</p>
+      )}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorState({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry?: () => void;
+}) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-50 text-danger-500">
         <FiAlertCircle size={20} />
       </span>
-      <p className="mt-3 text-sm font-medium text-slate-900">Something went wrong</p>
+      <p className="mt-3 text-sm font-medium text-slate-900">
+        Something went wrong
+      </p>
       <p className="mt-1 max-w-md text-xs text-slate-500">{message}</p>
       {onRetry && (
-        <Button size="sm" variant="secondary" className="mt-4" icon={<FiRefreshCw size={13} />} onClick={onRetry}>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-4"
+          icon={<FiRefreshCw size={13} />}
+          onClick={onRetry}
+        >
           Try again
         </Button>
       )}
@@ -513,8 +702,6 @@ export function LoadingBlock({ rows = 5 }: { rows?: number }) {
     </div>
   );
 }
-
-// ── Table ────────────────────────────────────────────────────────────────────
 
 export interface Column<T> {
   key: string;
@@ -543,7 +730,7 @@ export function DataTable<T>({
   onRetry?: () => void;
   empty?: ReactNode;
   onRowClick?: (row: T) => void;
-  /** Adds a checkbox column. Rows where `isSelectable` is false get a disabled checkbox. */
+
   selection?: {
     selected: Set<string>;
     onToggle: (key: string) => void;
@@ -554,11 +741,17 @@ export function DataTable<T>({
 }) {
   if (loading) return <LoadingBlock rows={6} />;
   if (error) return <ErrorState message={error} onRetry={onRetry} />;
-  if (!rows.length) return <>{empty ?? <EmptyState title="Nothing here yet" />}</>;
+  if (!rows.length)
+    return <>{empty ?? <EmptyState title="Nothing here yet" />}</>;
 
-  const selectableKeys = selection ? rows.filter(selection.isSelectable).map(getKey) : [];
-  const allSelected = selectableKeys.length > 0 && selectableKeys.every((key) => selection?.selected.has(key));
-  const someSelected = !allSelected && selectableKeys.some((key) => selection?.selected.has(key));
+  const selectableKeys = selection
+    ? rows.filter(selection.isSelectable).map(getKey)
+    : [];
+  const allSelected =
+    selectableKeys.length > 0 &&
+    selectableKeys.every((key) => selection?.selected.has(key));
+  const someSelected =
+    !allSelected && selectableKeys.some((key) => selection?.selected.has(key));
 
   return (
     <div className="overflow-x-auto">
@@ -576,7 +769,9 @@ export function DataTable<T>({
                   ref={(element) => {
                     if (element) element.indeterminate = someSelected;
                   }}
-                  onChange={(event) => selection.onToggleAll(selectableKeys, event.target.checked)}
+                  onChange={(event) =>
+                    selection.onToggleAll(selectableKeys, event.target.checked)
+                  }
                 />
               </th>
             )}
@@ -600,10 +795,16 @@ export function DataTable<T>({
             <tr
               key={getKey(row)}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={cn("transition-colors", onRowClick && "cursor-pointer hover:bg-slate-25")}
+              className={cn(
+                "transition-colors",
+                onRowClick && "cursor-pointer hover:bg-slate-25",
+              )}
             >
               {selection && (
-                <td className="w-10 px-5 py-3 align-middle" onClick={(event) => event.stopPropagation()}>
+                <td
+                  className="w-10 px-5 py-3 align-middle"
+                  onClick={(event) => event.stopPropagation()}
+                >
                   <input
                     type="checkbox"
                     aria-label={`Select ${selection.label(row)}`}
@@ -634,9 +835,6 @@ export function DataTable<T>({
     </div>
   );
 }
-
-// ── Pagination ───────────────────────────────────────────────────────────────
-
 export function Pagination({
   page,
   pages,
@@ -655,22 +853,32 @@ export function Pagination({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
       <span>
-        Showing <strong className="font-medium text-slate-700">{from}–{to}</strong> of{" "}
-        <strong className="font-medium text-slate-700">{total}</strong>
+        Showing{" "}
+        <strong className="font-medium text-slate-700">
+          {from}–{to}
+        </strong>{" "}
+        of <strong className="font-medium text-slate-700">{total}</strong>
       </span>
       <div className="flex items-center gap-1">
-        <IconButton label="Previous page" icon={FiChevronLeft} disabled={page <= 1} onClick={() => onPage(page - 1)} />
+        <IconButton
+          label="Previous page"
+          icon={FiChevronLeft}
+          disabled={page <= 1}
+          onClick={() => onPage(page - 1)}
+        />
         <span className="px-2 text-slate-600">
           Page {page} of {Math.max(1, pages)}
         </span>
-        <IconButton label="Next page" icon={FiChevronRight} disabled={page >= pages} onClick={() => onPage(page + 1)} />
+        <IconButton
+          label="Next page"
+          icon={FiChevronRight}
+          disabled={page >= pages}
+          onClick={() => onPage(page + 1)}
+        />
       </div>
     </div>
   );
 }
-
-// ── Tabs ─────────────────────────────────────────────────────────────────────
-
 export function Tabs<T extends string>({
   tabs,
   value,
@@ -689,18 +897,20 @@ export function Tabs<T extends string>({
           onClick={() => onChange(tab.value)}
           className={cn(
             "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-            value === tab.value ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
+            value === tab.value
+              ? "bg-white text-slate-900 shadow-sm"
+              : "text-slate-600 hover:text-slate-900",
           )}
         >
           {tab.label}
-          {typeof tab.count === "number" && <span className="ml-1.5 text-slate-400">{tab.count}</span>}
+          {typeof tab.count === "number" && (
+            <span className="ml-1.5 text-slate-400">{tab.count}</span>
+          )}
         </button>
       ))}
     </div>
   );
 }
-
-// ── Charts (dependency-free SVG) ─────────────────────────────────────────────
 
 export function TrendChart({
   points,
@@ -718,13 +928,20 @@ export function TrendChart({
   const { line, area, max } = useMemo(() => {
     if (!points.length) return { line: "", area: "", max: 0 };
     const maxValue = Math.max(1, ...points.map((point) => point.value));
-    const step = points.length > 1 ? (width - padding * 2) / (points.length - 1) : 0;
+    const step =
+      points.length > 1 ? (width - padding * 2) / (points.length - 1) : 0;
     const coords = points.map((point, index) => {
       const x = padding + index * step;
-      const y = height - padding - (point.value / maxValue) * (height - padding * 2);
+      const y =
+        height - padding - (point.value / maxValue) * (height - padding * 2);
       return [x, y] as const;
     });
-    const linePath = coords.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+    const linePath = coords
+      .map(
+        ([x, y], index) =>
+          `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`,
+      )
+      .join(" ");
     const areaPath = `${linePath} L${coords[coords.length - 1][0].toFixed(1)},${height - padding} L${coords[0][0].toFixed(1)},${height - padding} Z`;
     return { line: linePath, area: areaPath, max: maxValue };
   }, [points, height]);
@@ -739,7 +956,12 @@ export function TrendChart({
           <span>peak {formatNumber(max)}</span>
         </div>
       )}
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-40 w-full" role="img" aria-label={label || "Trend chart"}>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="h-40 w-full"
+        role="img"
+        aria-label={label || "Trend chart"}
+      >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={tone} stopOpacity="0.22" />
@@ -747,7 +969,14 @@ export function TrendChart({
           </linearGradient>
         </defs>
         <path d={area} fill={`url(#${gradientId})`} />
-        <path d={line} fill="none" stroke={tone} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d={line}
+          fill="none"
+          stroke={tone}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     </div>
   );
@@ -762,18 +991,26 @@ export function BarList({
   emptyLabel?: string;
   formatValue?: (value: number) => string;
 }) {
-  if (!items.length) return <p className="py-4 text-sm text-slate-500">{emptyLabel}</p>;
+  if (!items.length)
+    return <p className="py-4 text-sm text-slate-500">{emptyLabel}</p>;
   const max = Math.max(1, ...items.map((item) => item.value));
   return (
     <ul className="space-y-3">
       {items.map((item) => (
         <li key={item.name}>
           <div className="mb-1 flex items-center justify-between gap-3 text-xs">
-            <span className="truncate font-medium text-slate-700">{titleCase(item.name)}</span>
-            <span className="shrink-0 text-slate-500">{formatValue(item.value)}</span>
+            <span className="truncate font-medium text-slate-700">
+              {titleCase(item.name)}
+            </span>
+            <span className="shrink-0 text-slate-500">
+              {formatValue(item.value)}
+            </span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.round((item.value / max) * 100)}%` }} />
+            <div
+              className="h-full rounded-full bg-brand-500"
+              style={{ width: `${Math.round((item.value / max) * 100)}%` }}
+            />
           </div>
         </li>
       ))}
@@ -782,13 +1019,25 @@ export function BarList({
 }
 
 export function DetailGrid({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">{children}</dl>;
+  return (
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+      {children}
+    </dl>
+  );
 }
 
-export function DetailItem({ label, children }: { label: string; children: ReactNode }) {
+export function DetailItem({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div>
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</dt>
+      <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+        {label}
+      </dt>
       <dd className="mt-1 text-sm text-slate-800">{children}</dd>
     </div>
   );

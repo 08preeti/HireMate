@@ -1,11 +1,9 @@
 import {
   registerEmployer,
   loginEmployer,
+  requestPasswordReset,
+  resetPassword,
 } from "../services/employerAuthService.js";
-import {
-  getEmployerProfile,
-  updateEmployerProfile,
-} from "../services/employerService.js";
 import {
   deleteVerificationDoc,
   getUserVerification,
@@ -16,6 +14,8 @@ import {
 import {
   validateEmployerRegister,
   validateEmployerLogin,
+  validateForgotPassword,
+  validateResetPassword,
 } from "../validators/authValidators.js";
 import { sendError } from "../utils/httpError.js";
 
@@ -38,19 +38,26 @@ export async function login(req, res) {
   }
 }
 
-export async function profile(req, res) {
+export async function forgotPassword(req, res) {
   try {
-    res.json(await getEmployerProfile(req.auth.id));
+    validateForgotPassword(req.body);
+    await requestPasswordReset(req.body.email);
+    res.json({
+      success: true,
+      message: "If that email is registered, a reset link has been sent",
+    });
   } catch (err) {
-    sendError(res, err, "Failed to load profile");
+    sendError(res, err, "Could not send the reset link", "error");
   }
 }
 
-export async function updateProfile(req, res) {
+export async function setNewPassword(req, res) {
   try {
-    res.json(await updateEmployerProfile(req.auth.id, req.body || {}));
+    validateResetPassword(req.body);
+    await resetPassword(req.body.token, req.body.password);
+    res.json({ success: true, message: "Password updated" });
   } catch (err) {
-    sendError(res, err, "Failed to update profile");
+    sendError(res, err, "Could not reset the password", "error");
   }
 }
 

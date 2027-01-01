@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import { env } from "./env.js";
 import { seedDevelopmentData } from "../services/devSeedService.js";
 
+mongoose.set("maxTimeMS", 20_000);
+
 export const DEFAULT_DB_NAME = "HireMate";
 
 const RESERVED_DB_NAMES = ["test"];

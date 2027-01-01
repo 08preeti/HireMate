@@ -31,7 +31,6 @@ export function AssistantConfirmationModal({
 
       <p className="text-xs text-slate-300 leading-relaxed mb-3">{summary}</p>
 
-      {/* Structured Key Details */}
       {details && Object.keys(details).length > 0 && (
         <div className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 text-[11px] space-y-1 mb-3">
           {Object.entries(details).map(([key, value]) => {
@@ -61,7 +60,6 @@ export function AssistantConfirmationModal({
         </div>
       )}
 
-      {/* Action Buttons */}
       <div className="flex items-center gap-2 pt-1">
         <button
           type="button"

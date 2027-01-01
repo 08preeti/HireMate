@@ -345,7 +345,7 @@ const TEXT = {
   ],
   totalN: ["{n} Total", "कुल {n}", "एकूण {n}"],
   pageSub: [
-    "Review daily-wage applicants, verify credentials, conduct phone verification, and record official performance ratings.",
+    "",
     "दैनिक मजदूरी आवेदकों की समीक्षा करें, दस्तावेज़ सत्यापित करें, फ़ोन पर पुष्टि करें और आधिकारिक प्रदर्शन रेटिंग दर्ज करें।",
     "दैनिक मजुरी अर्जदारांची तपासणी करा, कागदपत्रे पडताळा, फोनवर खात्री करा आणि अधिकृत कामगिरी रेटिंग नोंदवा.",
   ],
@@ -490,7 +490,7 @@ const TEXT = {
   // ── Workers page ────────────────────────────────────────────────────────
   ws_title: ["Workers", "कामगार", "कामगार"],
   ws_sub: [
-    "Everyone who has created a work profile on HireMate. New workers show up here automatically.",
+    "",
     "HireMate पर वर्क प्रोफ़ाइल बनाने वाले सभी कामगार। नए कामगार यहां अपने आप दिखते हैं।",
     "HireMate वर वर्क प्रोफाइल बनवलेले सर्व कामगार. नवीन कामगार येथे आपोआप दिसतात.",
   ],
@@ -755,7 +755,7 @@ const TEXT = {
   ],
   mj_title: ["My Jobs", "मेरी नौकरियां", "माझ्या नोकऱ्या"],
   mj_sub: [
-    "Every job you have posted, with its applicants and open positions.",
+    "",
     "आपकी पोस्ट की गई हर नौकरी, आवेदकों और खाली पदों के साथ।",
     "तुम्ही पोस्ट केलेली प्रत्येक नोकरी, अर्जदार आणि रिक्त पदांसह.",
   ],
@@ -973,7 +973,7 @@ const TEXT = {
   ds_available: ["Available Vacancies", "उपलब्ध पद", "उपलब्ध पदे"],
   aw_title: ["Active Work", "चालू काम", "सुरू असलेले काम"],
   aw_sub: [
-    "Confirmed workers who are on the way, on site or finishing the job.",
+    "",
     "पक्के कामगार जो रास्ते में हैं, साइट पर हैं या काम पूरा कर रहे हैं।",
     "निश्चित कामगार जे वाटेत आहेत, साइटवर आहेत किंवा काम पूर्ण करत आहेत.",
   ],
@@ -989,7 +989,7 @@ const TEXT = {
   ],
   aw_doneTitle: ["Completed Jobs", "पूरे हुए काम", "पूर्ण झालेली कामे"],
   aw_doneSub: [
-    "Verified finished work, with payment and reviews.",
+    "",
     "पुष्टि किया हुआ पूरा काम, भुगतान और समीक्षा सहित।",
     "पुष्टी झालेले पूर्ण काम, पेमेंट आणि पुनरावलोकनासह.",
   ],
@@ -1157,7 +1157,7 @@ const TEXT = {
   ],
   nt_title: ["Notifications", "सूचनाएं", "सूचना"],
   nt_sub: [
-    "Updates about your jobs and applicants.",
+    "",
     "आपकी नौकरियों और आवेदकों के अपडेट।",
     "तुमच्या नोकऱ्या आणि अर्जदारांबद्दलचे अपडेट.",
   ],
@@ -1186,11 +1186,7 @@ const TEXT = {
     "प्रोफ़ाइल और सेटिंग",
     "प्रोफाइल आणि सेटिंग्ज",
   ],
-  pf_sub: [
-    "Your employer account and preferences.",
-    "आपका नियोक्ता खाता और पसंद।",
-    "तुमचे नियोक्ता खाते आणि पसंती.",
-  ],
+  pf_sub: ["", "आपका नियोक्ता खाता और पसंद।", "तुमचे नियोक्ता खाते आणि पसंती."],
   pf_account: ["Account", "खाता", "खाते"],
   pf_company: ["Company name", "कंपनी का नाम", "कंपनीचे नाव"],
   pf_email: ["Email", "ईमेल", "ईमेल"],
@@ -1231,7 +1227,11 @@ const TEXT = {
   pf_save: ["Save changes", "बदलाव सेव करें", "बदल जतन करा"],
   pf_saving: ["Saving…", "सेव हो रहा है…", "जतन होत आहे…"],
   pf_cancel: ["Cancel", "रद्द करें", "रद्द करा"],
-  pf_saved: ["Profile updated.", "प्रोफ़ाइल अपडेट हो गई।", "प्रोफाइल अपडेट झाली."],
+  pf_saved: [
+    "Profile updated.",
+    "प्रोफ़ाइल अपडेट हो गई।",
+    "प्रोफाइल अपडेट झाली.",
+  ],
   pf_saveFailed: [
     "Could not save. Please try again.",
     "सेव नहीं हो सका। कृपया फिर कोशिश करें।",
@@ -1363,7 +1363,7 @@ const TEXT = {
     "कोई पढ़ी हुई सूचना नहीं।",
     "वाचलेली सूचना नाही.",
   ],
-  nt_markRead: ["Mark as read", "पढ़ा हुआ करें", "वाचले म्हणून चिन्हांकित करा"],
+  nt_markRead: ["", "", ""],
 } as const satisfies Record<string, Entry>;
 
 export type EmployerKey = keyof typeof TEXT;
