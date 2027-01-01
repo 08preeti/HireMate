@@ -5,7 +5,7 @@ const workerSchema = new mongoose.Schema(
     name: String,
     phone: String,
     email: { type: String, default: "", trim: true, lowercase: true },
-    skills: String,
+    skills: mongoose.Schema.Types.Mixed,
     location: String,
     address: { type: String, default: "" },
     city: { type: String, default: "" },

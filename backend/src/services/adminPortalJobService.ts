@@ -228,6 +228,10 @@ export async function moderateJob(req) {
 
   const action = req.body?.action;
   const previous = job.moderationStatus;
+  const before = {
+    moderationStatus: previous || "approved",
+    moderationReason: job.moderationReason || "",
+  };
 
   job.moderationStatus = next;
   job.moderationReason = reason;
@@ -250,6 +254,11 @@ export async function moderateJob(req) {
       reason,
       lifecycleStatusUnchanged: job.status,
       applications,
+    },
+    before,
+    after: {
+      moderationStatus: job.moderationStatus,
+      moderationReason: job.moderationReason || "",
     },
   });
 

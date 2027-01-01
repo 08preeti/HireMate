@@ -1,4 +1,6 @@
 import AuditLog from "../models/AuditLog.js";
+import { redactSensitive } from "../utils/auditSanitizer.js";
+import { AUDIT_TYPES, VIEW_DEDUPE_MS } from "../constants/auditEvents.js";
 
 export function requestIp(req) {
   return String(req.ip || req.socket?.remoteAddress || "").slice(0, 64);
@@ -19,6 +21,9 @@ export async function recordAudit({
   targetId,
   targetLabel,
   details,
+  type,
+  before,
+  after,
   ip,
   userAgent,
 }) {
@@ -33,7 +38,10 @@ export async function recordAudit({
       targetType: targetType ?? "",
       targetId: targetId !== undefined && targetId !== null ? String(targetId) : "",
       targetLabel: targetLabel ?? "",
-      details,
+      details: redactSensitive(details),
+      type: type || AUDIT_TYPES.ACTION,
+      before: redactSensitive(before),
+      after: redactSensitive(after),
       ip: ip ?? (req ? requestIp(req) : ""),
       userAgent: userAgent ?? String(req?.get?.("user-agent") || "").slice(0, 300),
       occurredAt: new Date(),
@@ -60,3 +68,30 @@ export const auditFromRequest = (req, input) =>
     actorName: input.actorName ?? req?.admin?.name,
     actorEmail: input.actorEmail ?? req?.admin?.email,
   });
+
+export async function auditReadOrExport(req, event, details = {}, target: any = {}) {
+  const dedupeMs =
+    event.type === AUDIT_TYPES.VIEW
+      ? target.targetId
+        ? VIEW_DEDUPE_MS.detail
+        : VIEW_DEDUPE_MS.overview
+      : 0;
+  if (dedupeMs > 0) {
+    const recent = await (AuditLog as any).findOne({
+      action: event.action,
+      adminId: req?.admin?._id,
+      targetId: target.targetId ? String(target.targetId) : "",
+      occurredAt: { $gte: new Date(Date.now() - dedupeMs) },
+    }).sort({ occurredAt: -1 });
+    if (recent) return;
+  }
+  await auditFromRequest(req, {
+    action: event.action,
+    module: event.module,
+    type: event.type,
+    targetType: target.targetType,
+    targetId: target.targetId,
+    targetLabel: target.targetLabel,
+    details,
+  });
+}

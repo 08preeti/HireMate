@@ -32,6 +32,7 @@ before(async () => {
     Employer,
     Job,
     Application,
+    VerificationDocument,
     Report,
     AuditLog,
     Notification,
@@ -50,6 +51,7 @@ before(async () => {
     import("../src/models/Employer.js"),
     import("../src/models/Job.js"),
     import("../src/models/Application.js"),
+    import("../src/models/VerificationDocument.js"),
     import("../src/models/Report.js"),
     import("../src/models/AuditLog.js"),
     import("../src/models/Notification.js"),
@@ -68,6 +70,7 @@ before(async () => {
     Employer: Employer.default,
     Job: Job.default,
     Application: Application.default,
+    VerificationDocument: VerificationDocument.default,
     Report: Report.default,
     AuditLog: AuditLog.default,
     Notification: Notification.default,
@@ -97,7 +100,7 @@ beforeEach(async () => {
   await Promise.all(
     [
       M.Admin, M.AdminSession, M.Activity, M.Worker, M.Employer, M.Job, M.Application,
-      M.Report, M.AuditLog, M.Notification, M.RecoveryToken,
+      M.VerificationDocument, M.Report, M.AuditLog, M.Notification, M.RecoveryToken,
     ].map((m) => m.deleteMany({})),
   );
 });
@@ -170,7 +173,23 @@ const mkJob = (employer, title, extra = {}) =>
     companyName: employer.companyName, status: "active", ...extra,
   });
 const mkEmployer = (name, extra = {}) =>
-  M.Employer.create({ companyName: name, email: `${name.toLowerCase().replace(/\W+/g, "")}@example.com`, password: "secret-hash-value", ...extra });
+  M.Employer.create({
+    companyName: name,
+    contactName: `${name} Owner`,
+    email: `${name.toLowerCase().replace(/\W+/g, "")}@example.com`,
+    password: "secret-hash-value",
+    phone: "9876543210",
+    address: "123 Main Road",
+    city: "Nashik",
+    state: "Maharashtra",
+    pincode: "422001",
+    industry: "Construction",
+    about: "A complete employer profile used by integration tests.",
+    governmentIdType: "pan",
+    governmentIdNumber: "ABCDE1234F",
+    governmentIdMasked: "****1234",
+    ...extra,
+  });
 const mkReport = (extra = {}) =>
   M.Report.create({ reference: `R-${Math.random().toString(36).slice(2, 8)}`, reporterType: "worker", subjectType: "job", description: "Something is wrong", ...extra });
 const bearer = (token) => ({ Authorization: `Bearer ${token}`, "Content-Type": "application/json" });
@@ -357,6 +376,18 @@ test("bulk approve: employers are verified and jobs approved, each with its own 
   const e2 = await mkEmployer("Two");
   const e3 = await mkEmployer("Three", { verified: true });
   const e4 = await mkEmployer("Four", { status: "suspended" });
+  for (const employer of [e1, e2]) {
+    await M.VerificationDocument.create({
+      ownerType: "employer",
+      ownerId: employer._id,
+      docType: "pan",
+      title: "PAN card",
+      filename: "pan.pdf",
+      contentType: "application/pdf",
+      sizeBytes: 10,
+      data: Buffer.from("%PDF-1.4 test"),
+    });
+  }
   const j1 = await mkJob(e1, "J1", { moderationStatus: "pending" });
   const j2 = await mkJob(e1, "J2", { moderationStatus: "pending" });
   const { b }: any = await signInSuper();

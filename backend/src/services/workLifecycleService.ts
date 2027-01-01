@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Application from "../models/Application.js";
 import Worker from "../models/Worker.js";
+import Employer from "../models/Employer.js";
 import { HttpError } from "../utils/httpError.js";
 import { ownsApplication } from "./applicationService.js";
 import { assertWorkerVerified } from "./workerService.js";
@@ -149,6 +150,34 @@ export async function recomputeWorkerRating(workerId) {
   );
 }
 
+export async function recomputeEmployerRating(employerId) {
+  if (!employerId) return;
+  const [row] = await Application.aggregate([
+    {
+      $match: {
+        employer: new mongoose.Types.ObjectId(String(employerId)),
+        employerRating: { $gt: 0 },
+      },
+    },
+    {
+      $group: {
+        _id: null,
+        avg: { $avg: "$employerRating" },
+        total: { $sum: 1 },
+      },
+    },
+  ]);
+  await Employer.updateOne(
+    { _id: employerId },
+    {
+      $set: {
+        rating: row ? Math.round(row.avg * 10) / 10 : 0,
+        totalReviews: row ? row.total : 0,
+      },
+    },
+  );
+}
+
 export async function rateApplication(
   employerId,
   applicationId,
@@ -178,6 +207,48 @@ export async function rateApplication(
   if (!updated) throw new HttpError(409, "You have already rated this work");
   await recomputeWorkerRating(updated.worker);
   await notifyReviewReceived(updated, "employer");
+  return updated;
+}
+
+export async function rateEmployer(
+  workerAuth,
+  applicationId,
+  { rating, review },
+) {
+  const application = await loadApplication(applicationId);
+  if (!ownsApplication(workerAuth, application))
+    throw new HttpError(403, "Not authorized");
+  if (workerAuth?.id) {
+    const worker = await Worker.findById(workerAuth.id);
+    if (worker) assertWorkerVerified(worker);
+  }
+  if (application.status !== "completed")
+    throw new HttpError(
+      409,
+      "You can rate the employer only after the work is completed",
+    );
+  if (application.employerRating)
+    throw new HttpError(409, "You have already rated this employer");
+
+  const updated = await Application.findOneAndUpdate(
+    {
+      _id: application._id,
+      status: "completed",
+      employerRating: null,
+    },
+    {
+      $set: {
+        employerRating: rating,
+        employerReview: review,
+        employerRatedAt: new Date(),
+      },
+    },
+    { new: true },
+  );
+  if (!updated)
+    throw new HttpError(409, "You have already rated this employer");
+  await recomputeEmployerRating(updated.employer);
+  await notifyReviewReceived(updated, "worker");
   return updated;
 }
 
