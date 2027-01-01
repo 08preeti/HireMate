@@ -175,7 +175,7 @@ test("provisioning rejects weak passwords and stores only a hash", { skip }, asy
   await assert.rejects(M.provisionSuperAdmin({ name: "Owner", email: "o@example.com", password: "weak" }), (e: any) => e.status === 400);
   const a = await makeSuper();
   const raw = await M.Admin.collection.findOne({ _id: a._id });
-  assert.ok(raw.passwordHash.startsWith("$2"));
+  assert.ok(raw.passwordHash.startsWith("$argon2id$"));
   assert.ok(!JSON.stringify(raw).includes(PASSWORD));
 });
 
@@ -221,7 +221,7 @@ test("Super Admin must enrol MFA: no session until a valid first code", { skip }
   // secret stored encrypted, recovery codes stored hashed
   const raw = await M.Admin.collection.findOne({ email: "owner@example.com" });
   assert.ok(!JSON.stringify(raw).includes(begin.data.secret));
-  assert.ok(raw.recoveryCodes.every((c) => c.hash.startsWith("$2")));
+  assert.ok(raw.recoveryCodes.every((c) => c.hash.startsWith("$argon2id$")));
   assert.equal(raw.mfa.pendingSecretEnc, undefined);
 });
 

@@ -9,7 +9,7 @@
     "dev": "nodemon --ext ts,mts,json --exec \"node --import tsx\" server.ts",
     "seed": "node --import tsx seed.ts",
     "photos": "node --import tsx scripts/setJobPhotos.ts",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test --test-concurrency=1 tests/*.test.ts",
     "check": "node --import tsx scripts/check.ts",
     "admin:create": "node --import tsx scripts/createSuperAdmin.ts",
     "admin:unlock": "node --import tsx scripts/unlockAdmin.ts",

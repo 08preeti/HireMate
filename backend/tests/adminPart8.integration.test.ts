@@ -40,6 +40,7 @@ before(async () => {
     crypto,
     tokens,
     recovery,
+    passwords,
   ] = await Promise.all([
     import("../src/app.js"),
     import("../src/models/Admin.js"),
@@ -57,6 +58,7 @@ before(async () => {
     import("../src/utils/adminCrypto.js"),
     import("../src/utils/token.js"),
     import("../src/services/adminRecoveryService.js"),
+    import("../src/utils/password.js"),
   ]);
   M = {
     Admin: Admin.default,
@@ -74,6 +76,7 @@ before(async () => {
     ...crypto,
     ...tokens,
     ...recovery,
+    ...passwords,
   };
   await Promise.all(
     [M.Admin, M.AdminSession, M.Activity, M.Report, M.AuditLog, M.Notification, M.RecoveryToken].map((m) => m.init()),
@@ -570,7 +573,7 @@ test("recovery: issue token -> reset password; MFA stays enforced, all sessions 
   assert.equal(noMfa.status, 400);
   assert.match(noMfa.data.message, /authenticator|recovery code/i);
   assert.equal(await M.RecoveryToken.countDocuments({}), 1, "token survives failed MFA step");
-  assert.equal((await M.Admin.findOne({ email: "owner@example.com" }).select("+passwordHash").then((a) => bcrypt.compare(PASSWORD, a.passwordHash))), true, "password unchanged so far");
+  assert.equal((await M.Admin.findOne({ email: "owner@example.com" }).select("+passwordHash").then((a) => M.verifyPassword(PASSWORD, a.passwordHash))), true, "password unchanged so far");
   // a wrong MFA code fails
   const badCode = await recover({ ...base_, code: "000000" });
   assert.ok([401, 429].includes(badCode.status));
