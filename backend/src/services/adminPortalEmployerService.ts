@@ -264,6 +264,10 @@ export async function suspendEmployer(req) {
 
   const duration = req.body?.duration || "permanent";
   const suspendedUntil = suspendedUntilFor(duration);
+  const before = {
+    status: employer.status || "active",
+    suspensionReason: employer.suspensionReason || "",
+  };
 
   employer.status = "suspended";
   employer.suspensionReason = reason;
@@ -279,6 +283,12 @@ export async function suspendEmployer(req) {
     targetId: employer._id,
     targetLabel: employer.companyName,
     details: { reason, duration, suspendedUntil },
+    before,
+    after: {
+      status: employer.status,
+      suspensionReason: employer.suspensionReason,
+      suspendedAt: employer.suspendedAt,
+    },
   });
 
   return { status: employer.status, suspendedUntil };
@@ -292,6 +302,10 @@ export async function reactivateEmployer(req) {
   if (employer.status !== "suspended")
     throw new HttpError(409, "Only a suspended employer can be reactivated.");
   const previousReason = employer.suspensionReason;
+  const before = {
+    status: employer.status || "active",
+    suspensionReason: employer.suspensionReason || "",
+  };
 
   employer.status = "active";
   employer.suspensionReason = "";
@@ -309,6 +323,11 @@ export async function reactivateEmployer(req) {
     details: {
       reason: cleanText(req.body?.reason, 1000),
       previousSuspensionReason: previousReason,
+    },
+    before,
+    after: {
+      status: employer.status,
+      suspensionReason: employer.suspensionReason || "",
     },
   });
 

@@ -2,6 +2,7 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 
 const URI = process.env.MONGO_TEST_URI;
+process.env.MONGODB_URI ||= URI || "mongodb://localhost/unused";
 const skip = URI
   ? false
   : "set MONGO_TEST_URI to a disposable MongoDB database to run these tests";

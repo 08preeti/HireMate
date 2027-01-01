@@ -285,6 +285,10 @@ export async function suspendWorker(req) {
 
   const duration = req.body?.duration || "permanent";
   const suspendedUntil = suspendedUntilFor(duration);
+  const before = {
+    status: worker.status || "active",
+    suspensionReason: worker.suspensionReason || "",
+  };
 
   worker.status = "suspended";
   worker.suspensionReason = reason;
@@ -300,6 +304,12 @@ export async function suspendWorker(req) {
     targetId: worker._id,
     targetLabel: worker.name,
     details: { reason, duration, suspendedUntil },
+    before,
+    after: {
+      status: worker.status,
+      suspensionReason: worker.suspensionReason,
+      suspendedAt: worker.suspendedAt,
+    },
   });
 
   return { status: worker.status, suspendedUntil };
@@ -311,6 +321,10 @@ export async function reactivateWorker(req) {
   if (worker.status === "active")
     throw new HttpError(409, "This worker is already active.");
   const previousReason = worker.suspensionReason;
+  const before = {
+    status: worker.status || "active",
+    suspensionReason: worker.suspensionReason || "",
+  };
 
   worker.status = "active";
   worker.suspensionReason = "";
@@ -328,6 +342,11 @@ export async function reactivateWorker(req) {
     details: {
       reason: cleanText(req.body?.reason, 1000),
       previousSuspensionReason: previousReason,
+    },
+    before,
+    after: {
+      status: worker.status,
+      suspensionReason: worker.suspensionReason || "",
     },
   });
 
