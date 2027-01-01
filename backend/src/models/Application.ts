@@ -149,7 +149,8 @@ applicationSchema.index({ applicantName: 1 });
 applicationSchema.index({ status: 1, updatedAt: -1 });
 applicationSchema.index({ createdAt: -1, _id: -1 });
 
-const Application = mongoose.model("Application", applicationSchema);
+const Application = (mongoose.models.Application ||
+  mongoose.model("Application", applicationSchema)) as mongoose.Model<any>;
 Application.on("index", (err) => {
   if (err)
     console.error(
