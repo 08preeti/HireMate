@@ -645,6 +645,7 @@ export default function WorkerProfile() {
       localStorage.removeItem(photoKey);
     } catch {
       /* ignore */
+      /*ignore*/
     }
     setPhoto(null);
   };
@@ -772,28 +773,28 @@ export default function WorkerProfile() {
 
   return (
     <PageContainer>
- <PageHeader
-  title={L("My Profile", "मेरी प्रोफ़ाइल", "माझी प्रोफाइल")}
-  subtitle=""
-  action={
-    <button
-      type="button"
-      onClick={() => setPreview(true)}
-      className="hm-worker-glass-subtle inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-[14px] font-semibold text-[var(--w-text)] transition-colors hover:border-[var(--w-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--w-accent)]"
-    >
-      <FiEye
-        size={16}
-        className="text-[var(--w-accent-text)]"
-        aria-hidden="true"
+      <PageHeader
+        title={L("My Profile", "मेरी प्रोफ़ाइल", "माझी प्रोफाइल")}
+        subtitle=""
+        action={
+          <button
+            type="button"
+            onClick={() => setPreview(true)}
+            className="hm-worker-glass-subtle inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-[14px] font-semibold text-[var(--w-text)] transition-colors hover:border-[var(--w-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--w-accent)]"
+          >
+            <FiEye
+              size={16}
+              className="text-[var(--w-accent-text)]"
+              aria-hidden="true"
+            />
+            {L(
+              "Preview as employer",
+              "नियोक्ता के रूप में देखें",
+              "मालकाच्या दृष्टीने पहा",
+            )}
+          </button>
+        }
       />
-      {L(
-        "Preview as employer",
-        "नियोक्ता के रूप में देखें",
-        "मालकाच्या दृष्टीने पहा",
-      )}
-    </button>
-  }
-/>
 
       {loadError && (
         <ErrorPanel
