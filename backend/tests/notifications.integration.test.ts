@@ -220,7 +220,12 @@ test(
     );
     await svc.setPreferences(w, { jobMatches: false });
     assert.deepEqual(await svc.getPreferences(w), { jobMatches: false });
-    const job = await svc.createJob(e.id, {
+    const emp2 = await svc.Employer.create({
+      companyName: "Test Co 2",
+      email: `${uniq()}@t.test`,
+      password: "x",
+    });
+    const job = await svc.createJob(String(emp2._id), {
       jobTitle: "Mason",
       location: "Nashik",
       salary: 800,
