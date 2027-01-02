@@ -11,6 +11,7 @@ import * as controller from "../controllers/adminPortalController.js";
 import { latencySnapshot, prometheusMetrics } from "../middleware/requestLogger.js";
 import { circuitBreakerSnapshot } from "../utils/circuitBreaker.js";
 import { queueStats } from "../services/jobQueue.js";
+import adminMonetizationRoutes from "./adminMonetizationRoutes.js";
 
 const router = Router();
 
@@ -449,5 +450,8 @@ router.patch("/account", csrf, controller.accountUpdate);
 router.post("/account/password", csrf, controller.accountPassword);
 router.get("/notifications", controller.adminNotifications);
 router.post("/notifications/:id/read", csrf, controller.adminNotificationRead);
+
+// ── Monetization, Plans, Subscriptions, Credits, Payments, Refunds ───────────
+router.use("/monetization", adminMonetizationRoutes);
 
 export default router;

@@ -46,6 +46,7 @@ import type {
   LiveApplication,
 } from "@/types";
 import EmployerStatusBanner from "./EmployerStatusBanner";
+import EmployerSubscriptionSection from "./EmployerSubscriptionSection";
 import { STATUS_LABEL, STATUS_TONE, jobStatusOf } from "./jobs/jobHelpers";
 
 fixLeafletIcons();
@@ -603,6 +604,7 @@ export default function EmployerDashboard() {
       ) : (
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
           <EmployerStatusBanner account={account} />
+          <EmployerSubscriptionSection />
           {/* Welcome banner */}
           <div className="hm-glass relative overflow-hidden rounded-2xl px-5 py-5 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div

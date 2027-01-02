@@ -18,6 +18,11 @@ import { assertJobApproved } from "../utils/jobModeration.js";
 import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
 import { assertWorkerVerified } from "./workerService.js";
 import {
+  consumeCreditForApplication,
+  compensateFailedApplicationCredit,
+} from "./workerCreditService.js";
+import { assertJobCanAcceptApplication } from "./employerSubscriptionService.js";
+import {
   RESERVING_STATUSES,
   assertJobOpen,
   healJobStatus,
@@ -202,20 +207,46 @@ export async function applyToJob(workerId, jobId, { applicantName, message }) {
   });
   if (existing) throw new HttpError(400, "Already applied");
 
-  let application;
-  try {
-    application = await Application.create({
-      job: job._id,
-      employer: job.employer,
-      worker: worker._id,
-      applicantName: name,
-      applicantContact: contact,
-      message: typeof message === "string" ? message.trim() : undefined,
+  await assertJobCanAcceptApplication(job);
+
+  const application = await runAtomic(async (session, onUndo) => {
+    const appId = new mongoose.Types.ObjectId();
+    const creditTx = await consumeCreditForApplication({
+      workerId: worker._id,
+      jobId: job._id,
+      applicationId: appId,
+      session,
     });
-  } catch (err) {
-    if (err.code === 11000) throw new HttpError(400, "Already applied");
-    throw err;
-  }
+    onUndo(() =>
+      compensateFailedApplicationCredit({
+        workerId: worker._id,
+        jobId: job._id,
+        applicationId: appId,
+        bucket: creditTx?.bucket === "free" ? "free" : "purchased",
+      }),
+    );
+
+    try {
+      const [created] = await Application.create(
+        [
+          {
+            _id: appId,
+            job: job._id,
+            employer: job.employer,
+            worker: worker._id,
+            applicantName: name,
+            applicantContact: contact,
+            message: typeof message === "string" ? message.trim() : undefined,
+          },
+        ],
+        { session: session || undefined },
+      );
+      return created;
+    } catch (err: any) {
+      if (err.code === 11000) throw new HttpError(400, "Already applied");
+      throw err;
+    }
+  });
   await notifyApplicationCreated(application, job);
   return application;
 }

@@ -16,6 +16,7 @@ import {
 import { ROLES } from "../constants/roles.js";
 import { normalizeEmail } from "../validators/authValidators.js";
 import { newEmployerStatus } from "./employerApprovalService.js";
+import { ensureEmployerFreeSubscription } from "./employerSubscriptionService.js";
 
 const CASE_INSENSITIVE = { locale: "en", strength: 2 };
 const findByEmail = (email) =>
@@ -78,6 +79,7 @@ export async function registerEmployer({
       throw new HttpError(400, "Email already registered");
     throw err;
   }
+  await ensureEmployerFreeSubscription(employer._id).catch(() => {});
   return session(employer);
 }
 
@@ -99,6 +101,7 @@ export async function loginEmployer({ email: rawEmail, password }) {
       )
       .catch((err) => console.error("Password rehash failed:", err.message));
 
+  await ensureEmployerFreeSubscription(employer._id).catch(() => {});
   return session(employer);
 }
 

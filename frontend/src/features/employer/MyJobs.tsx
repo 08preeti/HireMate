@@ -25,6 +25,7 @@ import {
   jobStatusOf,
 } from "./jobs/jobHelpers";
 import { useJobActions } from "./jobs/useJobActions";
+import FeatureJobModal from "./jobs/FeatureJobModal";
 
 type Tab = "all" | JobStatus;
 
@@ -39,6 +40,7 @@ export default function MyJobs() {
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<Tab>("all");
+  const [featureJob, setFeatureJob] = useState<EmployerJob | null>(null);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -259,6 +261,15 @@ export default function MyJobs() {
                 >
                   {tr("jm_view")}
                 </Link>
+                {j.status === "active" && (
+                  <button
+                    type="button"
+                    onClick={() => setFeatureJob(j)}
+                    className={`${BTN} border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100`}
+                  >
+                    {(j as any).isFeatured ? "★ Featured" : "★ Feature Job"}
+                  </button>
+                )}
                 {j.actions.canEdit && (
                   <Link
                     href={`/employer-jobs/${j._id}/edit`}
@@ -407,6 +418,15 @@ export default function MyJobs() {
         {body}
       </div>
       {dialog}
+      {featureJob && (
+        <FeatureJobModal
+          open={Boolean(featureJob)}
+          jobId={featureJob._id}
+          jobTitle={featureJob.jobTitle?.en || "Job"}
+          onClose={() => setFeatureJob(null)}
+          onFeatured={() => void load()}
+        />
+      )}
     </EmployerShell>
   );
 }

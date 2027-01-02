@@ -17,6 +17,8 @@ import {
   attachCategoryMediaToJobs,
 } from "./platformSettings.js";
 import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
+import { assertEmployerCanCreateOrReopenJob } from "./employerSubscriptionService.js";
+import { expireFeaturedJobs } from "./featuredJobService.js";
 import { createReport } from "./reportService.js";
 import {
   ADMIN_ONLY_JOB_FIELDS,
@@ -36,6 +38,7 @@ function stripAdminModerationFields(jobObj) {
 
 export async function createJob(employerId, fields) {
   await assertEmployerCanPostJobs(employerId);
+  await assertEmployerCanCreateOrReopenJob(employerId);
   const summaryMode = fields.summary !== undefined;
   const description = summaryMode
     ? composeDescription(fields)
@@ -94,6 +97,7 @@ export async function createJob(employerId, fields) {
 }
 
 export async function listActiveJobs(query: { page?: unknown; limit?: unknown } = {}) {
+  await expireFeaturedJobs().catch(() => {});
   const filter = { status: "active", ...publicJobFilter() };
   const hasPagination = query.page !== undefined || query.limit !== undefined;
   const page = Math.max(1, Number.parseInt(String(query.page ?? "1"), 10) || 1);
@@ -101,7 +105,7 @@ export async function listActiveJobs(query: { page?: unknown; limit?: unknown } 
 
   let dbQuery = Job.find(filter)
     .select(`-contactInfo ${ADMIN_ONLY_JOB_FIELDS}`)
-    .sort({ createdAt: -1, _id: 1 });
+    .sort({ isFeatured: -1, createdAt: -1, _id: 1 });
   if (hasPagination) dbQuery = dbQuery.skip((page - 1) * limit).limit(limit);
 
   const [jobs, total] = await Promise.all([

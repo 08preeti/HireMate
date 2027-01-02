@@ -4,6 +4,9 @@ import JobLock from "../models/JobLock.js";
 import { processDueAnnouncements } from "./adminPortalAnnouncementService.js";
 import { purgeExpiredJarvisEvents } from "./telemetryRetentionService.js";
 import { processExpiredSuspensions, processOverdueReportAlerts } from "./adminPortalReportService.js";
+import { expireAllOverdueWorkerCredits } from "./workerCreditService.js";
+import { expireOverdueEmployerSubscriptions } from "./employerSubscriptionService.js";
+import { expireFeaturedJobs } from "./featuredJobService.js";
 
 export const INSTANCE_ID = `${process.pid}-${randomUUID().slice(0, 8)}`;
 
@@ -89,6 +92,33 @@ export function defaultJobs() {
       run: async () => {
         const { restored } = await processExpiredSuspensions();
         if (restored) console.log(`[scheduler] expired suspensions restored=${restored}`);
+      },
+    },
+    {
+      name: "monetization.expire-credits",
+      intervalMs: 15 * 60_000,
+      lockTtlMs: 5 * 60_000,
+      run: async () => {
+        const { processed } = await expireAllOverdueWorkerCredits();
+        if (processed) console.log(`[scheduler] expired worker credit accounts=${processed}`);
+      },
+    },
+    {
+      name: "monetization.expire-subscriptions",
+      intervalMs: 15 * 60_000,
+      lockTtlMs: 5 * 60_000,
+      run: async () => {
+        const { downgraded } = await expireOverdueEmployerSubscriptions();
+        if (downgraded) console.log(`[scheduler] expired employer subscriptions downgraded=${downgraded}`);
+      },
+    },
+    {
+      name: "monetization.expire-featured-jobs",
+      intervalMs: 10 * 60_000,
+      lockTtlMs: 5 * 60_000,
+      run: async () => {
+        const { clearedJobs } = await expireFeaturedJobs();
+        if (clearedJobs) console.log(`[scheduler] expired featured jobs cleared=${clearedJobs}`);
       },
     },
   ];

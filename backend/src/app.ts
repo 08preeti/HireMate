@@ -84,6 +84,15 @@ app.use(
 // The settings save carries the whole job category list (up to 5000 rows).
 app.use("/api/admin/portal/settings", express.json({ limit: "3mb" }));
 app.use("/api/admin/portal/wake-words", express.json({ limit: "3mb" }));
+app.use(
+  "/api/monetization/webhook/razorpay",
+  express.json({
+    limit: "200kb",
+    verify: (req: any, _res, buf) => {
+      req.rawBody = buf;
+    },
+  }),
+);
 app.use(express.json({ limit: "100kb" }));
 
 app.get("/", (req, res) => {

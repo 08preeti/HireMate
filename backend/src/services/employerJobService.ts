@@ -32,6 +32,7 @@ import { resolvePhotos } from "./jobPhotos.js";
 import { withSchemaDefaults } from "../utils/leanDefaults.js";
 import { getJobCategories } from "./platformSettings.js";
 import { assertEmployerCanPostJobs } from "./employerApprovalService.js";
+import { assertEmployerCanCreateOrReopenJob } from "./employerSubscriptionService.js";
 import { resolveJobCategoryMedia } from "../utils/jobCategories.js";
 import { isJobPublic } from "../utils/jobModeration.js";
 
@@ -406,6 +407,7 @@ export async function closeEmployerJob(
 
 export async function reopenEmployerJob(employerId, jobId) {
   await assertEmployerCanPostJobs(employerId);
+  await assertEmployerCanCreateOrReopenJob(employerId);
   const job = await loadOwnedJob(employerId, jobId);
   if (job.status === "completed")
     throw new HttpError(409, "A completed job cannot be reopened");
