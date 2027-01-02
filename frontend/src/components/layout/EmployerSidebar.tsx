@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import PostJobLink from "@/components/employer/PostJobLink";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
   FiActivity,
   FiBell,
   FiBriefcase,
   FiCheckCircle,
+  FiCreditCard,
   FiFileText,
   FiFlag,
   FiHome,
@@ -109,6 +111,13 @@ const GROUPS: NavItem[][] = [
       isActive: onPath("/employer-reports"),
     },
     {
+      href: "/employer-pricing",
+      icon: FiCreditCard,
+      label: "nav_plansBilling",
+      isActive: (p) =>
+        onPath("/employer-pricing")(p) || onPath("/employer-billing")(p),
+    },
+    {
       href: "/employer-profile",
       icon: FiSettings,
       label: "nav_profile",
@@ -153,6 +162,25 @@ export default function EmployerSidebar({ onNavigate }: EmployerSidebarProps) {
             const active = item.isActive(pathname, tab);
             const badge = item.badge ? badges[item.badge] : null;
             const Icon = item.icon;
+            if (item.href === "/post-job") {
+              return (
+                <PostJobLink
+                  key={item.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] no-underline transition-all ${
+                    active
+                      ? "bg-white/20 text-white font-semibold backdrop-blur-md ring-1 ring-white/30 shadow-[0_4px_14px_rgba(2,132,199,0.28)]"
+                      : "font-medium text-sky-50/90 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  <Icon
+                    className={`text-[17px] shrink-0 ${active ? "text-cyan-200" : "text-sky-200/80"}`}
+                  />
+                  <span className="truncate">{tr(item.label)}</span>
+                </PostJobLink>
+              );
+            }
             return (
               <Link
                 key={item.href}

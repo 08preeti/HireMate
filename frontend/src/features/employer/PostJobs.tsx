@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   MapContainer,
   TileLayer,
@@ -51,7 +52,9 @@ import {
   publishVerificationGate,
 } from "@/lib/verificationGate";
 import { useAuth } from "@/context/AuthContext";
+import { useEmployerData } from "@/context/EmployerDataContext";
 import { usePlatformSettings } from "@/context/PlatformSettingsContext";
+import { toast } from "@/components/ui/Toast";
 import { useL } from "@/hooks/useL";
 import { localizedCategory, localizedCategoryGroup } from "@/i18n/jobLabels";
 import type { PublicJobCategory } from "@/services/publicSettings";
@@ -429,7 +432,14 @@ const fmt = (n: number) =>
   `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function PostJobs({ jobId }: { jobId?: string } = {}) {
+  const router = useRouter();
   const { employer } = useAuth();
+  const {
+    subscriptionSummary,
+    subscriptionLoading,
+    subscriptionError,
+    refreshSubscription,
+  } = useEmployerData();
   const { L: T, language } = useL();
   // Job categories come from Admin Settings (active ones only); the server enforces the same list.
   const {
@@ -484,6 +494,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [limitReached, setLimitReached] = useState(false);
   const [posted, setPosted] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
@@ -932,6 +943,7 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
       return;
     }
     setError("");
+    setLimitReached(false);
     setPosted(false);
     const found = validate();
     setErrors(found);
@@ -994,13 +1006,21 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
     setLoading(true);
     try {
       if (jobId) setOriginal(await updateJob(jobId, payload));
-      else await postJob(payload);
+      else {
+        await postJob(payload);
+        void refreshSubscription({ force: true });
+      }
       setPosted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       console.error(err);
       if (err instanceof ApiError && err.fieldErrors)
         setErrors(err.fieldErrors);
+      setLimitReached(
+        err instanceof ApiError &&
+          (err.code === "JOB_LIMIT_REACHED" ||
+            err.code === "SUBSCRIPTION_SUSPENDED"),
+      );
       setError(
         err instanceof ApiError && err.message
           ? err.message
@@ -1020,6 +1040,110 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
       setLoading(false);
     }
   };
+
+  const subGateRedirected = useRef(false);
+  const sub = subscriptionSummary?.subscription;
+  const subExpired =
+    !isEdit &&
+    Boolean(
+      sub &&
+        (sub.status === "expired" ||
+          (sub.remainingJobAllowance <= 0 &&
+            subscriptionSummary?.notifications.some(
+              (n) => n.type === "expired",
+            ))),
+    );
+  const subBlocked =
+    !isEdit &&
+    Boolean(
+      sub &&
+        (sub.status === "expired" ||
+          sub.status === "suspended" ||
+          sub.remainingJobAllowance <= 0),
+    );
+
+  useEffect(() => {
+    if (isEdit || !subBlocked || subGateRedirected.current) return;
+    subGateRedirected.current = true;
+    const reason = subExpired ? "expired" : "limit_reached";
+    toast(
+      subExpired
+        ? "Your subscription has expired. Please renew or upgrade your plan to post jobs."
+        : "You've reached your active job posting limit on your current plan. Upgrade your subscription to post more jobs.",
+      "error",
+    );
+    router.replace(`/employer-pricing?reason=${reason}`);
+  }, [isEdit, subBlocked, subExpired, router]);
+
+  if (!isEdit && subscriptionLoading && !subscriptionSummary) {
+    return (
+      <EmployerShell>
+        <div className="max-w-[720px] mx-auto px-4 py-14 text-center font-app">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-brand" />
+          <p role="status" className="mt-3 text-[14px] text-slate-500">
+            {T(
+              "Checking your subscription allowance…",
+              "आपकी सदस्यता सीमा जांची जा रही है…",
+              "तुमची सदस्यता मर्यादा तपासत आहे…",
+            )}
+          </p>
+        </div>
+      </EmployerShell>
+    );
+  }
+
+  if (!isEdit && subscriptionError && !subscriptionSummary) {
+    return (
+      <EmployerShell>
+        <div className="max-w-[720px] mx-auto px-4 py-12 text-center font-app">
+          <div
+            role="alert"
+            className="rounded-2xl border border-red-200 bg-red-50 p-6 text-[14px] text-red-800"
+          >
+            <p className="m-0 font-semibold">{subscriptionError}</p>
+            <p className="mt-1 text-[13px] text-red-700">
+              {T(
+                "We could not verify your active job allowance. Please retry.",
+                "हम आपकी सक्रिय नौकरी सीमा की पुष्टि नहीं कर सके। कृपया पुनः प्रयास करें।",
+                "आम्ही तुमची सक्रिय नोकरी मर्यादा तपासू शकलो नाही. कृपया पुन्हा प्रयत्न करा.",
+              )}
+            </p>
+            <div className="mt-4 flex justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => void refreshSubscription({ force: true })}
+                className="rounded-xl bg-red-700 px-4 py-2 text-[13px] font-semibold text-white hover:bg-red-800"
+              >
+                {T("Retry", "पुनः प्रयास करें", "पुन्हा प्रयत्न करा")}
+              </button>
+              <Link
+                href="/employer-dashboard"
+                className="rounded-xl border border-red-300 bg-white px-4 py-2 text-[13px] font-semibold text-red-800 no-underline hover:bg-red-50"
+              >
+                {T("Back to Dashboard", "डैशबोर्ड पर वापस", "डॅशबोर्डवर परत")}
+              </Link>
+            </div>
+          </div>
+        </div>
+      </EmployerShell>
+    );
+  }
+
+  if (!isEdit && subBlocked) {
+    return (
+      <EmployerShell>
+        <div className="max-w-[720px] mx-auto px-4 py-14 text-center font-app">
+          <p role="status" className="text-[14px] text-slate-500">
+            {T(
+              "Redirecting to Employer Plans…",
+              "नियोक्ता प्लान पर भेजा जा रहा है…",
+              "नियोक्ता प्लॅन्सवर पाठवत आहे…",
+            )}
+          </p>
+        </div>
+      </EmployerShell>
+    );
+  }
 
   if (
     isEdit &&
@@ -2408,9 +2532,17 @@ export default function PostJobs({ jobId }: { jobId?: string } = {}) {
                 {error && (
                   <div
                     role="alert"
-                    className="mt-4 rounded-lg border border-red-200 bg-red-50 text-red-700 text-[12.5px] p-3"
+                    className="mt-4 rounded-lg border border-red-200 bg-red-50 text-red-700 text-[12.5px] p-3 flex flex-wrap items-center justify-between gap-2"
                   >
-                    {error}
+                    <span>{error}</span>
+                    {limitReached && (
+                      <Link
+                        href="/employer-pricing"
+                        className="shrink-0 rounded-lg bg-brand px-3 py-1.5 text-[12px] font-semibold text-white no-underline hover:opacity-90"
+                      >
+                        View Plans / Upgrade
+                      </Link>
+                    )}
                   </div>
                 )}
 

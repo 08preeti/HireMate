@@ -26,7 +26,7 @@ export async function recordAudit({
   after,
   ip,
   userAgent,
-}) {
+}: Record<string, any>) {
   try {
     const actor = req?.admin;
     await (AuditLog as any).create({

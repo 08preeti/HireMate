@@ -57,6 +57,7 @@ import type {
   ProfileVerificationSummary,
 } from "@/types";
 import { useWorkerApplications } from "./useApplicationActions";
+import WorkerCreditsSection from "./WorkerCreditsSection";
 
 const PREVIEW = 3;
 
@@ -322,6 +323,8 @@ export default function WorkerDashboard() {
           </button>
         )}
       </section>
+
+      <WorkerCreditsSection />
 
       <SectionCard
         title={L("Verification status", "सत्यापन स्थिति", "पडताळणी स्थिती")}

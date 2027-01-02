@@ -143,12 +143,31 @@ const jobSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+
+    isFeatured: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
+    featuredUntil: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+
+    featuredPurchaseId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "FeaturedJobPurchase",
+      default: null,
+    },
   },
   { timestamps: true },
 );
 
 // Hot read paths: an employer's own jobs, the public "active jobs" list, and the admin lists.
 jobSchema.index({ employer: 1, createdAt: -1, _id: 1 });
+jobSchema.index({ status: 1, isFeatured: -1, createdAt: -1, _id: 1 });
 jobSchema.index({ status: 1, createdAt: -1, _id: 1 });
 jobSchema.index({ createdAt: -1, _id: -1 });
 

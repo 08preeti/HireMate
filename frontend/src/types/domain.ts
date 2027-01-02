@@ -83,6 +83,8 @@ export interface Job {
   postalCode?: string;
   closedAt?: string;
   completedAt?: string;
+  isFeatured?: boolean;
+  featuredUntil?: string | null;
 }
 
 export interface JobStats {

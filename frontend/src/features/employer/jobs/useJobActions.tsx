@@ -17,6 +17,7 @@ export type JobActionKind = "close" | "fill" | "complete" | "delete" | "reopen";
 export interface ActionNotice {
   type: "ok" | "error";
   text: string;
+  upgradePrompt?: boolean;
 }
 
 const DIALOG: Record<
@@ -86,13 +87,14 @@ export function useJobActions(
         else if (kind === "reopen") await reopenJob(job._id);
         else await deleteJob(job._id);
         setNotice({ type: "ok", text: tr(DONE[kind]) });
-      } catch (err) {
+      } catch (err: any) {
         setNotice({
           type: "error",
           text:
             err instanceof Error && err.message
               ? err.message
               : tr("jm_actionFailed"),
+          upgradePrompt: err?.code === "JOB_LIMIT_REACHED",
         });
       } finally {
         await onDone(kind, job._id);

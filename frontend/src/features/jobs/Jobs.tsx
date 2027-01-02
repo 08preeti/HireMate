@@ -930,6 +930,11 @@ export default function Jobs() {
                     L("Open Now", "अभी खुला", "आता खुले")
                   )}
                 </span>
+                {job.isFeatured && (
+                  <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
+                    ★ Featured
+                  </span>
+                )}
                 {job.paymentMethod && (
                   <span className="absolute bottom-2.5 left-2.5 rounded-md bg-black/35 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-white">
                     {paymentMethodLabel(job.paymentMethod, language)}

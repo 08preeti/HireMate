@@ -171,10 +171,16 @@ export default function JobDetails() {
       setAppliedSuccess(true);
       setAlreadyApplied(true);
     } catch (err) {
-      toast(
-        err instanceof ApiError ? err.message : "Error submitting application",
-        "error",
-      );
+      if (err instanceof ApiError && err.code === "INSUFFICIENT_CREDITS") {
+        toast("No application credits left. Redirecting to credit packs…", "error");
+        setShowApply(false);
+        router.push("/worker-pricing");
+      } else {
+        toast(
+          err instanceof ApiError ? err.message : "Error submitting application",
+          "error",
+        );
+      }
     }
     setSubmitting(false);
   };

@@ -576,6 +576,8 @@ const TEXT = {
   nav_findWorkers: ["Find Workers", "कामगार खोजें", "कामगार शोधा"],
   nav_notifications: ["Notifications", "सूचनाएं", "सूचना"],
   nav_reports: ["My Reports", "मेरी रिपोर्ट", "माझ्या तक्रारी"],
+  nav_plansBilling: ["Plans & Billing", "प्लान और बिलिंग", "प्लॅन्स आणि बिलिंग"],
+  nav_billingHistory: ["Payment History", "भुगतान इतिहास", "पेमेंट इतिहास"],
   nav_profile: [
     "Profile & Settings",
     "प्रोफ़ाइल और सेटिंग",

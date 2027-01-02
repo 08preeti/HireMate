@@ -190,4 +190,9 @@ export const env = {
     authToken: process.env.TWILIO_AUTH_TOKEN,
     phoneNumber: process.env.TWILIO_PHONE_NUMBER,
   },
+  razorpay: {
+    keyId: (process.env.RAZORPAY_KEY_ID || "").trim(),
+    keySecret: (process.env.RAZORPAY_KEY_SECRET || "").trim(),
+    webhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || "").trim(),
+  },
 };

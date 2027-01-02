@@ -6,6 +6,7 @@ import { signWorkerToken } from "../utils/token.js";
 import { isAccountBlocked, accountSuspendedError } from "../utils/accountStatus.js";
 import { ROLES } from "../constants/roles.js";
 import { sendOtpSms } from "./smsService.js";
+import { ensureWorkerFreeCredits } from "./workerCreditService.js";
 
 const OTP_TTL_MS = 15 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
@@ -136,6 +137,7 @@ export async function verifyWorkerOtp({
       },
       { new: true },
     );
+    await ensureWorkerFreeCredits(updated._id).catch(() => {});
     return {
       success: true,
       worker: publicWorker(updated),
@@ -143,6 +145,7 @@ export async function verifyWorkerOtp({
     };
   }
 
+  await ensureWorkerFreeCredits(worker._id).catch(() => {});
   return {
     success: true,
     worker: publicWorker(worker),
@@ -196,5 +199,6 @@ export async function registerWorker({
     },
     { new: true },
   );
+  await ensureWorkerFreeCredits(updated._id).catch(() => {});
   return { ...publicWorker(updated), token: signWorkerToken(updated) };
 }

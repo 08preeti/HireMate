@@ -16,6 +16,7 @@ import appealRoutes from "./appealRoutes.js";
 import adminRoutes from "./adminRoutes.js";
 import publicRoutes from "./publicRoutes.js";
 import reportRoutes from "./reportRoutes.js";
+import monetizationRoutes from "./monetizationRoutes.js";
 import mongoose from "mongoose";
 import { maintenanceGuard } from "../middleware/maintenanceMode.js";
 import { pingRedis } from "../config/redis.js";
@@ -58,6 +59,7 @@ router.use("/translate", translateRoutes);
 router.use("/assistant", assistantRoutes);
 router.use("/appeals", appealRoutes);
 router.use("/reports", reportRoutes);
+router.use("/monetization", monetizationRoutes);
 
 // Public, unauthenticated, read-only platform settings + job categories.
 router.use("/public", publicRoutes);

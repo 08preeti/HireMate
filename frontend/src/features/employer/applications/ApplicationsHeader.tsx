@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PostJobLink from "@/components/employer/PostJobLink";
 import { FiDownload, FiPlus, FiRefreshCw } from "react-icons/fi";
 import { useEmployerT } from "@/i18n/employerText";
 
@@ -62,12 +62,11 @@ export default function ApplicationsHeader({
         >
           <FiDownload /> {tr("exportLog")}
         </button>
-        <Link
-          href="/post-job"
+        <PostJobLink
           className="h-9 px-3.5 rounded-lg bg-brand hover:bg-brand-dark text-white text-[13px] font-medium no-underline flex items-center justify-center gap-2 transition-colors"
         >
           <FiPlus /> {tr("postReplacement")}
-        </Link>
+        </PostJobLink>
       </div>
     </div>
   );
