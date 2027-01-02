@@ -89,18 +89,18 @@ export function openRazorpayModal({
 
 export const getWorkerPlans = () =>
   api.get<{ success: boolean; plans: WorkerCreditPlan[]; razorpayConfigured: boolean }>(
-    "/monetization/worker/plans",
+    "/api/monetization/worker/plans",
   );
 
 export const getWorkerCredits = () =>
   api.get<{ success: boolean } & WorkerCreditSummary>(
-    "/monetization/worker/credits",
+    "/api/monetization/worker/credits",
     true,
   );
 
 export const createWorkerCreditOrder = (planId: string) =>
   api.post<RazorpayOrderResponse>(
-    "/monetization/worker/orders",
+    "/api/monetization/worker/orders",
     { planId },
     true,
   );
@@ -111,7 +111,7 @@ export const verifyWorkerCreditPayment = (payload: {
   razorpaySignature: string;
 }) =>
   api.post<{ success: boolean; credits: WorkerCreditSummary }>(
-    "/monetization/worker/verify",
+    "/api/monetization/worker/verify",
     payload,
     true,
   );
@@ -121,7 +121,7 @@ export const reportWorkerPaymentStatus = (payload: {
   status: "failed" | "cancelled";
   reason?: string;
 }) =>
-  api.post("/monetization/worker/payment-status", payload, true);
+  api.post("/api/monetization/worker/payment-status", payload, true);
 
 // ── Employer Monetization ────────────────────────────────────────────────────
 
@@ -130,17 +130,17 @@ export const getEmployerPlans = () =>
     success: boolean;
     plans: EmployerSubscriptionPlan[];
     razorpayConfigured: boolean;
-  }>("/monetization/employer/plans");
+  }>("/api/monetization/employer/plans");
 
 export const getEmployerSubscription = () =>
   api.get<{ success: boolean } & EmployerSubscriptionSummary>(
-    "/monetization/employer/subscription",
+    "/api/monetization/employer/subscription",
     true,
   );
 
 export const createEmployerSubOrder = (planId: string) =>
   api.post<RazorpayOrderResponse>(
-    "/monetization/employer/orders",
+    "/api/monetization/employer/orders",
     { planId },
     true,
   );
@@ -151,7 +151,7 @@ export const verifyEmployerPayment = (payload: {
   razorpaySignature: string;
 }) =>
   api.post<{ success: boolean } & EmployerSubscriptionSummary>(
-    "/monetization/employer/verify",
+    "/api/monetization/employer/verify",
     payload,
     true,
   );
@@ -161,7 +161,7 @@ export const reportEmployerPaymentStatus = (payload: {
   status: "failed" | "cancelled";
   reason?: string;
 }) =>
-  api.post("/monetization/employer/payment-status", payload, true);
+  api.post("/api/monetization/employer/payment-status", payload, true);
 
 // ── Featured Jobs ────────────────────────────────────────────────────────────
 
@@ -170,17 +170,17 @@ export const getFeaturedPackages = () =>
     success: boolean;
     plans: FeaturedJobPlan[];
     razorpayConfigured: boolean;
-  }>("/monetization/featured/plans");
+  }>("/api/monetization/featured/plans");
 
 export const createFeaturedJobOrder = (jobId: string, planId: string) =>
   api.post<RazorpayOrderResponse>(
-    "/monetization/employer/featured/orders",
+    "/api/monetization/employer/featured/orders",
     { jobId, planId },
     true,
   );
 
 export const getEmployerFeaturedHistory = () =>
   api.get<{ success: boolean; purchases: FeaturedJobPurchase[] }>(
-    "/monetization/employer/featured/history",
+    "/api/monetization/employer/featured/history",
     true,
   );

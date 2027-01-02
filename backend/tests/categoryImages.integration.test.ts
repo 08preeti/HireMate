@@ -66,6 +66,8 @@ before(async () => {
     { default: Admin },
     { default: AdminSession },
     { default: Employer },
+    { default: EmployerSubscription },
+    { default: EmployerSubscriptionPlan },
     { default: Worker },
     { default: Job },
     { default: Setting },
@@ -82,6 +84,8 @@ before(async () => {
     import("../src/models/Admin.js"),
     import("../src/models/AdminSession.js"),
     import("../src/models/Employer.js"),
+    import("../src/models/EmployerSubscription.js"),
+    import("../src/models/EmployerSubscriptionPlan.js"),
     import("../src/models/Worker.js"),
     import("../src/models/Job.js"),
     import("../src/models/Setting.js"),
@@ -99,6 +103,8 @@ before(async () => {
     Admin,
     AdminSession,
     Employer,
+    EmployerSubscription,
+    EmployerSubscriptionPlan,
     Worker,
     Job,
     Setting,
@@ -186,6 +192,37 @@ test("Category images end-to-end: auth, upload, post job, replace, fallback, emp
     companyName: "Spice Kitchen",
     email: `emp-${Date.now()}@hiremate.test`,
     password: "hash",
+  });
+  const bizPlan = await M.EmployerSubscriptionPlan.findOneAndUpdate(
+    { slug: "business" },
+    {
+      $setOnInsert: {
+        slug: "business",
+        name: "Business Plan",
+        monthlyPrice: 499,
+        activeJobLimit: 10,
+        applicationLimitPerJob: 200,
+        durationDays: 30,
+        isActive: true,
+      },
+    },
+    { upsert: true, new: true },
+  );
+  await M.EmployerSubscription.create({
+    employer: employer._id,
+    plan: bizPlan._id,
+    planSnapshot: {
+      slug: "business",
+      name: "Business Plan",
+      monthlyPrice: 499,
+      activeJobLimit: 10,
+      applicationLimitPerJob: 200,
+      durationDays: 30,
+      isDefaultFree: false,
+    },
+    status: "active",
+    startDate: new Date(),
+    expiryDate: new Date(Date.now() + 30 * 86400_000),
   });
   const worker = await M.Worker.create({
     name: "Raju",

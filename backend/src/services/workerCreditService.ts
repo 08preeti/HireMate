@@ -24,6 +24,7 @@ function isLotActive(lot: any, now: Date) {
 }
 
 export async function ensureWorkerFreeCredits(workerId: any, session?: any) {
+  if (mongoose.connection.readyState !== 1) return null;
   await ensureDefaultMonetizationPlans();
   const existing = await WorkerCreditBalance.findOne({ worker: workerId }).session(
     session || null,
@@ -294,6 +295,7 @@ export async function consumeCreditForApplication({
   applicationId: any;
   session?: any;
 }) {
+  if (mongoose.connection.readyState !== 1) return null;
   await ensureWorkerFreeCredits(workerId, session);
   const now = new Date();
   if (!session) {
@@ -450,6 +452,7 @@ export async function compensateFailedApplicationCredit({
   applicationId: any;
   bucket: "free" | "purchased";
 }) {
+  if (mongoose.connection.readyState !== 1) return;
   const incField =
     bucket === "free" ? "freeCreditsRemaining" : "purchasedCreditsRemaining";
   const updated = await WorkerCreditBalance.findOneAndUpdate(

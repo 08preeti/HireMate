@@ -26,6 +26,7 @@ import {
 } from "./jobs/jobHelpers";
 import { useJobActions } from "./jobs/useJobActions";
 import FeatureJobModal from "./jobs/FeatureJobModal";
+import PostJobLink from "@/components/employer/PostJobLink";
 
 type Tab = "all" | JobStatus;
 
@@ -138,12 +139,11 @@ export default function MyJobs() {
           {tr("noJobs")}
         </p>
         <p className="m-0 text-[13.5px] text-slate-500">{tr("noJobsSub")}</p>
-        <Link
-          href="/post-job"
+        <PostJobLink
           className="mt-1 h-9 px-4 rounded-lg bg-brand hover:bg-brand-dark text-white text-[13px] font-medium no-underline flex items-center gap-2 transition-colors"
         >
           <FiPlus /> {tr("postFirst")}
-        </Link>
+        </PostJobLink>
       </div>
     );
   } else if (visible.length === 0) {
@@ -267,7 +267,9 @@ export default function MyJobs() {
                     onClick={() => setFeatureJob(j)}
                     className={`${BTN} border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100`}
                   >
-                    {(j as any).isFeatured ? "★ Featured" : "★ Feature Job"}
+                    {(j as any).isFeatured
+                      ? `★ Featured${(j as any).featuredUntil ? ` (until ${new Date((j as any).featuredUntil).toLocaleDateString("en-IN")})` : ""}`
+                      : "★ Feature Job"}
                   </button>
                 )}
                 {j.actions.canEdit && (
@@ -356,12 +358,11 @@ export default function MyJobs() {
               {tr("mj_sub")}
             </p>
           </div>
-          <Link
-            href="/post-job"
+          <PostJobLink
             className="h-9 px-4 rounded-lg bg-brand hover:bg-brand-dark text-white text-[13px] font-medium no-underline flex items-center gap-2 transition-colors"
           >
             <FiPlus /> {tr("nav_postJob")}
-          </Link>
+          </PostJobLink>
         </div>
 
         {notice && (
@@ -374,7 +375,17 @@ export default function MyJobs() {
             ) : (
               <FiCheckCircle className="mt-0.5 shrink-0" />
             )}
-            <span className="flex-1">{notice.text}</span>
+            <span className="flex-1">
+              {notice.text}
+              {notice.upgradePrompt && (
+                <Link
+                  href="/employer-pricing"
+                  className="ml-2 inline-flex items-center rounded-lg bg-brand px-2.5 py-1 text-[12px] font-semibold text-white no-underline hover:opacity-90"
+                >
+                  View Plans / Upgrade
+                </Link>
+              )}
+            </span>
             <button
               type="button"
               onClick={clearNotice}
@@ -423,6 +434,8 @@ export default function MyJobs() {
           open={Boolean(featureJob)}
           jobId={featureJob._id}
           jobTitle={featureJob.jobTitle?.en || "Job"}
+          isFeatured={Boolean((featureJob as any).isFeatured)}
+          featuredUntil={(featureJob as any).featuredUntil ?? null}
           onClose={() => setFeatureJob(null)}
           onFeatured={() => void load()}
         />

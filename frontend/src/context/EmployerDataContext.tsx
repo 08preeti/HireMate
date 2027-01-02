@@ -13,6 +13,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { getViewedIds, markApplicationViewed } from "@/lib/seenApplications";
 import { getEmployerApplications } from "@/services/applications";
+import { getEmployerSubscription } from "@/services/monetization";
 import {
   STAGES,
   isPending,
@@ -20,6 +21,7 @@ import {
   type Stage,
 } from "@/features/employer/applications/helpers";
 import type { Application } from "@/types";
+import type { EmployerSubscriptionSummary } from "@/types/monetization";
 
 interface RefreshOptions {
   maxAgeMs?: number;
@@ -38,6 +40,12 @@ interface EmployerDataValue {
   pendingCount: number;
   unreadNotifications: number;
   setUnreadNotifications: (count: number) => void;
+  subscriptionSummary: EmployerSubscriptionSummary | null;
+  subscriptionLoading: boolean;
+  subscriptionError: string | null;
+  refreshSubscription: (
+    options?: RefreshOptions,
+  ) => Promise<EmployerSubscriptionSummary | null>;
 }
 
 const EmployerDataContext = createContext<EmployerDataValue | null>(null);
@@ -53,8 +61,18 @@ export function EmployerDataProvider({ children }: { children: ReactNode }) {
   const [viewed, setViewed] = useState<ReadonlySet<string>>(() => new Set());
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
+  const [subscriptionSummary, setSubscriptionSummary] =
+    useState<EmployerSubscriptionSummary | null>(null);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+  const [subscriptionError, setSubscriptionError] = useState<string | null>(
+    null,
+  );
+
   const inFlight = useRef<Promise<void> | null>(null);
   const lastLoaded = useRef(0);
+  const subInFlight =
+    useRef<Promise<EmployerSubscriptionSummary | null> | null>(null);
+  const subLastLoaded = useRef(0);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -94,10 +112,52 @@ export function EmployerDataProvider({ children }: { children: ReactNode }) {
     return inFlight.current ? inFlight.current.then(start) : start();
   }, []);
 
+  const refreshSubscription = useCallback(
+    ({ maxAgeMs, force }: RefreshOptions = {}) => {
+      if (subInFlight.current && !force) return subInFlight.current;
+      if (
+        !force &&
+        maxAgeMs &&
+        subscriptionSummary &&
+        Date.now() - subLastLoaded.current < maxAgeMs
+      ) {
+        return Promise.resolve(subscriptionSummary);
+      }
+      if (!subscriptionSummary) setSubscriptionLoading(true);
+      const req = getEmployerSubscription()
+        .then((res) => {
+          if (!mounted.current) return res;
+          setSubscriptionSummary(res);
+          setSubscriptionError(null);
+          subLastLoaded.current = Date.now();
+          return res;
+        })
+        .catch((err: any) => {
+          if (mounted.current) {
+            setSubscriptionError(
+              err?.message || "Failed to load subscription status",
+            );
+          }
+          return null;
+        })
+        .finally(() => {
+          subInFlight.current = null;
+          if (mounted.current) setSubscriptionLoading(false);
+        });
+      subInFlight.current = req;
+      return req;
+    },
+    [subscriptionSummary],
+  );
+
   useEffect(() => {
     void refresh();
+    void refreshSubscription();
     const onVisible = () => {
-      if (!document.hidden) void refresh({ maxAgeMs: BACKGROUND_REFRESH_MS });
+      if (!document.hidden) {
+        void refresh({ maxAgeMs: BACKGROUND_REFRESH_MS });
+        void refreshSubscription({ maxAgeMs: BACKGROUND_REFRESH_MS });
+      }
     };
     const timer = setInterval(() => {
       if (!document.hidden) void refresh();
@@ -109,7 +169,7 @@ export function EmployerDataProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
     };
-  }, [refresh]);
+  }, [refresh, refreshSubscription]);
 
   const markViewed = useCallback(
     (id: string) => {
@@ -148,6 +208,10 @@ export function EmployerDataProvider({ children }: { children: ReactNode }) {
       pendingCount,
       unreadNotifications,
       setUnreadNotifications,
+      subscriptionSummary,
+      subscriptionLoading,
+      subscriptionError,
+      refreshSubscription,
     }),
     [
       applications,
@@ -159,6 +223,10 @@ export function EmployerDataProvider({ children }: { children: ReactNode }) {
       stageCounts,
       pendingCount,
       unreadNotifications,
+      subscriptionSummary,
+      subscriptionLoading,
+      subscriptionError,
+      refreshSubscription,
     ],
   );
 

@@ -227,21 +227,19 @@ export async function applyToJob(workerId, jobId, { applicantName, message }) {
     );
 
     try {
-      const [created] = await Application.create(
-        [
-          {
-            _id: appId,
-            job: job._id,
-            employer: job.employer,
-            worker: worker._id,
-            applicantName: name,
-            applicantContact: contact,
-            message: typeof message === "string" ? message.trim() : undefined,
-          },
-        ],
-        { session: session || undefined },
-      );
-      return created;
+      const appDoc = {
+        _id: appId,
+        job: job._id,
+        employer: job.employer,
+        worker: worker._id,
+        applicantName: name,
+        applicantContact: contact,
+        message: typeof message === "string" ? message.trim() : undefined,
+      };
+      const created = session
+        ? await Application.create([appDoc], { session })
+        : await Application.create(appDoc);
+      return Array.isArray(created) ? created[0] : created;
     } catch (err: any) {
       if (err.code === 11000) throw new HttpError(400, "Already applied");
       throw err;

@@ -101,6 +101,9 @@ export async function activateFeaturedJob({
 }
 
 export async function expireFeaturedJobs(now = new Date()) {
+  if (mongoose.connection.readyState !== 1) {
+    return { expiredPurchases: 0, clearedJobs: 0 };
+  }
   const expiredPurchases = await FeaturedJobPurchase.updateMany(
     { status: "active", expiresAt: { $lte: now } },
     { $set: { status: "expired" } },

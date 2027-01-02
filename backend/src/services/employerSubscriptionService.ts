@@ -25,6 +25,7 @@ function toPlanSnapshot(plan: any) {
 }
 
 export async function ensureEmployerFreeSubscription(employerId: any) {
+  if (mongoose.connection.readyState !== 1) return null;
   await ensureDefaultMonetizationPlans();
   const existing = await EmployerSubscription.findOne({
     employer: employerId,
@@ -223,6 +224,7 @@ export async function getEmployerSubscriptionSummary(employerId: any) {
 }
 
 export async function assertEmployerCanCreateOrReopenJob(employerId: any) {
+  if (mongoose.connection.readyState !== 1) return;
   const { subscription } = await syncEmployerSubscriptionStatus(employerId);
   if (subscription.status === "suspended") {
     throw new HttpError(
@@ -251,6 +253,7 @@ export async function assertEmployerCanCreateOrReopenJob(employerId: any) {
 }
 
 export async function assertJobCanAcceptApplication(job: any) {
+  if (mongoose.connection.readyState !== 1) return;
   if (!job?.employer) return;
   const { subscription } = await syncEmployerSubscriptionStatus(job.employer);
   const limit = subscription?.planSnapshot?.applicationLimitPerJob;

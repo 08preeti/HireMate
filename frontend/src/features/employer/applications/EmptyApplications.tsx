@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PostJobLink from "@/components/employer/PostJobLink";
 import { FiInbox, FiPlus } from "react-icons/fi";
 import { useEmployerT } from "@/i18n/employerText";
 
@@ -30,12 +30,11 @@ export default function EmptyApplications({
         {message}
       </p>
       {variant === "none" && (
-        <Link
-          href="/post-job"
+        <PostJobLink
           className="h-9 px-4 rounded-lg bg-brand hover:bg-brand-dark text-white text-[13px] font-medium no-underline flex items-center gap-2 transition-colors"
         >
           <FiPlus /> {tr("nav_postJob")}
-        </Link>
+        </PostJobLink>
       )}
       {variant === "filtered" && onClearFilters && (
         <button

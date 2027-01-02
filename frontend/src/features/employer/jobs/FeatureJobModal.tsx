@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiStar, FiX, FiZap } from "react-icons/fi";
+import { FiCheck, FiStar, FiX, FiZap } from "react-icons/fi";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "@/components/ui/Toast";
 import {
@@ -17,12 +17,16 @@ import type { FeaturedJobPlan } from "@/types/monetization";
 export default function FeatureJobModal({
   jobId,
   jobTitle,
+  isFeatured,
+  featuredUntil,
   open,
   onClose,
   onFeatured,
 }: {
   jobId: string;
   jobTitle: string;
+  isFeatured?: boolean;
+  featuredUntil?: string | null;
   open: boolean;
   onClose: () => void;
   onFeatured?: () => void;
@@ -49,6 +53,7 @@ export default function FeatureJobModal({
       const loaded = await loadRazorpayCheckout();
       if (!loaded) {
         toast("Could not load Razorpay checkout.", "error");
+        setBuyingId(null);
         return;
       }
       const order = await createFeaturedJobOrder(jobId, plan._id);
@@ -67,7 +72,7 @@ export default function FeatureJobModal({
               razorpayPaymentId: resp.razorpay_payment_id,
               razorpaySignature: resp.razorpay_signature,
             });
-            toast(`Job featured for ${plan.durationDays} days!`, "success");
+            toast(`"${jobTitle}" is now featured for ${plan.durationDays} days!`, "success");
             onFeatured?.();
             onClose();
           } catch (err: any) {
@@ -90,6 +95,7 @@ export default function FeatureJobModal({
             razorpayOrderId: order.razorpayOrderId,
             status: "cancelled",
           }).catch(() => {});
+          toast("Checkout cancelled.", "info");
           setBuyingId(null);
         },
       });
@@ -109,7 +115,7 @@ export default function FeatureJobModal({
               Feature This Job
             </h3>
             <p className="mt-1 text-[13px] text-slate-500">
-              Boost <strong>{jobTitle}</strong> to the top of worker job listings.
+              Selected Job: <strong className="text-slate-900">{jobTitle}</strong>
             </p>
           </div>
           <button
@@ -119,6 +125,35 @@ export default function FeatureJobModal({
           >
             <FiX className="h-5 w-5" />
           </button>
+        </div>
+
+        {isFeatured && (
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-900">
+            <strong>Currently Featured</strong>
+            {featuredUntil
+              ? ` until ${new Date(featuredUntil).toLocaleDateString("en-IN", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}. Purchasing another boost extends your featured expiry date.`
+              : "."}
+          </div>
+        )}
+
+        <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50 p-3 text-[12.5px] text-slate-700 space-y-1">
+          <div className="font-semibold text-slate-900">Benefits of Featured Placement</div>
+          <div className="flex items-center gap-2">
+            <FiCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+            Pinned above regular jobs in worker search results
+          </div>
+          <div className="flex items-center gap-2">
+            <FiCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+            Highlighted with a prominent ★ Featured badge
+          </div>
+          <div className="flex items-center gap-2">
+            <FiCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+            Separate one-time add-on — independent of your monthly plan
+          </div>
         </div>
 
         <div className="mt-4 space-y-3">
@@ -135,7 +170,7 @@ export default function FeatureJobModal({
                     {plan.name}{" "}
                     {plan.isPopular && (
                       <span className="ml-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-800">
-                        Popular
+                        Most Popular
                       </span>
                     )}
                   </div>

@@ -47,6 +47,7 @@ import type {
 } from "@/types";
 import EmployerStatusBanner from "./EmployerStatusBanner";
 import EmployerSubscriptionSection from "./EmployerSubscriptionSection";
+import PostJobLink from "@/components/employer/PostJobLink";
 import { STATUS_LABEL, STATUS_TONE, jobStatusOf } from "./jobs/jobHelpers";
 
 fixLeafletIcons();
@@ -641,12 +642,11 @@ export default function EmployerDashboard() {
               >
                 <FiFileText className="text-brand" /> {tr("applications")}
               </Link>
-              <Link
-                href="/post-job"
+              <PostJobLink
                 className="inline-flex items-center gap-2 bg-[linear-gradient(135deg,#0284c7_0%,#006491_100%)] hover:brightness-105 text-white no-underline rounded-xl px-4 py-2 font-medium text-[13px] shadow-[0_6px_18px_-4px_rgba(0,100,145,0.45)] ring-1 ring-white/25 transition-all"
               >
                 <FiPlus /> {tr("postNewJob")}
-              </Link>
+              </PostJobLink>
             </div>
           </div>
 
@@ -784,12 +784,11 @@ export default function EmployerDashboard() {
                   <div className="text-[13px] text-slate-500 mt-1 mb-4">
                     {tr("noJobsSub")}
                   </div>
-                  <Link
-                    href="/post-job"
+                  <PostJobLink
                     className="inline-flex items-center gap-2 bg-brand hover:bg-brand-dark text-white no-underline rounded-lg px-4 py-2 font-medium text-[13px] transition-colors"
                   >
                     <FiPlus /> {tr("postFirst")}
-                  </Link>
+                  </PostJobLink>
                 </div>
               ) : visibleJobs.length === 0 ? (
                 <div className="hm-glass rounded-2xl p-8 text-center text-[13px] text-slate-500">
@@ -881,12 +880,11 @@ export default function EmployerDashboard() {
                     {tr("moreHandsSub")}
                   </div>
                 </div>
-                <Link
-                  href="/post-job"
+                <PostJobLink
                   className="rounded-lg bg-brand-light/90 text-brand hover:bg-brand hover:text-white no-underline px-4 py-2 text-[12.5px] font-medium text-center transition-colors"
                 >
                   {tr("postAJob")}
-                </Link>
+                </PostJobLink>
               </div>
             </section>
 
